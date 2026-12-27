@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
@@ -112,8 +113,8 @@ private fun Event.matches(
     now: Instant,
 ): Boolean =
     when (filter) {
-        EventsTimeFilter.Upcoming -> endsAt >= now
-        EventsTimeFilter.Past -> endsAt < now
+        EventsTimeFilter.Upcoming -> !hasEnded(this, now)
+        EventsTimeFilter.Past -> hasEnded(this, now)
     }
 
 fun filteredEvents(

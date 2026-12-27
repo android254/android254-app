@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class HomeEventDayMappersTest {
@@ -102,6 +103,31 @@ class HomeEventDayMappersTest {
         val day = assertNotNull(eventDay(event = supportOnly))
 
         assertNull(day.host)
+    }
+
+    @Test
+    fun `keeps a member's ticket until the event ends`() {
+        assertNotNull(eventDay(now = event.endsAt - 1.seconds)?.ticket)
+        assertNull(assertNotNull(eventDay(now = event.endsAt)).ticket)
+    }
+
+    @Test
+    fun `keeps an organiser's ticket until the event ends`() {
+        fun organiserDay(now: Instant) = assertNotNull(toHomeEventDay(event, null, Fixtures.meTicket, sessions, now, isOrganiser = true))
+
+        assertNotNull(organiserDay(event.endsAt - 1.seconds).ticket)
+        assertNull(organiserDay(event.endsAt).ticket)
+    }
+
+    @Test
+    fun `says the meetup has ended from its end time`() {
+        assertEquals(false, eventDay(now = event.endsAt - 1.seconds)?.ended)
+        assertEquals(true, eventDay(now = event.endsAt)?.ended)
+    }
+
+    @Test
+    fun `changes at the end of the event once the last session is over`() {
+        assertEquals(event.endsAt, nextEventDayChange(event, sessions, event.endsAt - 1.seconds))
     }
 
     @Test

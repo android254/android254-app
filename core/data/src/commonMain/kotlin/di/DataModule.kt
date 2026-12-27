@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.data.auth.pkce.PkceGenerator
 import ke.kotlinke.android254.core.data.auth.pkce.PkceGeneratorImpl
 import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
+import ke.kotlinke.android254.core.data.connectionrequests.ConnectionRequestRepositoryImpl
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.events.SavedSessionRepositoryImpl
 import ke.kotlinke.android254.core.data.notifications.NotificationPromptRepositoryImpl
@@ -23,6 +24,8 @@ import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
+import ke.kotlinke.android254.core.data.safety.BlockRepositoryImpl
+import ke.kotlinke.android254.core.data.safety.ReportRepositoryImpl
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
@@ -30,12 +33,15 @@ import ke.kotlinke.android254.core.data.theme.ThemeRepositoryImpl
 import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationTargetParser
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.safety.BlockRepository
+import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.domain.theme.ThemeRepository
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.di.networkModule
@@ -75,6 +81,9 @@ val dataModule: Module =
         singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }
         singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }
         singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
+        singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }
+        singleOf(::BlockRepositoryImpl) { bind<BlockRepository>() }
+        singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         singleOf(::NetworkCheckInRepository)

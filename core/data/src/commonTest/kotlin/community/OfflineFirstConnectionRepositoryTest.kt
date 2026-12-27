@@ -176,38 +176,6 @@ class OfflineFirstConnectionRepositoryTest : RobolectricTests() {
         }
 
     @Test
-    fun connectByMemberSuccessStoresTheConnectionAndMakesTheStateConnected() =
-        runTest {
-            connectionsApi.connectToMemberReplies.enqueue(NetworkResult.Success(connectionDto("mem_ada", "2026-03-03T00:00:00Z")))
-            connectionsApi.getConnectionReplies.enqueue(NetworkResult.Success(ConnectionStateDto.Connected(Instant.parse("2026-03-03T00:00:00Z"))))
-
-            val result = repository.connect(MemberId("mem_ada"))
-
-            assertEquals(
-                "mem_ada",
-                (result as DomainResult.Success)
-                    .value.member.id.value,
-            )
-            assertEquals(listOf("mem_ada"), connectionsApi.connectToMemberIds)
-            assertEquals(listOf("mem_ada"), listedMemberIds())
-            assertEquals(
-                DomainResult.Success(ConnectionState.Connected(Instant.parse("2026-03-03T00:00:00Z"))),
-                repository.observeConnectionState(MemberId("mem_ada")).first(),
-            )
-        }
-
-    @Test
-    fun connectByMemberConflictReturnsConflictAndStoresNothing() =
-        runTest {
-            connectionsApi.connectToMemberReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(null)))
-
-            val result = repository.connect(MemberId("mem_ada"))
-
-            assertEquals(DomainResult.Failure(DomainError.Conflict(null)), result)
-            assertEquals(emptyList(), listedMemberIds())
-        }
-
-    @Test
     fun networkIsMappedInTheServersOrderWithTags() =
         runTest {
             connectionsApi.getNetworkReplies.enqueue(

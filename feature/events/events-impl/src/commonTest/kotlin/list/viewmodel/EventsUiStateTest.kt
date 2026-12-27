@@ -1,16 +1,44 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class EventsUiStateTest {
     private val today = LocalDate(2027, 1, 24)
     private val now = Instant.parse("2027-01-24T08:00:00Z")
+
+    @Test
+    fun `an organiser is organising until the event ends and organised it afterwards`() {
+        val event = Fixtures.meetup
+
+        assertEquals(CompactEventBadge.Organising, compactEventBadge(event, isOrganiser = true, rsvped = false, now = event.endsAt))
+        assertEquals(CompactEventBadge.Organised, compactEventBadge(event, isOrganiser = true, rsvped = false, now = event.endsAt + 1.seconds))
+    }
+
+    @Test
+    fun `a member's RSVP badge turns past tense once the event ends`() {
+        val event = Fixtures.meetup
+
+        assertEquals(CompactEventBadge.Rsvpd, compactEventBadge(event, isOrganiser = false, rsvped = true, now = event.endsAt))
+        assertEquals(CompactEventBadge.RsvpdPast, compactEventBadge(event, isOrganiser = false, rsvped = true, now = event.endsAt + 1.seconds))
+        assertEquals(null, compactEventBadge(event, isOrganiser = false, rsvped = false, now = event.endsAt + 1.seconds))
+    }
+
+    @Test
+    fun `a cancelled event keeps its badges after its end`() {
+        val event = Fixtures.meetup.copy(status = EventStatus.Cancelled)
+        val after = event.endsAt + 1.seconds
+
+        assertEquals(null, compactEventBadge(event, isOrganiser = true, rsvped = false, now = after))
+        assertEquals(CompactEventBadge.Rsvpd, compactEventBadge(event, isOrganiser = false, rsvped = true, now = after))
+    }
 
     @Test
     fun `dayLeadUp is Today on the same day`() {

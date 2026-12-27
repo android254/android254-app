@@ -72,6 +72,7 @@ class NotificationMappersTest {
                 NotificationTypeDto.TRENDING_TOPIC to NotificationType.TrendingTopic,
                 NotificationTypeDto.WAITLIST_PROMOTED to NotificationType.WaitlistPromoted,
                 NotificationTypeDto.EVENT_CANCELLED to NotificationType.EventCancelled,
+                NotificationTypeDto.CONNECTION_REQUEST to NotificationType.ConnectionRequest,
                 NotificationTypeDto.GENERAL to NotificationType.General,
             )
 

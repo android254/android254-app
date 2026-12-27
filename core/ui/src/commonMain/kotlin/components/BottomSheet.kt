@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -68,14 +67,15 @@ internal fun bottomSheetActionCount(
  *
  * Pass a [title] for most sheets. A `null` [title] shows only the close button, for content that brings its own
  * heading, such as a celebration. The sheet's container and handle are drawn here, so don't put a Material drag handle
- * on the modal around it. [closeContentDescription] names the close button for TalkBack. [primaryAction] is a filled
+ * on the modal around it. [closeContentDescription] names the close button for TalkBack. A `null` [onClose] hides the
+ * close button, for a sheet that Figma draws without one. [primaryAction] is a filled
  * button, and [secondaryAction] an outlined one to its left. Both share the row. The secondary action shows only with a
  * primary, see [bottomSheetActionCount].
  */
 @Composable
 fun BottomSheetContent(
     title: String?,
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
     closeContentDescription: String,
     modifier: Modifier = Modifier,
     primaryAction: BottomSheetAction? = null,
@@ -103,8 +103,6 @@ fun BottomSheetContent(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier =
                         Modifier
                             .weight(1f)
@@ -113,12 +111,14 @@ fun BottomSheetContent(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            IconButton(
-                icon = Android254Icons.Close,
-                contentDescription = closeContentDescription,
-                onClick = onClose,
-                style = IconButtonStyle.Standard,
-            )
+            if (onClose != null) {
+                IconButton(
+                    icon = Android254Icons.Close,
+                    contentDescription = closeContentDescription,
+                    onClick = onClose,
+                    style = IconButtonStyle.Standard,
+                )
+            }
         }
         Column(
             Modifier
@@ -168,6 +168,9 @@ fun BottomSheetContent(
  * Closing with the ✕ or a primary or secondary action hides the sheet first, then calls [onDismissRequest]. Dragging
  * the sheet down or tapping the scrim calls [onDismissRequest] too. The caller removes the sheet from composition there.
  * [paneTitle] is announced by TalkBack when the sheet opens, and it defaults to [title]. Pass `null` to skip it.
+ *
+ * @param lightStatusBarIcons Keeps the status bar icons light while the sheet is open, for a sheet over a dark top
+ * bar. Android only.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,6 +187,7 @@ fun Android254BottomSheet(
     primaryAction: BottomSheetAction? = null,
     secondaryAction: BottomSheetAction? = null,
     paneTitle: String? = title,
+    lightStatusBarIcons: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -203,6 +207,7 @@ fun Android254BottomSheet(
         containerColor = colorScheme.surfaceContainerLow,
         scrimColor = colorScheme.scrim.copy(alpha = Android254BottomSheetTokens.SCRIM_ALPHA),
         dragHandle = null,
+        properties = bottomSheetProperties(lightStatusBarIcons, colorScheme.surfaceContainerLow),
     ) {
         BottomSheetContent(
             title = title,

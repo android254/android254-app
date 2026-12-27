@@ -11,10 +11,13 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.people.api.ConnectionRequestsKey
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val NAME_TOKEN = "{name}"
 
 /**
  * The Developer network screen: builds its ViewModel, hands it the resolved strings, shows its toasts, navigates to a
@@ -32,7 +35,8 @@ internal fun DeveloperNetworkRoute() {
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     val signInMessage = stringResource(Android254Strings.PeopleToastSignInToConnect)
-    val connectFailedMessage = stringResource(Android254Strings.PeopleToastConnectFailed)
+    val requestSent = stringResource(Android254Strings.PeopleToastRequestSent, NAME_TOKEN)
+    val nowConnected = stringResource(Android254Strings.PeopleToastNowConnected, NAME_TOKEN)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is DeveloperNetworkEffect.NavigateToMember -> {
@@ -43,8 +47,16 @@ internal fun DeveloperNetworkRoute() {
                 toasts.show(ToastMessage(signInMessage, ToastTone.Info))
             }
 
-            DeveloperNetworkEffect.ConnectFailed -> {
-                toasts.show(ToastMessage(connectFailedMessage, ToastTone.Error))
+            DeveloperNetworkEffect.OpenConnectionRequests -> {
+                navigator.push(ConnectionRequestsKey)
+            }
+
+            is DeveloperNetworkEffect.RequestSent -> {
+                toasts.show(ToastMessage(requestSent.replace(NAME_TOKEN, effect.firstName)))
+            }
+
+            is DeveloperNetworkEffect.NowConnected -> {
+                toasts.show(ToastMessage(nowConnected.replace(NAME_TOKEN, effect.firstName)))
             }
         }
     }

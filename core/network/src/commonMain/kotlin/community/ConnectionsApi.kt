@@ -46,17 +46,6 @@ interface ConnectionsApi {
         idempotencyKey: String,
     ): NetworkResult<ConnectionDto>
 
-    /**
-     * `POST /v1/me/connections/{memberId}`: connects the signed-in member to a member by ID.
-     *
-     * @param memberId the member to connect to.
-     * @param idempotencyKey an app-generated UUID, created once per user action and reused on retries.
-     */
-    suspend fun connectToMember(
-        memberId: String,
-        idempotencyKey: String,
-    ): NetworkResult<ConnectionDto>
-
     /** `GET /v1/me/network`: the connections, the shared topic counts and the links between connections. */
     suspend fun getNetwork(): NetworkResult<NetworkDto>
 
@@ -110,19 +99,6 @@ internal class KtorConnectionsApi(
                 client.post(CONNECTIONS_PATH) {
                     idempotencyKey(idempotencyKey)
                     setBody(ConnectRequestDto(code))
-                }
-            },
-            decode = { response -> response.body<ConnectionDto>() },
-        )
-
-    override suspend fun connectToMember(
-        memberId: String,
-        idempotencyKey: String,
-    ): NetworkResult<ConnectionDto> =
-        safeRequest(
-            block = {
-                client.post(connectionPath(memberId)) {
-                    idempotencyKey(idempotencyKey)
                 }
             },
             decode = { response -> response.body<ConnectionDto>() },

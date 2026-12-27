@@ -8,12 +8,12 @@ import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Speaker
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCardState
 import ke.kotlinke.android254.core.ui.components.StatTileTone
-import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.CheckInPhase
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
@@ -44,15 +44,22 @@ internal fun eventStats(event: Event): EventDetailStats =
         sessions = event.sessionCount.toString(),
     )
 
-internal enum class EventDetailBadge { Cancelled, Going, Waitlisted, Full, FewSeats, Open }
+internal enum class EventDetailBadge { Cancelled, Organised, Attended, WasWaitlisted, Ended, Organising, Going, Waitlisted, Full, FewSeats, Open }
 
 internal fun eventBadge(
     status: EventStatus,
     rsvp: RsvpStatus,
     seats: SeatStatus,
+    isOrganiser: Boolean = false,
+    hasEnded: Boolean = false,
 ): EventDetailBadge =
     when {
         status == EventStatus.Cancelled -> EventDetailBadge.Cancelled
+        hasEnded && isOrganiser -> EventDetailBadge.Organised
+        hasEnded && rsvp is RsvpStatus.Going -> EventDetailBadge.Attended
+        hasEnded && rsvp is RsvpStatus.Waitlisted -> EventDetailBadge.WasWaitlisted
+        hasEnded -> EventDetailBadge.Ended
+        isOrganiser -> EventDetailBadge.Organising
         rsvp is RsvpStatus.Going -> EventDetailBadge.Going
         rsvp is RsvpStatus.Waitlisted -> EventDetailBadge.Waitlisted
         seats is SeatStatus.Full -> EventDetailBadge.Full
@@ -138,7 +145,7 @@ internal fun checkInCardState(
     return when (checkIn?.phase) {
         null -> null
         CheckInPhase.BeforeDoors -> OrganiserCheckInCardState.BeforeDoors(event.doorsOpenAt.formatEatClockTime(), total)
-        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, total)
-        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, total)
+        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, total, checkIn.countFailed)
+        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, total, checkIn.countFailed)
     }
 }

@@ -5,21 +5,30 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInAvailability
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,6 +43,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -522,18 +532,269 @@ class EventsViewModelTest {
 
     private fun going(event: Event) = Rsvp(eventId = event.id, status = RsvpStatus.Going, updatedAt = FixedClock.now())
 
+    private fun featuredAt(
+        time: String,
+        organiser: Boolean,
+    ): EventsViewModel =
+        viewModel(
+            repository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+            organiser = organiser,
+            now = Instant.parse(time),
+        ).also { it.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24))) }
+
+    @Test
+    fun `an organiser's card opens the scanner before doors and while open`() =
+        runTest {
+            listOf("2027-01-24T04:00:00Z", "2027-01-24T07:00:00Z").forEach { time ->
+                val viewModel = featuredAt(time, organiser = true)
+                runCurrent()
+
+                assertEquals(
+                    true,
+                    viewModel.state.value.featuredEvent
+                        ?.organising,
+                )
+                assertEquals(
+                    true,
+                    viewModel.state.value.featuredEvent
+                        ?.opensScanner,
+                )
+            }
+        }
+
+    @Test
+    fun `after the end the event leaves the upcoming list and is listed under past`() =
+        runTest {
+            val viewModel = featuredAt("2027-01-24T10:00:00Z", organiser = true)
+            runCurrent()
+
+            assertEquals(null, viewModel.state.value.featuredEvent)
+
+            viewModel.onEvent(EventsEvent.SetTimeFilter(EventsTimeFilter.Past))
+
+            assertEquals(listOf(todayEvent), viewModel.state.value.selectedEvents)
+        }
+
+    @Test
+    fun `an organiser's cancelled event has no badge, ticket or scanner`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    repository = FakeEventRepository(events = listOf(todayEvent.copy(status = EventStatus.Cancelled)), sessions = emptyList()),
+                    organiser = true,
+                    now = Instant.parse("2027-01-24T07:00:00Z"),
+                )
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
+            runCurrent()
+
+            val featured = assertNotNull(viewModel.state.value.featuredEvent)
+            assertFalse(featured.organising)
+            assertFalse(featured.going)
+            assertFalse(featured.opensScanner)
+        }
+
+    @Test
+    fun `a member's card never organises or opens the scanner`() =
+        runTest {
+            val viewModel = featuredAt("2027-01-24T07:00:00Z", organiser = false)
+            runCurrent()
+
+            assertEquals(
+                false,
+                viewModel.state.value.featuredEvent
+                    ?.organising,
+            )
+            assertEquals(
+                false,
+                viewModel.state.value.featuredEvent
+                    ?.opensScanner,
+            )
+        }
+
+    @Test
+    fun `an organiser without check in gets the member card on the day`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    repository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+                    organiser = true,
+                    now = Instant.parse("2027-01-24T07:00:00Z"),
+                    checkInAvailable = false,
+                )
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isOrganiser)
+            val featured = assertNotNull(viewModel.state.value.featuredEvent)
+            assertFalse(featured.organising)
+            assertFalse(featured.opensScanner)
+        }
+
+    @Test
+    fun `before the day there is no featured card for either role`() =
+        runTest {
+            listOf(true, false).forEach { organiser ->
+                val viewModel = featuredAt("2027-01-23T07:00:00Z", organiser = organiser)
+                runCurrent()
+
+                assertNull(viewModel.state.value.featuredEvent)
+                assertEquals(organiser, viewModel.state.value.isOrganiser)
+            }
+        }
+
+    @Test
+    fun `the scanner button opens check in`() =
+        runTest {
+            val viewModel = featuredAt("2027-01-24T07:00:00Z", organiser = true)
+            runCurrent()
+            val effects = mutableListOf<EventsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+
+            viewModel.onEvent(EventsEvent.OpenScannerClicked(todayEvent.id))
+            runCurrent()
+
+            assertEquals(listOf<EventsEffect>(EventsEffect.OpenCheckIn(todayEvent.id)), effects)
+        }
+
+    @Test
+    fun `an unknown role shows no ticket or scanner until it is known`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            val viewModel =
+                EventsViewModel(
+                    eventsRepository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+                    rsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = mapOf(todayEvent.id to going(todayEvent))),
+                    chapters = FakeChapterRepository(FakeSession()),
+                    memberRepository = members,
+                    checkInAvailability = FakeCheckInAvailability(true),
+                    clock = FixedClock,
+                )
+            val effects = mutableListOf<EventsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.ShowTicketClicked(todayEvent.id))
+            viewModel.onEvent(EventsEvent.OpenScannerClicked(todayEvent.id))
+            runCurrent()
+
+            val unknown = assertNotNull(viewModel.state.value.featuredEvent)
+            assertFalse(unknown.roleKnown)
+            assertFalse(unknown.going)
+            assertFalse(unknown.opensScanner)
+            assertEquals(emptyList<EventsEffect>(), effects)
+
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            members.me.value = DomainResult.Failure(DomainError.Network)
+            runCurrent()
+
+            val known = assertNotNull(viewModel.state.value.featuredEvent)
+            assertTrue(known.organising)
+            assertTrue(known.opensScanner)
+        }
+
+    @Test
+    fun `an unauthorised read shows the member view`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = true))
+            val viewModel = viewModel(members = members)
+            runCurrent()
+            assertTrue(viewModel.state.value.isOrganiser)
+
+            members.me.value = DomainResult.Failure(DomainError.Unauthorized)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isOrganiser)
+            assertTrue(viewModel.state.value.roleKnown)
+        }
+
+    @Test
+    fun `resuming as a guest does not read the profile again`() =
+        runTest {
+            val members = CountingMemberRepository(FakeMemberRepository(FakeSession(AuthDomain.Guest)))
+            val viewModel = viewModel(members = members)
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertEquals(1, members.reads)
+        }
+
+    @Test
+    fun `resuming after the end moves the card to the ended state and blocks the scanner`() =
+        runTest {
+            var now = Instant.parse("2027-01-24T07:00:00Z")
+            val viewModel =
+                EventsViewModel(
+                    eventsRepository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+                    rsvpRepository = FakeRsvpRepository(FakeSession()),
+                    chapters = FakeChapterRepository(FakeSession()),
+                    memberRepository = FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = true))),
+                    checkInAvailability = FakeCheckInAvailability(true),
+                    clock =
+                        object : Clock {
+                            override fun now(): Instant = now
+                        },
+                )
+            val effects = mutableListOf<EventsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            assertTrue(assertNotNull(viewModel.state.value.featuredEvent).opensScanner)
+
+            now = todayEvent.endsAt + 1.seconds
+            viewModel.onEvent(EventsEvent.OpenScannerClicked(todayEvent.id))
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertNull(viewModel.state.value.featuredEvent)
+            assertEquals(emptyList<EventsEffect>(), effects)
+        }
+
+    private class SwitchableMemberRepository(
+        private val delegate: MemberRepository,
+    ) : MemberRepository by delegate {
+        val me = MutableStateFlow<DomainResult<Member>?>(null)
+
+        override fun observeMe(): Flow<DomainResult<Member>> = me.filterNotNull()
+    }
+
+    private class CountingMemberRepository(
+        private val delegate: MemberRepository,
+    ) : MemberRepository by delegate {
+        var reads = 0
+
+        override fun observeMe(): Flow<DomainResult<Member>> {
+            reads += 1
+            return delegate.observeMe()
+        }
+    }
+
     private fun viewModel(
         repository: FakeEventRepository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()),
         rsvps: Map<EventId, Rsvp> = emptyMap(),
         session: FakeSession = FakeSession(),
         chapterConditions: FakeConditions = FakeConditions(),
         chapterRepository: FakeChapterRepository = FakeChapterRepository(session, conditions = chapterConditions),
+        organiser: Boolean = false,
+        now: Instant? = null,
+        checkInAvailable: Boolean = true,
+        members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser))),
     ): EventsViewModel =
         EventsViewModel(
             eventsRepository = repository,
             rsvpRepository = FakeRsvpRepository(session, rsvps = rsvps),
             chapters = chapterRepository,
-            clock = FixedClock,
+            memberRepository = members,
+            checkInAvailability = FakeCheckInAvailability(checkInAvailable),
+            clock =
+                now?.let {
+                    object : Clock {
+                        override fun now(): Instant = it
+                    }
+                } ?: FixedClock,
         )
 }
 

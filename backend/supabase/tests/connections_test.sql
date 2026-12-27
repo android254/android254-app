@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(26);
+select plan(24);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -57,11 +57,13 @@ select lives_ok(
   $$select public.connect_by_code((select payload from baraka_code))$$,
   'a member connects with a code'
 );
-select throws_ok($$select public.connect_to_member('bbbbbbbb-0000-0000-0000-000000000002')$$, '23505', null, 'connecting twice is a conflict');
+select ok(not has_function_privilege('authenticated', 'public.connect_to_member(uuid)', 'execute'), 'connecting by ID is no longer callable');
 select throws_ok($$select public.connect_by_code((select payload from baraka_code))$$, '23505', null, 'connecting twice by code is a conflict');
-select throws_ok($$select public.connect_to_member('bbbbbbbb-0000-0000-0000-000000000001')$$, 'AN422', null, 'connecting to yourself is invalid');
-select throws_ok($$select public.connect_to_member('bbbbbbbb-0000-0000-0000-0000000000ff')$$, 'P0002', null, 'an unknown member is not found');
-select lives_ok($$select public.connect_to_member('bbbbbbbb-0000-0000-0000-000000000003')$$, 'a member connects by ID');
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000003');
+create temp table chebet_code as select public.my_connection_code() as payload;
+grant select on chebet_code to authenticated;
+select pg_temp.act_as('bbbbbbbb-0000-0000-0000-000000000001');
+select lives_ok($$select public.connect_by_code((select payload from chebet_code))$$, 'a member connects with a second code');
 
 select throws_ok(
   $$select public.connect_by_code(public.my_connection_code())$$,

@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -19,6 +20,7 @@ class DebugMenuViewModelTest {
             smallPages = false,
             rsvpScenario = RsvpScenario.Going,
             eventDay = null,
+            viewerRole = ViewerRole.Organiser,
         )
 
     @Test
@@ -114,6 +116,22 @@ class DebugMenuViewModelTest {
     }
 
     @Test
+    fun `viewer role selection is exposed and reset restores organiser`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.ViewerRoleSelected(ViewerRole.Member))
+
+        assertEquals(ViewerRole.Member, viewModel.state.value.viewerRole)
+        assertEquals(ViewerRole.Member, conditions.state.value.viewerRole)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(ViewerRole.Organiser, viewModel.state.value.viewerRole)
+        assertEquals(ViewerRole.Organiser, conditions.state.value.viewerRole)
+    }
+
+    @Test
     fun `event day selection is exposed and reset turns it off`() {
         val conditions = FakeConditions()
         val viewModel = DebugMenuViewModel(conditions)
@@ -170,6 +188,7 @@ class DebugMenuViewModelTest {
                 smallPages = true,
                 rsvpScenario = RsvpScenario.Waitlisted,
                 eventDay = null,
+                viewerRole = ViewerRole.Organiser,
             ),
             viewModel.state.value,
         )

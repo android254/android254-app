@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel
 
 import ke.kotlinke.android254.core.domain.attendance.EntryType
+import ke.kotlinke.android254.core.ui.components.MANUAL_CODE_LENGTH
 import kotlin.time.Instant
 
 sealed interface CheckInOutcome {
@@ -21,18 +22,17 @@ sealed interface CheckInOutcome {
 }
 
 data class CheckInScannerUiState(
-    val eventTitle: String? = null,
+    val checkedIn: Int? = null,
+    val totalAttendees: Int? = null,
     val isChecking: Boolean = false,
     val result: CheckInOutcome? = null,
     val checkInFailed: Boolean = false,
-    val eventFailed: Boolean = false,
+    val countFailed: Boolean = false,
     val isManualEntryOpen: Boolean = false,
     val manualCode: String = "",
 ) {
     val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking
 }
-
-private const val MANUAL_CODE_LENGTH = 6
 
 sealed interface CheckInScannerEvent {
     data class QrScanned(
@@ -41,7 +41,9 @@ sealed interface CheckInScannerEvent {
 
     data object ResultDismissed : CheckInScannerEvent
 
-    data object TypeCodeClicked : CheckInScannerEvent
+    data object EnterCodeClicked : CheckInScannerEvent
+
+    data object ManualEntryDismissed : CheckInScannerEvent
 
     data class ManualCodeChanged(
         val value: String,
@@ -50,6 +52,8 @@ sealed interface CheckInScannerEvent {
     data object ManualCodeSubmitted : CheckInScannerEvent
 
     data object FailureDismissed : CheckInScannerEvent
+
+    data object CountRetried : CheckInScannerEvent
 }
 
 sealed interface CheckInScannerEffect

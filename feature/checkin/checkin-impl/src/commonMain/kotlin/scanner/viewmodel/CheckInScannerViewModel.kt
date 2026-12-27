@@ -10,42 +10,48 @@ import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.components.filterManualCode
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class CheckInScannerViewModel(
     private val eventId: EventId,
     private val eventRepository: EventRepository,
     private val checkInRepository: CheckInRepository,
+    private val clock: Clock,
 ) : Android254ViewModel<CheckInScannerUiState, CheckInScannerEvent, CheckInScannerEffect>(CheckInScannerUiState()) {
+    private var countJob: Job? = null
+    private var eventFailed = false
+    private var summaryFailed = false
+    private var handledPayload: String? = null
+    private var ignoredPayload: String? = null
+    private var ignoredPayloadSeenAt = Instant.DISTANT_PAST
+
     init {
-        viewModelScope.launch {
-            eventRepository
-                .observeEvent(eventId)
-                .catch { setState { copy(eventFailed = true) } }
-                .collect { result ->
-                    val event = result.getOrNull()
-                    if (event != null) {
-                        setState { copy(eventTitle = event.title, eventFailed = false) }
-                    } else {
-                        setState { copy(eventFailed = true) }
-                    }
-                }
-        }
+        observeCount()
     }
 
     override fun onEvent(event: CheckInScannerEvent) {
         when (event) {
             is CheckInScannerEvent.QrScanned -> {
-                checkIn(event.payload)
+                onScanned(event.payload)
             }
 
             CheckInScannerEvent.ResultDismissed -> {
+                ignoreHandledPayload()
                 setState { copy(result = null, manualCode = "") }
             }
 
-            CheckInScannerEvent.TypeCodeClicked -> {
+            CheckInScannerEvent.EnterCodeClicked -> {
                 setState { copy(isManualEntryOpen = true) }
+            }
+
+            CheckInScannerEvent.ManualEntryDismissed -> {
+                ignoredPayloadSeenAt = clock.now()
+                setState { copy(isManualEntryOpen = false) }
             }
 
             is CheckInScannerEvent.ManualCodeChanged -> {
@@ -54,25 +60,90 @@ class CheckInScannerViewModel(
 
             CheckInScannerEvent.ManualCodeSubmitted -> {
                 if (state.value.canSubmitCode) {
+                    handledPayload = null
                     checkIn(state.value.manualCode)
                 }
             }
 
             CheckInScannerEvent.FailureDismissed -> {
+                ignoredPayloadSeenAt = clock.now()
                 setState { copy(checkInFailed = false) }
+            }
+
+            CheckInScannerEvent.CountRetried -> {
+                observeCount()
             }
         }
     }
 
+    private fun observeCount() {
+        countJob?.cancel()
+        eventFailed = false
+        summaryFailed = false
+        setState { copy(countFailed = false) }
+        countJob =
+            viewModelScope.launch {
+                launch {
+                    eventRepository
+                        .observeEvent(eventId)
+                        .catch { onTotalLoaded(null) }
+                        .collect { result -> onTotalLoaded(result.getOrNull()?.attendees?.totalCount) }
+                }
+                launch {
+                    checkInRepository
+                        .observeSummary(eventId)
+                        .catch { onCheckedInLoaded(null) }
+                        .collect { result -> onCheckedInLoaded(result.getOrNull()?.checkedIn) }
+                }
+            }
+    }
+
+    private fun onTotalLoaded(total: Int?) {
+        eventFailed = total == null
+        setState { copy(totalAttendees = total ?: totalAttendees).withCountFailure() }
+    }
+
+    private fun onCheckedInLoaded(count: Int?) {
+        summaryFailed = count == null
+        setState { copy(checkedIn = count ?: checkedIn).withCountFailure() }
+    }
+
+    private fun CheckInScannerUiState.withCountFailure(): CheckInScannerUiState = copy(countFailed = (eventFailed && totalAttendees == null) || (summaryFailed && checkedIn == null))
+
+    private fun ignoreHandledPayload() {
+        ignoredPayload = handledPayload ?: ignoredPayload
+        ignoredPayloadSeenAt = clock.now()
+    }
+
+    private fun isStillInView(payload: String): Boolean {
+        if (payload != ignoredPayload) {
+            return false
+        }
+        val now = clock.now()
+        val isStillInView = now - ignoredPayloadSeenAt < REREAD_GAP
+        ignoredPayloadSeenAt = now
+        return isStillInView
+    }
+
+    private fun onScanned(payload: String) {
+        if (isBusy() || state.value.isManualEntryOpen || isStillInView(payload)) {
+            return
+        }
+        handledPayload = payload
+        ignoredPayload = null
+        checkIn(payload)
+    }
+
+    private fun isBusy(): Boolean = state.value.isChecking || state.value.result != null || state.value.checkInFailed
+
     private fun checkIn(payload: String) {
-        val current = state.value
-        if (current.isChecking || current.result != null || current.checkInFailed) {
+        if (isBusy()) {
             return
         }
         setState { copy(isChecking = true) }
         viewModelScope.launch {
             val response = checkInRepository.checkIn(eventId, payload)
-            setState { copy(isChecking = false) }
+            setState { copy(isChecking = false, isManualEntryOpen = false) }
             response
                 .onSuccess { outcome -> setState { copy(result = outcome.toOutcome()) } }
                 .onFailure { setState { copy(checkInFailed = true) } }
@@ -85,4 +156,8 @@ class CheckInScannerViewModel(
             is CheckInResult.AlreadyCheckedIn -> CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt, attendeeAvatarUrl)
             is CheckInResult.NotOnList -> CheckInOutcome.NotOnList
         }
+
+    private companion object {
+        val REREAD_GAP = 3.seconds
+    }
 }

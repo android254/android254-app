@@ -37,7 +37,8 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine`, `.scannerFrame`, `.scannerFrameMin`, `.scannerCorner`, `.scannerStroke`, `.scannerIndicator` |
+| State layers | `Android254StateLayer` | `.DISABLED_CONTENT_OPACITY` (0.38), for a drawing a screen shows as not ready yet; `.SCANNER_SURROUND_OPACITY` (0.60), for the dark scheme's `scrim` over the camera outside the scanner frame |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -418,8 +419,8 @@ A labelled text field for a form, single-line or multiline, from Figma's TextFie
 
 States, from Figma: Enabled, Focused, Error and Disabled. The field has a 12dp radius and a `surfaceContainerLowest` fill. Enabled draws a 1dp `outline` border, Focused draws 2dp `primary`, and Error draws 2dp `error`, with a trailing error icon and the error text. Disabled draws a `surfaceContainerHighest` fill, an `outlineVariant` border, and the whole field at 60%. Single-line fields are at least 56dp tall, and multiline fields at least 136dp. The field grows with its text.
 
-- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default)`.
-- `keyboardOptions` goes to the underlying text field. Pass `KeyboardType.Uri` with `autoCorrectEnabled = false` and `KeyboardCapitalization.None` for a link field, so Gboard doesn't insert a space after the period. The default is the plain text keyboard.
+- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default)`.
+- `keyboardOptions` and `keyboardActions` go to the underlying text field. Pass `KeyboardType.Uri` with `autoCorrectEnabled = false` and `KeyboardCapitalization.None` for a link field, so Gboard doesn't insert a space after the period. The default is the plain text keyboard.
 - `placeholder` is a hint in `onSurfaceVariant` at `bodyLarge`, drawn only while `value` is empty (`showPlaceholder(value, placeholder)`, unit-tested). Figma's Enabled variant shows one.
 - Semantics, as Material 3 does it: the label and the field are merged into one node (`mergeDescendants`), with the error on that node. TalkBack reads the label, then the value. While the value is empty it reads the placeholder instead, because the placeholder is only composed then. Nothing is announced twice. No `contentDescription` is set on the text field, so the typed value is never replaced.
 - `errorText` puts the field in the Error state, and replaces `supportingText` with the error text. The error is also announced to TalkBack.
@@ -467,16 +468,15 @@ SearchField(
 
 ### ManualCodeField
 
-A six-character code field, with a label above and one slot per character, drawn in the mono type role (`titleMedium` with the JetBrains Mono family). It's for typing a short code, such as a ticket code at the door.
+A `TextField` for a six-character code, as in Figma's check-in frames: a label above, a placeholder, and a help line below. It's for typing a short code, such as a ticket code at the door.
 
 - **Use when** a screen needs a short alphanumeric code typed by hand, such as a ticket code the scanner can't read.
 - **Don't use when** the input is free text (use `TextField`), a search (use `SearchField`), or the code can be scanned.
 
-- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onDone: () -> Unit = {})`.
-- The field keeps only `A-Z` and `0-9`, uppercases the rest and stops at six characters before `onValueChange` is called. `filterManualCode(input)` does that filtering and is public, so a ViewModel can apply the same rule.
-- The keyboard captures characters and its action is Done. `onDone` runs when Done is pressed, so a caller can submit the code there.
-- The active slot (the one after the last character) draws a 2dp `primary` border while focused. Disabled draws the fields at 60%, in the `surfaceContainerHighest` fill.
-- The label and the slots are merged into one node for TalkBack, as `TextField` does.
+- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, supportingText: String? = null, enabled: Boolean = true, onDone: () -> Unit = {})`.
+- The field keeps only letters and digits, uppercases them and stops at six characters before `onValueChange` is called. `filterManualCode(input)` does that filtering, and `MANUAL_CODE_LENGTH` is the length. Both are public, so a ViewModel can apply the same rule.
+- The keyboard starts in capitals with autocorrect off, and its action is Done. `onDone` runs when Done is pressed, so a caller can submit the code there.
+- Focus, disabled colours and TalkBack come from `TextField`.
 - Previews: empty, partial (`M4X`), full (`M4XK7Q`) and disabled, in `@Android254ComponentPreviews`.
 
 ```kotlin
@@ -486,6 +486,7 @@ ManualCodeField(
     value = code,
     onValueChange = { code = it },
     label = "Ticket code",
+    placeholder = "e.g. KK7F3Q",
     onDone = onCheckIn,
 )
 ```
@@ -744,7 +745,7 @@ Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card 
 - **Use when** an event needs a card: Featured for the one upcoming event to highlight, and Compact in a list of events.
 - **Don't use when** the item is a job, a session or a talk (use `JobCard` or `SessionCard` when they exist), or a ticket (use `TicketCard`).
 
-- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
+- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String?, onAction: () -> Unit, onClick: () -> Unit)`. With a null `actionLabel` the card has no button. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
 - The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
 - The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
 - The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
@@ -802,7 +803,8 @@ A member in the People you should meet row, from Figma (People tab, Developer ne
 
 - **Use when** a member is offered as a connection: one card in a horizontal row of suggestions. Use `Avatar` inside a list row for a member in a plain list.
 - **Don't use when** the item is a job, a talk or a session (use `JobCard`, `EventCard` or `TicketCard`), or the row is a full-width list item (use `ListItem`).
-- `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null)`. `avatarUrl` goes to Coil through `Avatar`, and without it the card shows the initials of `name`.
+- `MemberCard(name: String, overline: String?, sharedTopics: String, connected: Boolean, onConnect: () -> Unit, modifier: Modifier = Modifier, avatarUrl: String? = null, fillHeight: Boolean = false, requested: Boolean = false)`. `avatarUrl` goes to Coil through `Avatar`, and without it the card shows the initials of `name`.
+- `requested` marks a connection request already sent. The button reads "Requested", shows a clock and is disabled, the same as `connected` with its check. Pass `requested = true` for a member the user has asked to connect with, and `connected` for one who has accepted.
 - The avatar is `AvatarSize.MD`. The overline is the mono overline style in primary (the caller passes the first tag, or null to hide it). The name is `titleSmall` over up to two lines, and the shared-topics line is `bodyMedium` over up to two.
 - The Connect button is a full-width `Tonal` `Button`. When `connected` it reads "Connected", shows a check and is disabled. `onConnect` is the only action.
 - The name, overline and shared-topics text merge into one TalkBack item, separate from the button.
@@ -887,7 +889,7 @@ The organiser's door check-in card on an event, from Figma's Event detail (Organ
 - **Don't use when** the viewer isn't an organiser, or the event is online. The caller decides who sees it.
 
 - `OrganiserCheckInCard(state: OrganiserCheckInCardState, onOpenScanner: () -> Unit, modifier: Modifier = Modifier)`.
-- `OrganiserCheckInCardState` has three states. `BeforeDoors(opensAt, expected)` reads "Check-in opens 9:15 AM" and "141 expected", with no progress bar. `Open(checkedIn, total)` reads "Check-in open" and "12 of 141 checked in" with a progress bar. `Closed(checkedIn, total)` reads "Check-in closed" with the same count line and no button. `checkedIn` is null while the count hasn't loaded or failed, which hides the count line and bar. `opensAt` is already formatted by the caller.
+- `OrganiserCheckInCardState` has three states. `BeforeDoors(opensAt, expected)` reads "Check-in opens 9:15 AM" and "141 expected", with no progress bar. `Open(checkedIn, total)` reads "Check-in open" and "12 of 141 checked in" with a progress bar. `Closed(checkedIn, total)` reads "Check-in closed" with the same count line and no button. `checkedIn` is null while the count hasn't loaded or failed, which hides the bar. The count line is hidden too, unless `Open` or `Closed` has `countFailed = true`, where it reads "Couldn’t load the check-in count". A `checkedIn` value is shown whatever `countFailed` says. The card has no retry button, so the caller retries. `opensAt` is already formatted by the caller.
 - It's a card at 24dp corners with an outline border. It draws `extendedColors.checkInCardContainer`: primaryContainer in light, and a grey surfaceVariant in dark, where the lavender onPrimaryContainer text and the lavender primary button stay legible. The top row has a primary icon tile with the scanner glyph, the mono "ORGANISER" overline and a `titleMedium` title. The filled "Open check-in scanner" button is full width, and shows in `BeforeDoors` and `Open`.
 - The progress is `checkedIn / total`, or 0 when `total` is 0.
 
@@ -939,6 +941,17 @@ Overloads and parameters:
 Skeleton(Modifier.fillMaxWidth().height(Android254Theme.spacing.space64), shape = Android254Theme.shapes.card)
 SkeletonListItem()
 ```
+
+### PullToRefresh
+
+Pull to refresh with a rubber band, in `components/PullToRefresh.kt`. It is `PullToRefresh(refreshing, onRefresh, refreshDescription, modifier, content)`, built on Material's `PullToRefreshBox`.
+
+- **Use when** a whole page refreshes on a pull. The content follows the finger with growing resistance, the spinner shows in the gap above it, and the content springs back. While `refreshing` is true the content rests below the spinner.
+- **Don't use when** the content doesn't scroll vertically (the pull comes from the scroll), or the list should stay still under a floating spinner. Use Material's `PullToRefreshBox` for that, as Notifications does.
+- **Content:** it fills the component, which clips it. Make it a `verticalScroll` or a lazy list that fills the size, so a short page can be pulled too.
+- **Accessibility:** the spinner carries `refreshDescription` while pulled or refreshing.
+- **Reduce motion:** the content still follows the finger, and it snaps instead of springing back.
+- **Previews:** `PullToRefreshPreview` (`PullToRefreshPreviewProvider`) covers at rest and refreshing.
 
 ### StateMessage
 
@@ -1364,9 +1377,9 @@ The body of a bottom sheet (Figma BottomSheet, `70:279`), in `components/BottomS
 
 - **Use when** a sheet needs a header, a body and up to two actions. `BottomSheetContent` is stateless, so previews render it without the modal.
 - **Don't use when** the sheet's content is the whole screen. Use a screen. Don't put a Material drag handle on the modal, because the content draws its own.
-- **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading, single-line, and truncates with an ellipsis.
+- **Title:** pass a `title` for most sheets. A `null` title shows only the close button, for content that brings its own heading (such as a celebration). The title is a heading and wraps onto more lines at large text sizes, as in Figma (`2636:13045`).
 - **Actions:** `primaryAction` is a `Button(style = Filled)` and `secondaryAction` an outlined `Button` to its left, both sharing the row equally. A secondary action shows only with a primary (`bottomSheetActionCount`: 0, 1 or 2).
-- **Close:** `onClose` runs from the close `IconButton`, and `closeContentDescription` names it for TalkBack.
+- **Close:** `onClose` runs from the close `IconButton`, and `closeContentDescription` names it for TalkBack. A `null` `onClose` hides the button, as in Figma's Report sheet (`2730:12139`).
 - The sheet hugs its content. Callers with long content should put a scrolling column in the content slot.
 
 ```kotlin
@@ -1391,6 +1404,7 @@ Theme values for the sheet's handle, handle opacity and scrim are in `theme/Andr
 - **Elevation:** no Figma Level 3 shadow is drawn. Material's modal has no upward shadow, and a drop shadow on `modifier` lands at the sheet's un-offset bounds (the top of the screen) rather than on the sheet. A shadow inside the content would be clipped by the sheet shape. Drawing it needs a custom overlay that tracks the sheet offset, which isn't built yet.
 - **Hiding:** the ✕ and the primary and secondary actions hide the sheet first, then call `onDismissRequest`. Dragging down or tapping the scrim calls it too. The caller removes the sheet from composition there.
 - **`paneTitle`:** TalkBack announces it when the sheet opens. It defaults to `title`, and `null` skips it.
+- **`lightStatusBarIcons`:** `false` by default. Pass `true` for a sheet that opens over a dark top bar, so the status bar icons stay light while it is open; the navigation bar icons still follow the sheet's own colour. Android only.
 - **`sheetState`:** defaults to `rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))`, so the sheet opens fully and skips the partially expanded state.
 
 ```kotlin
@@ -1524,6 +1538,27 @@ A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388),
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.
 - **Previews:** `ConfirmDialogPreview` (`ConfirmDialogPreviewProvider`) covers a destructive and a non-destructive confirm.
+
+### Menu
+
+A dropdown of actions anchored to a button, from Figma (the card menu, node `2636:12969`), in `components/Menu.kt`. It is `Menu(expanded, onDismiss, items: List<MenuItem>, modifier)` with `MenuItem(label, onClick, destructive = false)`, and `OverflowMenuButton(items, modifier)` is the usual entry point.
+
+- **Use when** a card or row has several secondary actions that don't need a screen of their own, such as Report and Block on a member's card. `OverflowMenuButton` is an `IconButton` with the more-vert icon and the "More options" content description. It owns the open state, so the caller passes only the items.
+- **Don't use when** there's one action (use a `Button` or `IconButton`), or the choice is a set of options with a current value (use a `RadioListItem` in a sheet).
+- **Layout:** a `DropdownMenu` on `surfaceContainer` with the medium (12dp) shape. Each item is a row at least `touchMin` (48dp) tall, `bodyLarge` in onSurface, with `spacing.space16` side padding. The menu is `menuMinWidth` to `menuMaxWidth` wide (112dp to 280dp). `destructive = true` draws the label in the error colour, for Block and similar actions.
+- **Behaviour:** tapping an item closes the menu, then runs its `onClick`. Dismissing (outside tap or back) closes the menu without running anything.
+- **Accessibility:** the trigger's content description is "More options". Each item is a button role.
+- **Content:** `MenuContent(items, onItemClick, modifier)` is the stateless list, and previews render it on a `surfaceContainer` surface, since a popup doesn't draw in a preview. `OverflowMenuButtonPreview` shows the trigger.
+- **Previews:** `MenuContentPreview` (`MenuPreviewProvider`) covers a two-item menu with a destructive item and a longer three-item menu, in light, dark and 200% font.
+
+```kotlin
+OverflowMenuButton(
+    items = listOf(
+        MenuItem(label = "Report", onClick = onReport),
+        MenuItem(label = "Block ${member.firstName}", onClick = onBlock, destructive = true),
+    ),
+)
+```
 
 ## Layout
 

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.community
 
+import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestDomain
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import kotlin.time.Instant
 
@@ -26,5 +27,13 @@ sealed interface ConnectionState {
      */
     data class Connected(
         val since: Instant,
+    ) : ConnectionState
+
+    data class RequestSent(
+        val sentAt: Instant,
+    ) : ConnectionState
+
+    data class RequestReceived(
+        val request: ConnectionRequestDomain,
     ) : ConnectionState
 }

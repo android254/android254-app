@@ -119,3 +119,44 @@ internal const val NETWORK_JSON = """
   "links": [ { "a": "mem_07", "b": "mem_09" } ]
 }
 """
+
+internal const val CONNECTION_REQUEST_JSON = """
+{
+  "member": {
+    "id": "mem_11",
+    "displayName": "Amina Otieno",
+    "githubHandle": "amina",
+    "avatarUrl": null,
+    "headline": "Kotlin developer",
+    "bio": null,
+    "homeChapterId": "chp_nairobi",
+    "followedChapterIds": ["chp_nairobi"],
+    "topicIds": ["top_compose", "top_ktor"],
+    "links": [],
+    "openToWork": true,
+    "joinedOn": "2026-08-14"
+  },
+  "note": "Saw your Ktor talk. Would love to compare notes.",
+  "sentAt": "2027-01-20T09:30:00Z",
+  "sharedTopics": ["Compose", "Ktor"]
+}
+"""
+
+internal const val CONNECTION_REQUESTS_JSON = """
+{
+  "received": [ $CONNECTION_REQUEST_JSON ],
+  "sentCount": 2
+}
+"""
+
+internal const val CONNECTION_STATE_REQUEST_SENT_JSON = """
+{ "type": "REQUEST_SENT", "sentAt": "2027-01-20T09:30:00Z" }
+"""
+
+internal const val CONNECTION_STATE_REQUEST_RECEIVED_JSON = """
+{ "type": "REQUEST_RECEIVED", "request": $CONNECTION_REQUEST_JSON }
+"""
+
+internal const val CONNECTION_STATE_UNKNOWN_JSON = """
+{ "type": "BLOCKED_BY_THEM", "since": "2027-01-22T16:05:00Z" }
+"""

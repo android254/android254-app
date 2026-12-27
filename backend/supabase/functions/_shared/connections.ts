@@ -11,10 +11,30 @@ export function toConnection(row: { member: unknown; connectedAt: string }) {
   return { member: row.member, connectedAt: new Date(row.connectedAt).toISOString() };
 }
 
-export function toConnectionState(connectedAt: string | null) {
-  return connectedAt === null
-    ? { type: "NOT_CONNECTED" }
-    : { type: "CONNECTED", since: new Date(connectedAt).toISOString() };
+export function toConnectionRequest(row: { member: unknown; note: string | null; sentAt: string; sharedTopics: string[] }) {
+  return {
+    member: row.member,
+    note: row.note,
+    sentAt: new Date(row.sentAt).toISOString(),
+    sharedTopics: row.sharedTopics,
+  };
+}
+
+export function toConnectionState(state: {
+  connectedAt: string | null;
+  sentAt: string | null;
+  request: ReturnType<typeof toConnectionRequest> | null;
+}) {
+  if (state.connectedAt !== null) {
+    return { type: "CONNECTED", since: new Date(state.connectedAt).toISOString() };
+  }
+  if (state.request !== null) {
+    return { type: "REQUEST_RECEIVED", request: state.request };
+  }
+  if (state.sentAt !== null) {
+    return { type: "REQUEST_SENT", sentAt: new Date(state.sentAt).toISOString() };
+  }
+  return { type: "NOT_CONNECTED" };
 }
 
 export function failOnConnection(error: { code?: string; message: string; details?: string } | null) {

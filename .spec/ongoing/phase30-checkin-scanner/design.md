@@ -26,7 +26,7 @@
 **Tradeoff:** None that matters at the door; "Scan next" is one tap.
 
 ### Manual code field in core/ui
-**Decision:** `ManualCodeField` goes in `core/ui` as a component, since Figma names it one (in the tabletop frame) and no existing field fits.
+**Decision:** `ManualCodeField` goes in `core/ui` as a component, since Figma names it one (in the tabletop frame) and wraps `TextField`, which is how the frame draws it.
 **Why:** The tabletop layout (post-MVP) will reuse it.
 **Tradeoff:** A README entry and component previews in addition to the screen.
 
@@ -39,3 +39,16 @@
 **Decision:** When a scan returns `Validation` (the payload isn't an Android254 ticket), the scanner shows "This isn’t an Android254 ticket" with "Scan next", separate from Not on the list and from the connection error. Decided by the maintainer on 2026-12-15, after testing on a phone.
 **Why:** A random QR code showed nothing at all, and the plan would have shown it as a connection error. Not on the list would suggest a real ticket that isn't registered.
 **Tradeoff:** One more state with its own copy and preview, added in Tasks 11–12.
+
+### Check-in is offered only in demo mode until the endpoints are live
+**Decision:** Home, the Events list and event detail treat a member as an organiser only when `member.isOrganiser` and `CheckInAvailability.isAvailable` are both true. `DemoCheckInAvailability` returns whether demo mode is on. The Profile organiser badge is unchanged.
+**Why:** The backend sends `isOrganiser` but has no check-in endpoints, and `CheckInRepository` is the fake, so a real organiser would lose RSVP and tickets and every scan would fail.
+**Tradeoff:** When `NetworkCheckInRepository` is bound, the `CheckInAvailability` binding in `repositoryModule` must be switched too, or check-in stays hidden.
+
+### Scanner follows the 27 Dec Figma frames; organisers get their ticket on Home
+**Decision:** The scanner is dark in both themes and follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code" opens a sheet with the code field, which is ours because Figma has no phone frame for it. The door in the title is left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
+**Why:** Doors don't exist yet, and the Home frame shows the ticket.
+**Tradeoff:** The dimming outside the frame is ours, for legibility; the frames show a plain black camera.
+
+### Ended events speak in the past tense
+One rule, `hasEnded` (`endsAt < now`), drives the Events badges and event detail with no timer; Home hides the ticket from `endsAt` itself, matching when check-in closes and when Home already recomputes.

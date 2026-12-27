@@ -63,7 +63,7 @@ fun avatarStack(
 /**
  * The Featured event card for a hero slot on Home: a brand accent strip along the top, an overline, the title, the
  * venue line, an optional [rsvpBadge], the attendee stack with a "+N going" count, the session count and a full-width
- * primary [actionLabel] button.
+ * primary [actionLabel] button, which is left out when [actionLabel] is null.
  *
  * [attendees] are the names of people whose avatars show, at most three. [extraAttendees] counts the people going who
  * have no avatar here, and they add to the "+N going" label along with any names past the first three.
@@ -82,7 +82,7 @@ fun EventCardFeatured(
     attendees: List<String> = emptyList(),
     extraAttendees: Int = 0,
     sessionsLabel: String? = null,
-    actionLabel: String,
+    actionLabel: String?,
     onAction: () -> Unit,
     onClick: () -> Unit,
 ) {
@@ -171,14 +171,16 @@ fun EventCardFeatured(
                     )
                 }
             }
-            Button(
-                text = actionLabel,
-                onClick = onAction,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = spacing.space16),
-            )
+            if (actionLabel != null) {
+                Button(
+                    text = actionLabel,
+                    onClick = onAction,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.space16),
+                )
+            }
         }
         Box(Modifier.matchParentSize().clip(shapes.card)) {
             Box(

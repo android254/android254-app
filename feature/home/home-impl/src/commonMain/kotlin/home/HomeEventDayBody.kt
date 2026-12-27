@@ -3,10 +3,15 @@ package ke.kotlinke.android254.feature.home.impl.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCardState
 import ke.kotlinke.android254.core.ui.layout.WideLayout
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
@@ -14,9 +19,11 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeCheckIn
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEventDay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 @Composable
 internal fun HomeEventDayBody(
@@ -29,8 +36,8 @@ internal fun HomeEventDayBody(
     val spacing = Android254Theme.spacing
     if (wideLayout == WideLayout.Expanded) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
-            EventDayOfflineNote(offline)
-            EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName)
+            EventDayOfflineNote(offline, eventDay.ended)
+            EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName, ended = eventDay.ended)
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.space24)) {
                 Column(
                     Modifier.weight(EXPANDED_MAIN_WEIGHT),
@@ -45,8 +52,8 @@ internal fun HomeEventDayBody(
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
-            EventDayOfflineNote(offline)
-            EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName)
+            EventDayOfflineNote(offline, eventDay.ended)
+            EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName, ended = eventDay.ended)
             EventDayTicketAndAgenda(eventDay, onEvent)
             EventDayVenueAndHost(eventDay, onEvent)
         }
@@ -54,10 +61,18 @@ internal fun HomeEventDayBody(
 }
 
 @Composable
-private fun EventDayOfflineNote(offline: Boolean) {
+private fun EventDayOfflineNote(
+    offline: Boolean,
+    ended: Boolean,
+) {
     if (offline) {
         InlineNote(
-            text = stringResource(Android254Strings.HomeOfflineNote),
+            text =
+                if (ended) {
+                    stringResource(Android254Strings.HomeOfflineNoteEnded)
+                } else {
+                    stringResource(Android254Strings.HomeOfflineNote)
+                },
             tone = InlineNoteTone.Neutral,
             icon = Android254Icons.Warning,
         )
@@ -69,12 +84,19 @@ private fun EventDayTicketAndAgenda(
     eventDay: HomeEventDay,
     onEvent: (HomeEvent) -> Unit,
 ) {
+    eventDay.checkIn?.let { checkIn ->
+        OrganiserCheckInCard(
+            state = organiserCardState(checkIn, eventDay.doorsOpenAt),
+            onOpenScanner = { onEvent(HomeEvent.OpenScannerClicked) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     eventDay.ticket?.let { ticket ->
         EventDayTicketSection(ticket = ticket, onClick = { onEvent(HomeEvent.TicketClicked) })
     }
     NowAndNextSection(
-        hall = eventDay.ticket?.hall,
-        floor = eventDay.ticket?.floor,
+        hall = eventDay.hall,
+        floor = eventDay.floor,
         now = eventDay.now,
         next = eventDay.next,
         onSeeAllClick = { onEvent(HomeEvent.AgendaSeeAllClicked) },
@@ -96,6 +118,16 @@ private fun EventDayVenueAndHost(
         HostSection(host = host, onClick = { onEvent(HomeEvent.HostClicked) })
     }
 }
+
+private fun organiserCardState(
+    checkIn: HomeCheckIn,
+    doorsOpenAt: Instant,
+): OrganiserCheckInCardState =
+    when (checkIn.phase) {
+        CheckInPhase.BeforeDoors -> OrganiserCheckInCardState.BeforeDoors(doorsOpenAt.formatEatClockTime(), checkIn.expected)
+        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, checkIn.expected, checkIn.countFailed)
+        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, checkIn.expected, checkIn.countFailed)
+    }
 
 private val eventDayState =
     HomePreviewData.state.copy(loading = false, eventDay = HomePreviewData.eventDay)
@@ -135,6 +167,55 @@ private fun HomeEventDayAfterLastSessionPreview() {
 private fun HomeEventDayOfflinePreview() {
     ScreenPreviewWrapper {
         HomeContent(state = eventDayState.copy(offline = true), onEvent = {})
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun HomeEventDayOrganiserPreview() {
+    ScreenPreviewWrapper {
+        HomeContent(
+            state =
+                eventDayState.copy(
+                    isOrganiser = true,
+                    eventDay =
+                        HomePreviewData.eventDay.copy(
+                            isOrganiser = true,
+                            checkIn = HomeCheckIn(CheckInPhase.Open, checkedIn = 12, expected = 45),
+                        ),
+                ),
+            onEvent = {},
+        )
+    }
+}
+
+private val endedEventDay =
+    HomePreviewData.eventDay.copy(ticket = null, now = null, next = null, ended = true)
+
+@Android254ScreenPreviews
+@Composable
+private fun HomeEventDayEndedMemberPreview() {
+    ScreenPreviewWrapper {
+        HomeContent(state = eventDayState.copy(eventDay = endedEventDay), onEvent = {})
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun HomeEventDayEndedOrganiserPreview() {
+    ScreenPreviewWrapper {
+        HomeContent(
+            state =
+                eventDayState.copy(
+                    isOrganiser = true,
+                    eventDay =
+                        endedEventDay.copy(
+                            isOrganiser = true,
+                            checkIn = HomeCheckIn(CheckInPhase.Closed, checkedIn = 38, expected = 45),
+                        ),
+                ),
+            onEvent = {},
+        )
     }
 }
 

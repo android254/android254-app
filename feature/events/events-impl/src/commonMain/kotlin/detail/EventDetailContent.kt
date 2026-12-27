@@ -25,17 +25,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +35,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Velocity
 import coil3.compose.SubcomposeAsyncImage
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.common.CappedList
@@ -63,6 +54,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
@@ -75,6 +67,7 @@ import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
+import ke.kotlinke.android254.core.ui.components.PullToRefresh
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatTile
 import ke.kotlinke.android254.core.ui.components.StatTileTone
@@ -92,7 +85,6 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.CheckInPhase
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
@@ -171,38 +163,13 @@ private fun EventDetailBody(
     val stats = eventStats(event)
     val dateTime = formatEatDateTime(event.startsAt, event.endsAt)
     val sponsors = sponsorAttributions(event.sponsors)
-    var pullDistance by remember { mutableFloatStateOf(0f) }
-    val refreshThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.sectionGap.toPx() }
-    val pullConnection =
-        remember(onEvent, state.refreshing) {
-            object : NestedScrollConnection {
-                override fun onPostScroll(
-                    consumed: androidx.compose.ui.geometry.Offset,
-                    available: androidx.compose.ui.geometry.Offset,
-                    source: NestedScrollSource,
-                ): androidx.compose.ui.geometry.Offset {
-                    if (available.y > 0f && !state.refreshing) {
-                        pullDistance = (pullDistance + available.y).coerceAtMost(refreshThreshold * 2)
-                    }
-                    if (available.y < 0f) {
-                        pullDistance = (pullDistance + available.y).coerceAtLeast(0f)
-                    }
-                    return androidx.compose.ui.geometry.Offset.Zero
-                }
-
-                override suspend fun onPostFling(
-                    consumed: Velocity,
-                    available: Velocity,
-                ): Velocity {
-                    if (pullDistance >= refreshThreshold) {
-                        onEvent(EventDetailEvent.RefreshPulled)
-                    }
-                    pullDistance = 0f
-                    return Velocity.Zero
-                }
-            }
-        }
-    Box(modifier.nestedScroll(pullConnection)) {
+    val over = state.hasEnded && event.status != EventStatus.Cancelled
+    PullToRefresh(
+        refreshing = state.refreshing,
+        onRefresh = { onEvent(EventDetailEvent.RefreshPulled) },
+        refreshDescription = stringResource(Android254Strings.EventDetailRefreshStatus),
+        modifier = modifier,
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -213,13 +180,20 @@ private fun EventDetailBody(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                    when (eventBadge(event.status, state.rsvp, state.seatStatus)) {
-                        EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
-                        EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
-                        EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
-                        EventDetailBadge.Full -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFull), tone = StatusBadgeTone.Error, showIcon = true)
-                        EventDetailBadge.FewSeats -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFewSeats), tone = StatusBadgeTone.Warning, showIcon = true)
-                        EventDetailBadge.Open -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
+                    if (state.roleKnown || event.status == EventStatus.Cancelled) {
+                        when (eventBadge(event.status, state.rsvp, state.seatStatus, state.isOrganiser, state.hasEnded)) {
+                            EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
+                            EventDetailBadge.Organised -> StatusBadge(stringResource(Android254Strings.EventOrganised), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.Attended -> StatusBadge(stringResource(Android254Strings.EventRsvpdPast), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.WasWaitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWasWaitlisted), tone = StatusBadgeTone.Neutral, showIcon = true)
+                            EventDetailBadge.Ended -> StatusBadge(stringResource(Android254Strings.EventDetailEnded), tone = StatusBadgeTone.Neutral, showIcon = true)
+                            EventDetailBadge.Organising -> StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
+                            EventDetailBadge.Full -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFull), tone = StatusBadgeTone.Error, showIcon = true)
+                            EventDetailBadge.FewSeats -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFewSeats), tone = StatusBadgeTone.Warning, showIcon = true)
+                            EventDetailBadge.Open -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                         Text(stringResource(Android254Strings.EventDetailInPerson), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
@@ -262,8 +236,16 @@ private fun EventDetailBody(
                 )
                 Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                 val statTiles: @Composable (Modifier) -> Unit = { tileModifier ->
-                    StatTile(stats.going, stringResource(Android254Strings.EventDetailGoing), tileModifier, StatTileTone.Primary)
-                    StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
+                    val goingLabel =
+                        if (over) {
+                            Android254Strings.EventDetailRsvpdStat
+                        } else {
+                            Android254Strings.EventDetailGoing
+                        }
+                    StatTile(stats.going, stringResource(goingLabel), tileModifier, StatTileTone.Primary)
+                    if (!over) {
+                        StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
+                    }
                     StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
                 }
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
@@ -298,7 +280,13 @@ private fun EventDetailBody(
                     Text(stringResource(Android254Strings.EventDetailGettingThere), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                     Text(
                         buildString {
-                            append(stringResource(Android254Strings.EventDetailDoorsOpen, event.doorsOpenAt.formatEatClockTime()))
+                            val doorsLabel =
+                                if (over) {
+                                    Android254Strings.EventDetailDoorsOpened
+                                } else {
+                                    Android254Strings.EventDetailDoorsOpen
+                                }
+                            append(stringResource(doorsLabel, event.doorsOpenAt.formatEatClockTime()))
                             detailVenue.directions?.let {
                                 append(" ")
                                 append(it)
@@ -321,22 +309,6 @@ private fun EventDetailBody(
                     )
                 }
             }
-        }
-        if (pullDistance > 0f || state.refreshing) {
-            val refreshDescription = stringResource(Android254Strings.EventDetailRefreshStatus)
-            val maxIndicatorOffset = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.space24.toPx() }
-            CircularProgressIndicator(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = Android254Theme.spacing.space8)
-                        .size(Android254Theme.sizes.iconLg)
-                        .graphicsLayer {
-                            rotationZ = pullDistance * 2f
-                            translationY = (pullDistance / refreshThreshold).coerceIn(0f, 1f) * maxIndicatorOffset
-                        }.semantics { contentDescription = refreshDescription },
-                strokeWidth = Android254Theme.sizes.outlineBorder,
-            )
         }
     }
     if (state.cancelDialog) {
@@ -366,7 +338,11 @@ private fun EventRsvpActions(
     onEvent: (EventDetailEvent) -> Unit,
     onShowTicket: () -> Unit,
 ) {
-    if (state.event.status == EventStatus.Cancelled) {
+    if (state.event.status == EventStatus.Cancelled || state.hasEnded || !state.roleKnown) {
+        return
+    }
+    if (state.isOrganiser) {
+        AddToCalendarButton(onEvent)
         return
     }
     val actionPending = state.pendingAction
@@ -383,13 +359,7 @@ private fun EventRsvpActions(
                     glow = true,
                 )
             }
-            Button(
-                text = stringResource(Android254Strings.EventDetailAddCalendar),
-                onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) },
-                modifier = Modifier.fillMaxWidth(),
-                style = ButtonStyle.Tonal,
-                leadingIcon = Android254Icons.CalendarMonth,
-            )
+            AddToCalendarButton(onEvent)
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailCancelRsvp),
                 pendingText =
@@ -443,6 +413,17 @@ private fun EventRsvpActions(
     if (state.unresolved) {
         Text(stringResource(Android254Strings.EventDetailRsvpUnresolved), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+@Composable
+private fun AddToCalendarButton(onEvent: (EventDetailEvent) -> Unit) {
+    Button(
+        text = stringResource(Android254Strings.EventDetailAddCalendar),
+        onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) },
+        modifier = Modifier.fillMaxWidth(),
+        style = ButtonStyle.Tonal,
+        leadingIcon = Android254Icons.CalendarMonth,
+    )
 }
 
 @Composable
@@ -782,7 +763,8 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
-            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12))),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, isOrganiser = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12), isOrganiser = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),
@@ -797,6 +779,9 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Closed, checkedIn = 120), isOrganiser = true, hasEnded = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, hasEnded = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(location = EventLocation.InPerson(sampleVenue.copy(directions = null, wifi = null, mapUrl = null)), sponsors = emptyList(), capacity = null, sessionCount = 0), emptyList())),
         )
 }

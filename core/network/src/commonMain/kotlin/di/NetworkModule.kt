@@ -16,6 +16,12 @@ import ke.kotlinke.android254.core.network.community.ConnectionsApi
 import ke.kotlinke.android254.core.network.community.JobsApi
 import ke.kotlinke.android254.core.network.community.KtorConnectionsApi
 import ke.kotlinke.android254.core.network.community.KtorJobsApi
+import ke.kotlinke.android254.core.network.connectionrequests.AnswerConnectionRequest
+import ke.kotlinke.android254.core.network.connectionrequests.AnswerConnectionRequestImpl
+import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequests
+import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequestsImpl
+import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequest
+import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequestImpl
 import ke.kotlinke.android254.core.network.events.EventsApi
 import ke.kotlinke.android254.core.network.events.KtorEventsApi
 import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTarget
@@ -37,6 +43,10 @@ import ke.kotlinke.android254.core.network.people.KtorTopicsApi
 import ke.kotlinke.android254.core.network.people.MembersApi
 import ke.kotlinke.android254.core.network.people.TopicsApi
 import ke.kotlinke.android254.core.network.platformEngine
+import ke.kotlinke.android254.core.network.safety.BlockMember
+import ke.kotlinke.android254.core.network.safety.BlockMemberImpl
+import ke.kotlinke.android254.core.network.safety.ReportMember
+import ke.kotlinke.android254.core.network.safety.ReportMemberImpl
 import ke.kotlinke.android254.core.network.talks.KtorTalkSubmissionsApi
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import org.koin.core.module.Module
@@ -72,4 +82,9 @@ val networkModule: Module =
         singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }
         singleOf(::GetMyActivityImpl) { bind<GetMyActivity>() }
+        singleOf(::GetConnectionRequestsImpl) { bind<GetConnectionRequests>() }
+        singleOf(::SendConnectionRequestImpl) { bind<SendConnectionRequest>() }
+        singleOf(::AnswerConnectionRequestImpl) { bind<AnswerConnectionRequest>() }
+        singleOf(::BlockMemberImpl) { bind<BlockMember>() }
+        singleOf(::ReportMemberImpl) { bind<ReportMember>() }
     }
