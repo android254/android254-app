@@ -12,10 +12,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.platform.appearance.LightSystemBarIcons
 import ke.kotlinke.android254.core.platform.permission.CameraPermissionStatus
@@ -23,6 +28,7 @@ import ke.kotlinke.android254.core.platform.permission.rememberCameraPermission
 import ke.kotlinke.android254.core.platform.qr.QrScanner
 import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerEvent
+import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerUiState
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerViewModel
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,7 +57,7 @@ internal fun CheckInScannerRoute(
         )
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val isAwaitingFrames =
-        camera == CameraPanelState.Starting && permission.status == CameraPermissionStatus.Granted && !state.checkInFailed
+        camera == CameraPanelState.Starting && permission.status == CameraPermissionStatus.Granted && !state.checkInFailed && !state.isManualEntryOpen
     LaunchedEffect(isAwaitingFrames, cameraAttempt, lifecycle) {
         if (isAwaitingFrames) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -67,6 +73,10 @@ internal fun CheckInScannerRoute(
         }
     }
     LightSystemBarIcons()
+    if (state.isManualEntryOpen) {
+        ManualCodeEntry(state, viewModel::onEvent)
+        return
+    }
     CheckInScannerContent(
         camera = camera,
         checkedIn = state.checkedIn,
@@ -113,22 +123,40 @@ internal fun CheckInScannerRoute(
             }
         },
     )
-    if (state.isManualEntryOpen) {
-        ManualCodeSheet(
-            code = state.manualCode,
-            isChecking = state.isChecking,
-            canSubmit = state.canSubmitCode,
-            onCodeChange = { viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(it)) },
-            onSubmit = { viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted) },
-            onDismiss = { viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed) },
-        )
-    }
     state.result?.let { result ->
         CheckInResultSheet(
             result = result,
             onDismiss = { viewModel.onEvent(CheckInScannerEvent.ResultDismissed) },
         )
     }
+}
+
+@Composable
+private fun ManualCodeEntry(
+    state: CheckInScannerUiState,
+    onEvent: (CheckInScannerEvent) -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        onBackCompleted = { onEvent(CheckInScannerEvent.ManualEntryDismissed) },
+    )
+    ManualCodeContent(
+        checkedIn = state.checkedIn,
+        totalAttendees = state.totalAttendees,
+        countFailed = state.countFailed,
+        code = state.manualCode,
+        isChecking = state.isChecking,
+        canSubmit = state.canSubmitCode,
+        result = state.manualResult,
+        hasFailed = state.manualFailed,
+        onCodeChange = { onEvent(CheckInScannerEvent.ManualCodeChanged(it)) },
+        onSubmit = { onEvent(CheckInScannerEvent.ManualCodeSubmitted) },
+        onRetryCount = { onEvent(CheckInScannerEvent.CountRetried) },
+        onBack = { onEvent(CheckInScannerEvent.ManualEntryDismissed) },
+        fieldModifier = Modifier.focusRequester(focusRequester),
+    )
 }
 
 private val CAMERA_START_TIMEOUT = 10.seconds

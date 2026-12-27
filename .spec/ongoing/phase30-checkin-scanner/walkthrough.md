@@ -18,7 +18,7 @@
 
 ## Deviations from spec
 
-- Design follow-up (27 Dec): the scanner and Home follow the 27 Dec Figma frames, which replace R3's permission explanation screen and earlier copy, and R4's no-ticket rule for organisers on Home. Doors are left out. "Enter code" came with #226, in a sheet of our own, since Figma has no phone frame for typing the code.
+- Design follow-up (27 Dec): the scanner and Home follow the 27 Dec Figma frames, which replace R3's permission explanation screen and earlier copy, and R4's no-ticket rule for organisers on Home. Doors are left out. "Enter code" came with #226, on a screen of our own, since Figma has no phone frame for typing the code.
 
 ## Test it yourself
 
@@ -61,7 +61,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
 - Checked on a device (27 and 28 Dec): the scanner, results in both themes, Home, past events and pull to refresh. Not checked: the camera and count error states.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
-- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in and follows the 27 Dec frames: "Enter code" in the scanner’s bottom row opens a sheet with one text field. Not checked on a device yet: the keyboard over the sheet, large font, and the sheet in light and dark.
+- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in and follows the 27 Dec frames: "Enter code" in the scanner’s bottom row opens a full screen with one text field. Not checked on a device yet: the keyboard, large font and typing several codes in a row.
 
 ## Changes by task
 
@@ -134,7 +134,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 ### Task 10: Manual code on the screen
 - When manual entry is open, a section replaces "Type the code instead" under the camera panel in every camera state: `ManualCodeField` ("Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits only when enabled. `imePadding()` keeps it above the keyboard (the camera panel shrinks). New strings `CheckInManualCodeLabel`, `CheckInManualCodeSubmit`; previews for manual entry empty and full.
 - Implemented on Sonnet, review PASS. Reviewer notes: the field doesn't take focus when it opens, so the organiser taps it for the keyboard (R6 doesn't ask for it; a `FocusRequester` would add it); a small preview refactor (`PREVIEW_EVENT_TITLE`).
-- Rework after #224 merged (28 Dec): the section under the camera is replaced by `ManualCodeSheet`, opened by "Enter code". `ManualCodeField` is now a thin wrapper over `TextField` with the placeholder and help line Don asked for, and `MANUAL_CODE_LENGTH` is public. `TextField` gains `keyboardActions`. Scanning pauses while the sheet is open, typed codes skip the repeat-scan guard, and a failed check-in keeps the code.
+- Rework after #224 merged (28 Dec): the section under the camera is replaced by a full screen, `ManualCodeContent`, opened by "Enter code". `ManualCodeField` is now a thin wrapper over `TextField` with the placeholder and help line Don asked for, and `MANUAL_CODE_LENGTH` is public. `TextField` gains `keyboardActions`. The camera stops while it is open, and typed codes skip the repeat-scan guard. It stays open between people and shows each result above the field, so an organiser whose camera is broken can type one code after another; rejected and failed codes stay in the field with an error. Torch and "Enter code" stack when their labels don’t fit side by side.
 
 ### Figma copy (#224)
 - Scanner bar title "Check-in" (event-detail button stays "Check people in"); hint "Hold the ticket QR up to the camera"; all three result sheets titled "Ticket scanned".

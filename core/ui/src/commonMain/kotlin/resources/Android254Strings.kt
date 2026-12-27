@@ -729,6 +729,8 @@ object Android254Strings {
     val CheckInManualCodeLabel: StringResource get() = Res.string.checkin_manual_code_label
     val CheckInManualCodePlaceholder: StringResource get() = Res.string.checkin_manual_code_placeholder
     val CheckInManualCodeHelp: StringResource get() = Res.string.checkin_manual_code_help
+    val CheckInManualCodeNotOnList: StringResource get() = Res.string.checkin_manual_code_not_on_list
+    val CheckInManualCodeFailed: StringResource get() = Res.string.checkin_manual_code_failed
     val CheckInManualCodeSubmit: StringResource get() = Res.string.checkin_manual_code_submit
     val CheckInDeniedTitle: StringResource get() = Res.string.checkin_denied_title
     val CheckInDeniedBody: StringResource get() = Res.string.checkin_denied_body

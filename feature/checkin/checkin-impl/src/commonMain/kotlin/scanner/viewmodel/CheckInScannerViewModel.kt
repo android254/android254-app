@@ -51,17 +51,32 @@ class CheckInScannerViewModel(
 
             CheckInScannerEvent.ManualEntryDismissed -> {
                 ignoredPayloadSeenAt = clock.now()
-                setState { copy(isManualEntryOpen = false) }
+                setState {
+                    copy(
+                        isManualEntryOpen = false,
+                        manualCode = manualCode.takeIf { isChecking }.orEmpty(),
+                        manualResult = null,
+                        manualFailed = false,
+                    )
+                }
             }
 
             is CheckInScannerEvent.ManualCodeChanged -> {
-                setState { copy(manualCode = filterManualCode(event.value)) }
+                if (!state.value.isChecking) {
+                    setState {
+                        copy(
+                            manualCode = filterManualCode(event.value),
+                            manualResult = manualResult.takeUnless { it == CheckInOutcome.NotOnList },
+                            manualFailed = false,
+                        )
+                    }
+                }
             }
 
             CheckInScannerEvent.ManualCodeSubmitted -> {
                 if (state.value.canSubmitCode) {
                     handledPayload = null
-                    checkIn(state.value.manualCode)
+                    checkIn(state.value.manualCode, isTyped = true)
                 }
             }
 
@@ -136,17 +151,43 @@ class CheckInScannerViewModel(
 
     private fun isBusy(): Boolean = state.value.isChecking || state.value.result != null || state.value.checkInFailed
 
-    private fun checkIn(payload: String) {
+    private fun checkIn(
+        payload: String,
+        isTyped: Boolean = false,
+    ) {
         if (isBusy()) {
             return
         }
         setState { copy(isChecking = true) }
         viewModelScope.launch {
             val response = checkInRepository.checkIn(eventId, payload)
-            setState { copy(isChecking = false, isManualEntryOpen = false) }
+            val staysInManualEntry = isTyped && state.value.isManualEntryOpen
+            setState { copy(isChecking = false, isManualEntryOpen = staysInManualEntry) }
             response
-                .onSuccess { outcome -> setState { copy(result = outcome.toOutcome()) } }
-                .onFailure { setState { copy(checkInFailed = true) } }
+                .onSuccess { result ->
+                    val outcome = result.toOutcome()
+                    if (staysInManualEntry) {
+                        showManualResult(outcome)
+                    } else {
+                        setState { copy(result = outcome) }
+                    }
+                }.onFailure {
+                    if (staysInManualEntry) {
+                        setState { copy(manualResult = null, manualFailed = true) }
+                    } else {
+                        setState { copy(checkInFailed = true) }
+                    }
+                }
+        }
+    }
+
+    private fun showManualResult(outcome: CheckInOutcome) {
+        setState {
+            copy(
+                manualCode = manualCode.takeIf { outcome == CheckInOutcome.NotOnList }.orEmpty(),
+                manualResult = outcome,
+                manualFailed = false,
+            )
         }
     }
 

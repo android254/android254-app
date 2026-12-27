@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,7 +37,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +54,7 @@ import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
+import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
@@ -212,7 +211,7 @@ internal fun CheckInScannerContent(
 }
 
 @Composable
-private fun CheckedInCount(
+internal fun CheckedInCount(
     checkedIn: Int?,
     totalAttendees: Int?,
     failed: Boolean,
@@ -448,7 +447,6 @@ private fun ScannerActions(
     }
     val spacing = Android254Theme.spacing
     val hasTorchButton = camera == CameraPanelState.Ready && hasTorch
-    val isStacked = LocalDensity.current.fontScale >= STACKED_ACTIONS_FONT_SCALE
     Android254Theme(darkTheme = false) {
         Column(
             Modifier
@@ -456,9 +454,6 @@ private fun ScannerActions(
                 .padding(start = spacing.space40, end = spacing.space40, bottom = spacing.space24),
             verticalArrangement = Arrangement.spacedBy(spacing.space12),
         ) {
-            if (hasTorchButton && isStacked) {
-                TorchButton(torchOn, onToggleTorch, Modifier.fillMaxWidth())
-            }
             if (camera == CameraPanelState.Off) {
                 Button(
                     text = stringResource(Android254Strings.CheckInDeniedAction),
@@ -474,15 +469,15 @@ private fun ScannerActions(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.space12)) {
-                if (hasTorchButton && !isStacked) {
-                    TorchButton(torchOn, onToggleTorch, Modifier.weight(1f))
+            SideBySideOrStacked(gap = spacing.space12) {
+                if (hasTorchButton) {
+                    TorchButton(torchOn, onToggleTorch)
                 }
                 Button(
                     text = stringResource(Android254Strings.CheckInScannerEnterCode),
                     onClick = onEnterCode,
-                    modifier = Modifier.weight(1f),
-                    style = ButtonStyle.Inverse,
+                    colors = ButtonStyle.Inverse.colors(MaterialTheme.colorScheme),
+                    horizontalPadding = spacing.space12,
                     leadingIcon = Android254Icons.Edit,
                 )
             }
@@ -494,18 +489,19 @@ private fun ScannerActions(
 private fun TorchButton(
     torchOn: Boolean,
     onToggleTorch: () -> Unit,
-    modifier: Modifier,
 ) {
+    val style =
+        if (torchOn) {
+            ButtonStyle.Filled
+        } else {
+            ButtonStyle.Inverse
+        }
     Button(
         text = stringResource(Android254Strings.CheckInScannerTorch),
         onClick = onToggleTorch,
-        modifier = modifier.semantics { toggleableState = ToggleableState(torchOn) },
-        style =
-            if (torchOn) {
-                ButtonStyle.Filled
-            } else {
-                ButtonStyle.Inverse
-            },
+        colors = style.colors(MaterialTheme.colorScheme),
+        horizontalPadding = Android254Theme.spacing.space12,
+        modifier = Modifier.semantics { toggleableState = ToggleableState(torchOn) },
         leadingIcon =
             if (torchOn) {
                 Android254Icons.FlashlightOn
@@ -513,6 +509,44 @@ private fun TorchButton(
                 Android254Icons.FlashlightOff
             },
     )
+}
+
+@Composable
+private fun SideBySideOrStacked(
+    gap: Dp,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val count = measurables.size.coerceAtLeast(1)
+        val share = (constraints.maxWidth - gapPx * (count - 1)) / count
+        val fits = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= share }
+        val width =
+            if (fits) {
+                share
+            } else {
+                constraints.maxWidth
+            }
+        val placeables = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+        val height =
+            if (fits) {
+                placeables.maxOfOrNull { it.height } ?: 0
+            } else {
+                placeables.sumOf { it.height } + gapPx * (placeables.size - 1)
+            }
+        layout(constraints.maxWidth, height) {
+            var offset = 0
+            placeables.forEach { placeable ->
+                if (fits) {
+                    placeable.placeRelative(offset, 0)
+                    offset += placeable.width + gapPx
+                } else {
+                    placeable.placeRelative(0, offset)
+                    offset += placeable.height + gapPx
+                }
+            }
+        }
+    }
 }
 
 private data class ScannerSample(
@@ -603,4 +637,3 @@ private fun CheckInScannerContentShortPreview() {
 }
 
 private const val STILL_PROGRESS = 0.75f
-private const val STACKED_ACTIONS_FONT_SCALE = 1.5f

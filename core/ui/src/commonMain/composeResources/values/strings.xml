@@ -746,6 +746,8 @@
     <string name="checkin_manual_code_label">Ticket code</string>
     <string name="checkin_manual_code_placeholder">e.g. KK7F3Q</string>
     <string name="checkin_manual_code_help">If the QR won’t scan, type the 6-character code</string>
+    <string name="checkin_manual_code_not_on_list">Not on the RSVP list. Check the code and try again.</string>
+    <string name="checkin_manual_code_failed">Couldn’t check in. Check your connection and try again.</string>
     <string name="checkin_manual_code_submit">Check in</string>
     <string name="checkin_scanner_starting">Starting camera…</string>
     <string name="checkin_scanner_checked_in">CHECKED IN</string>

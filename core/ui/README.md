@@ -473,11 +473,11 @@ A `TextField` for a six-character code, as in Figma's check-in frames: a label a
 - **Use when** a screen needs a short alphanumeric code typed by hand, such as a ticket code the scanner can't read.
 - **Don't use when** the input is free text (use `TextField`), a search (use `SearchField`), or the code can be scanned.
 
-- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, supportingText: String? = null, enabled: Boolean = true, onDone: () -> Unit = {})`.
+- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, supportingText: String? = null, errorText: String? = null, enabled: Boolean = true, onDone: () -> Unit = {})`.
 - The field keeps only letters and digits, uppercases them and stops at six characters before `onValueChange` is called. `filterManualCode(input)` does that filtering, and `MANUAL_CODE_LENGTH` is the length. Both are public, so a ViewModel can apply the same rule.
 - The keyboard starts in capitals with autocorrect off, and its action is Done. `onDone` runs when Done is pressed, so a caller can submit the code there.
-- Focus, disabled colours and TalkBack come from `TextField`.
-- Previews: empty, partial (`M4X`), full (`M4XK7Q`) and disabled, in `@Android254ComponentPreviews`.
+- Focus, error and disabled states and TalkBack come from `TextField`. A disabled field loses focus, so keep it enabled while a code is being checked if the keyboard should stay up.
+- Previews: empty, partial (`M4X`), full (`M4XK7Q`), error and disabled, in `@Android254ComponentPreviews`.
 
 ```kotlin
 var code by remember { mutableStateOf("") }

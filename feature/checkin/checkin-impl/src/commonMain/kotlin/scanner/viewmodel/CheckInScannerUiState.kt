@@ -30,6 +30,8 @@ data class CheckInScannerUiState(
     val countFailed: Boolean = false,
     val isManualEntryOpen: Boolean = false,
     val manualCode: String = "",
+    val manualResult: CheckInOutcome? = null,
+    val manualFailed: Boolean = false,
 ) {
     val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking
 }

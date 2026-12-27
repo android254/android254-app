@@ -28,6 +28,7 @@ fun ManualCodeField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     supportingText: String? = null,
+    errorText: String? = null,
     enabled: Boolean = true,
     onDone: () -> Unit = {},
 ) {
@@ -37,6 +38,7 @@ fun ManualCodeField(
         label = label,
         modifier = modifier,
         supportingText = supportingText,
+        errorText = errorText,
         enabled = enabled,
         placeholder = placeholder,
         keyboardOptions =
@@ -52,6 +54,7 @@ fun ManualCodeField(
 internal data class ManualCodeSample(
     val value: String,
     val enabled: Boolean,
+    val errorText: String? = null,
 )
 
 internal class ManualCodePreviewProvider : PreviewParameterProvider<ManualCodeSample> {
@@ -60,6 +63,7 @@ internal class ManualCodePreviewProvider : PreviewParameterProvider<ManualCodeSa
             ManualCodeSample(value = "", enabled = true),
             ManualCodeSample(value = "M4X", enabled = true),
             ManualCodeSample(value = "M4XK7Q", enabled = true),
+            ManualCodeSample(value = "ZZ99ZZ", enabled = true, errorText = "Not on the RSVP list"),
             ManualCodeSample(value = "M4X", enabled = false),
         )
 }
@@ -77,6 +81,7 @@ private fun ManualCodeFieldPreview(
             modifier = Modifier.fillMaxWidth(),
             placeholder = "e.g. KK7F3Q",
             supportingText = "If the QR won’t scan, type the 6-character code",
+            errorText = sample.errorText,
             enabled = sample.enabled,
         )
     }

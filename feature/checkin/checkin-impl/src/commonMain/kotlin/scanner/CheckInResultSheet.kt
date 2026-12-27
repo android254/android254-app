@@ -41,26 +41,6 @@ internal fun CheckInResultSheet(
     modifier: Modifier = Modifier,
     frame: CheckInResultSheetFrame = ModalCheckInResultSheetFrame,
 ) {
-    val chip =
-        when (result) {
-            is CheckInOutcome.CheckedIn -> {
-                stringResource(Android254Strings.CheckInResultCheckedInChip, result.checkedInAt.formatEatClockTime())
-            }
-
-            is CheckInOutcome.AlreadyCheckedIn -> {
-                stringResource(Android254Strings.CheckInResultAlreadyChip, result.firstCheckedInAt.formatEatClockTime())
-            }
-
-            CheckInOutcome.NotOnList -> {
-                stringResource(Android254Strings.CheckInResultNotOnListChip)
-            }
-        }
-    val tone =
-        when (result) {
-            is CheckInOutcome.CheckedIn -> StatusBadgeTone.Success
-            is CheckInOutcome.AlreadyCheckedIn -> StatusBadgeTone.Warning
-            CheckInOutcome.NotOnList -> StatusBadgeTone.Error
-        }
     val avatarName =
         when (result) {
             is CheckInOutcome.CheckedIn -> result.attendeeName
@@ -79,12 +59,6 @@ internal fun CheckInResultSheet(
             is CheckInOutcome.AlreadyCheckedIn -> result.attendeeName
             CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultNotOnListName)
         }
-    val body =
-        when (result) {
-            is CheckInOutcome.CheckedIn -> result.entryType?.let { stringResource(entryTypeLabel(it)) }
-            is CheckInOutcome.AlreadyCheckedIn -> stringResource(Android254Strings.CheckInResultAlreadyBody)
-            CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultNotOnListBody)
-        }
     val actionLabel =
         when (result) {
             is CheckInOutcome.CheckedIn -> stringResource(Android254Strings.CheckInResultNextAttendee)
@@ -100,10 +74,10 @@ internal fun CheckInResultSheet(
         CheckInResultSheetContent(
             avatarName = avatarName,
             avatarUrl = avatarUrl,
-            chip = chip,
-            tone = tone,
+            chip = outcomeChip(result),
+            tone = outcomeTone(result),
             headline = headline,
-            body = body,
+            body = outcomeBody(result),
             modifier = modifier,
         )
     }
@@ -187,6 +161,37 @@ private fun ResultBody(text: String) {
         textAlign = TextAlign.Center,
     )
 }
+
+@Composable
+internal fun outcomeChip(result: CheckInOutcome): String =
+    when (result) {
+        is CheckInOutcome.CheckedIn -> {
+            stringResource(Android254Strings.CheckInResultCheckedInChip, result.checkedInAt.formatEatClockTime())
+        }
+
+        is CheckInOutcome.AlreadyCheckedIn -> {
+            stringResource(Android254Strings.CheckInResultAlreadyChip, result.firstCheckedInAt.formatEatClockTime())
+        }
+
+        CheckInOutcome.NotOnList -> {
+            stringResource(Android254Strings.CheckInResultNotOnListChip)
+        }
+    }
+
+internal fun outcomeTone(result: CheckInOutcome): StatusBadgeTone =
+    when (result) {
+        is CheckInOutcome.CheckedIn -> StatusBadgeTone.Success
+        is CheckInOutcome.AlreadyCheckedIn -> StatusBadgeTone.Warning
+        CheckInOutcome.NotOnList -> StatusBadgeTone.Error
+    }
+
+@Composable
+internal fun outcomeBody(result: CheckInOutcome): String? =
+    when (result) {
+        is CheckInOutcome.CheckedIn -> result.entryType?.let { stringResource(entryTypeLabel(it)) }
+        is CheckInOutcome.AlreadyCheckedIn -> stringResource(Android254Strings.CheckInResultAlreadyBody)
+        CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultNotOnListBody)
+    }
 
 private fun entryTypeLabel(entryType: EntryType): StringResource =
     when (entryType) {

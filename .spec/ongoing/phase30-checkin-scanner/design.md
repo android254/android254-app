@@ -46,7 +46,7 @@
 **Tradeoff:** When `NetworkCheckInRepository` is bound, the `CheckInAvailability` binding in `repositoryModule` must be switched too, or check-in stays hidden.
 
 ### Scanner follows the 27 Dec Figma frames; organisers get their ticket on Home
-**Decision:** The scanner is dark in both themes and follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code" opens a sheet with the code field, which is ours because Figma has no phone frame for it. The door in the title is left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
+**Decision:** The scanner is dark in both themes and follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code" opens a full screen with the code field, which is ours because Figma has no phone frame for it. It stays open between people, for an organiser whose camera doesn’t work, and shows each result in place. A sheet was tried first, but the result sheet opening over it meant two popups per person. The door in the title is left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
 **Why:** Doors don't exist yet, and the Home frame shows the ticket.
 **Tradeoff:** The dimming outside the frame is ours, for legibility; the frames show a plain black camera.
 
