@@ -168,6 +168,9 @@ fun BottomSheetContent(
  * Closing with the ✕ or a primary or secondary action hides the sheet first, then calls [onDismissRequest]. Dragging
  * the sheet down or tapping the scrim calls [onDismissRequest] too. The caller removes the sheet from composition there.
  * [paneTitle] is announced by TalkBack when the sheet opens, and it defaults to [title]. Pass `null` to skip it.
+ *
+ * @param lightStatusBarIcons Keeps the status bar icons light while the sheet is open, for a sheet over a dark top
+ * bar. Android only.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,6 +187,7 @@ fun Android254BottomSheet(
     primaryAction: BottomSheetAction? = null,
     secondaryAction: BottomSheetAction? = null,
     paneTitle: String? = title,
+    lightStatusBarIcons: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -203,6 +207,7 @@ fun Android254BottomSheet(
         containerColor = colorScheme.surfaceContainerLow,
         scrimColor = colorScheme.scrim.copy(alpha = Android254BottomSheetTokens.SCRIM_ALPHA),
         dragHandle = null,
+        properties = bottomSheetProperties(lightStatusBarIcons, colorScheme.surfaceContainerLow),
     ) {
         BottomSheetContent(
             title = title,

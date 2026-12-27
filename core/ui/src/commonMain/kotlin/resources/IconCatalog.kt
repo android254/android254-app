@@ -102,6 +102,8 @@ internal val Android254IconCatalog: List<IconCatalogEntry> =
         IconCatalogEntry("Icon/star.filled", Android254Icons.StarFilled),
         IconCatalogEntry("Icon/flashlight_on", Android254Icons.FlashlightOn),
         IconCatalogEntry("Icon/undo", Android254Icons.Undo),
+        IconCatalogEntry("Icon/flashlight_off", Android254Icons.FlashlightOff),
+        IconCatalogEntry("Icon/no_photography", Android254Icons.NoPhotography),
     )
 
 /**

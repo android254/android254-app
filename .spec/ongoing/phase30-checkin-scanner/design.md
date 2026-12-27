@@ -34,3 +34,21 @@
 **Decision:** The copy in `spec.md` is a draft. The implementer follows it, and the main session compares the device screenshots with the Figma frames (Scanner / Checked in, Already checked in, Not on the list; Result=…; Tabletop — Idle) before each PR and lists copy or layout fixes.
 **Why:** The Figma connector hit its plan's call limit while planning.
 **Tradeoff:** Possibly one fix round per UI PR.
+
+### A QR code that isn't a ticket gets its own message
+**Decision:** When a scan returns `Validation` (the payload isn't an Android254 ticket), the scanner shows "This isn’t an Android254 ticket" with "Scan next", separate from Not on the list and from the connection error. Decided by the maintainer on 2026-12-15, after testing on a phone.
+**Why:** A random QR code showed nothing at all, and the plan would have shown it as a connection error. Not on the list would suggest a real ticket that isn't registered.
+**Tradeoff:** One more state with its own copy and preview, added in Tasks 11–12.
+
+### Check-in is offered only in demo mode until the endpoints are live
+**Decision:** Home, the Events list and event detail treat a member as an organiser only when `member.isOrganiser` and `CheckInAvailability.isAvailable` are both true. `DemoCheckInAvailability` returns whether demo mode is on. The Profile organiser badge is unchanged.
+**Why:** The backend sends `isOrganiser` but has no check-in endpoints, and `CheckInRepository` is the fake, so a real organiser would lose RSVP and tickets and every scan would fail.
+**Tradeoff:** When `NetworkCheckInRepository` is bound, the `CheckInAvailability` binding in `repositoryModule` must be switched too, or check-in stays hidden.
+
+### Scanner follows the 27 Dec Figma frames; organisers get their ticket on Home
+**Decision:** The scanner is dark in both themes and follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code", the "6-character code" line and the door in the title are left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
+**Why:** Manual code entry belongs to a later PR, doors don't exist yet, and the Home frame shows the ticket.
+**Tradeoff:** The bottom row has one button until "Enter code" arrives. The dimming outside the frame is ours, for legibility; the frames show a plain black camera.
+
+### Ended events speak in the past tense
+One rule, `hasEnded` (`endsAt < now`), drives the Events badges and event detail with no timer; Home hides the ticket from `endsAt` itself, matching when check-in closes and when Home already recomputes.

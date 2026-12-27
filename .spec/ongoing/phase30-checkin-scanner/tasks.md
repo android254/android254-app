@@ -71,57 +71,57 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-api/module.yaml (new), feature/checkin/checkin-api/src/CheckInKeys.kt (new), feature/checkin/checkin-impl/module.yaml (new), feature/checkin/checkin-impl/src/CheckInModule.kt (new), project.yaml (edit), shared/module.yaml (edit), shared/src/di/AppModule.kt (edit), shared/src/navigation/AppKeys.kt (edit), shared/test/navigation/AppKeysTest.kt (edit)
 **Pattern:** feature/events/events-api/src/EventsKeys.kt and feature/events/events-impl/module.yaml
 
-- [ ] Create `checkin-api` with `@Serializable data class CheckInKey(val eventId: String) : NavKey` (same shape as `TicketKey`), and `checkin-impl` depending on `checkin-api`, `core/ui`, `core/domain`, `core/navigation`, `core/platform` and the same Compose and Koin libraries as `events-impl`, with `core/testing` and coroutines-test for tests. Set the Koin compiler `moduleId` to `:feature:checkin:checkin-impl`.
-- [ ] Add an empty `val checkInModule = module { }` in `CheckInModule.kt`, include it in `appModule`, and add both modules to `project.yaml` and `shared/module.yaml`.
-- [ ] Register `CheckInKey` for saved state and name the screen `CheckIn` in `AppKeys.kt`.
-- [ ] Test in `AppKeysTest`: `CheckInKey` survives saved state and reports `CheckIn`.
-- [ ] Check: `./kotlin test -p android --include-module=shared`
-- [ ] Commit: `feat(checkin): add the check-in feature module and key`
+- [x] Create `checkin-api` with `@Serializable data class CheckInKey(val eventId: String) : NavKey` (same shape as `TicketKey`), and `checkin-impl` depending on `checkin-api`, `core/ui`, `core/domain`, `core/navigation`, `core/platform` and the same Compose and Koin libraries as `events-impl`, with `core/testing` and coroutines-test for tests. Set the Koin compiler `moduleId` to `:feature:checkin:checkin-impl`.
+- [x] Add an empty `val checkInModule = module { }` in `CheckInModule.kt`, include it in `appModule`, and add both modules to `project.yaml` and `shared/module.yaml`.
+- [x] Register `CheckInKey` for saved state and name the screen `CheckIn` in `AppKeys.kt`.
+- [x] Test in `AppKeysTest`: `CheckInKey` survives saved state and reports `CheckIn`.
+- [x] Check: `./kotlin test -p android --include-module=shared`
+- [x] Commit: `feat(checkin): add the check-in feature module and key`
 
 ### Task 4: Scanner ViewModel
 **Serves:** R5, R4
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (new), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (new), feature/checkin/checkin-impl/src/CheckInModule.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (new)
 **Pattern:** feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt
 
-- [ ] `sealed interface CheckInOutcome` in the UiState file: `CheckedIn(attendeeName, entryType: EntryType?)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt: Instant)`, `NotOnList(code)`, mapped from `CheckInResult`. `CheckInScannerUiState(eventTitle: String?, isChecking: Boolean, result: CheckInOutcome?)`, `sealed interface CheckInScannerEvent` with `QrScanned(payload)` and `ResultDismissed`, and an empty `sealed interface CheckInScannerEffect`.
-- [ ] `CheckInScannerViewModel(eventId: EventId, eventRepository, checkInRepository)` extends `Android254ViewModel`. It loads the event's title. `QrScanned` calls `checkIn(eventId, payload)` and sets `result`; it's ignored while `isChecking` or while `result` isn't null. `ResultDismissed` clears `result`.
-- [ ] Bind it in `checkInModule` with `viewModelOf(::CheckInScannerViewModel)`.
-- [ ] Tests on `FakeCheckInRepository` and `FakeEventRepository`, asserting state: the title loads; the demo QR gives `CheckedIn`; a second scan after dismissing gives `AlreadyCheckedIn`; an unknown payload gives `NotOnList`; a scan while a result is showing changes nothing.
-- [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
-- [ ] Commit: `feat(checkin): scanner ViewModel`
+- [x] `sealed interface CheckInOutcome` in the UiState file: `CheckedIn(attendeeName, entryType: EntryType?)`, `AlreadyCheckedIn(attendeeName, firstCheckedInAt: Instant)`, `NotOnList(code)`, mapped from `CheckInResult`. `CheckInScannerUiState(eventTitle: String?, isChecking: Boolean, result: CheckInOutcome?)`, `sealed interface CheckInScannerEvent` with `QrScanned(payload)` and `ResultDismissed`, and an empty `sealed interface CheckInScannerEffect`.
+- [x] `CheckInScannerViewModel(eventId: EventId, eventRepository, checkInRepository)` extends `Android254ViewModel`. It loads the event's title. `QrScanned` calls `checkIn(eventId, payload)` and sets `result`; it's ignored while `isChecking` or while `result` isn't null. `ResultDismissed` clears `result`.
+- [x] Bind it in `checkInModule` with `viewModelOf(::CheckInScannerViewModel)`.
+- [x] Tests on `FakeCheckInRepository` and `FakeEventRepository`, asserting state: the title loads; the demo QR gives `CheckedIn`; a second scan after dismissing gives `AlreadyCheckedIn`; an unknown payload gives `NotOnList`; a scan while a result is showing changes nothing.
+- [x] Check: `./kotlin test -p android --include-module=checkin-impl`
+- [x] Commit: `feat(checkin): scanner ViewModel`
 
 ### Task 5: Scanner and result sheets UI
 **Serves:** R4, R5, NF1, NF3
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (new), feature/checkin/checkin-impl/src/scanner/CheckInResultSheet.kt (new), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 **Pattern:** feature/events/events-impl/src/ticket/TicketContent.kt
 
-- [ ] `CheckInScannerContent(eventTitle, camera: CameraPanelState, isChecking, onBack, onAllowCamera, onTypeCode, viewfinder: @Composable () -> Unit)` in an `Android254Scaffold` with a top bar ("Check people in", event title below). `CameraPanelState` is `NeedsPermission`, `Denied` or `Ready`: `NeedsPermission` shows a `StateMessage` with "Allow camera"; `Denied` says the camera is off and to type the code instead; `Ready` shows the `viewfinder` slot with the hint "Point the camera at the ticket’s QR code". A "Type the code instead" text button sits below.
-- [ ] `CheckInResultSheetContent(result: CheckInOutcome, onScanNext)` built on `BottomSheetContent` with `primaryAction = BottomSheetAction("Scan next")`: "Checked in" with the name and the entry type when it isn't null; "Already checked in" with the name and "First checked in at <h:mm a>" in EAT; "Not on the list" with the code. Its title is the pane title so TalkBack announces it.
-- [ ] Previews at the bottom of each file: `@Android254ScreenPreviews` for the content in each camera state (a placeholder box for the viewfinder) and `@Android254ComponentPreviews` for the sheet with a `@PreviewParameter` over the three results.
-- [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
-- [ ] Commit: `feat(checkin): scanner screen and result sheets`
+- [x] `CheckInScannerContent(eventTitle, camera: CameraPanelState, isChecking, onBack, onAllowCamera, onTypeCode, viewfinder: @Composable () -> Unit)` in an `Android254Scaffold` with a top bar ("Check people in", event title below). `CameraPanelState` is `NeedsPermission`, `Denied` or `Ready`: `NeedsPermission` shows a `StateMessage` with "Allow camera"; `Denied` says the camera is off and to type the code instead; `Ready` shows the `viewfinder` slot with the hint "Point the camera at the ticket’s QR code". A "Type the code instead" text button sits below.
+- [x] `CheckInResultSheetContent(result: CheckInOutcome, onScanNext)` built on `BottomSheetContent` with `primaryAction = BottomSheetAction("Scan next")`: "Checked in" with the name and the entry type when it isn't null; "Already checked in" with the name and "First checked in at <h:mm a>" in EAT; "Not on the list" with the code. Its title is the pane title so TalkBack announces it.
+- [x] Previews at the bottom of each file: `@Android254ScreenPreviews` for the content in each camera state (a placeholder box for the viewfinder) and `@Android254ComponentPreviews` for the sheet with a `@PreviewParameter` over the three results.
+- [x] Check: `./kotlin build -m androidApp -p android`, then look at the previews.
+- [x] Commit: `feat(checkin): scanner screen and result sheets`
 
 ### Task 6: Scanner route
 **Serves:** R4, R5
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (new), feature/checkin/checkin-impl/src/CheckInModule.kt (edit), shared/test/AppModuleTest.kt (edit)
 **Pattern:** feature/events/events-impl/src/ticket/TicketRoute.kt
 
-- [ ] `CheckInScannerRoute(key: CheckInKey, onBack)`: `val viewModel: CheckInScannerViewModel = koinViewModel { parametersOf(EventId(key.eventId)) }`, collects state, maps `rememberCameraPermission()` to `CameraPanelState`, passes `QrScanner(onScanned = { viewModel.onEvent(QrScanned(it)) })` as the viewfinder, and shows `CheckInResultSheetContent` in `Android254BottomSheet` while `result` isn't null, sending `ResultDismissed` on Scan next or dismiss.
-- [ ] Register the entry for `CheckInKey` in `checkInModule` the way `eventsModule` registers `TicketKey`.
-- [ ] Update `AppModuleTest` to expect 18 screens.
-- [ ] Check: `./kotlin test -p android --include-module=shared --include-module=checkin-impl` and `./kotlin build -m androidApp -p android`
-- [ ] Commit: `feat(checkin): open the scanner from its key`
+- [x] `CheckInScannerRoute(key: CheckInKey, onBack)`: `val viewModel: CheckInScannerViewModel = koinViewModel { parametersOf(EventId(key.eventId)) }`, collects state, maps `rememberCameraPermission()` to `CameraPanelState`, passes `QrScanner(onScanned = { viewModel.onEvent(QrScanned(it)) })` as the viewfinder, and shows `CheckInResultSheetContent` in `Android254BottomSheet` while `result` isn't null, sending `ResultDismissed` on Scan next or dismiss.
+- [x] Register the entry for `CheckInKey` in `checkInModule` the way `eventsModule` registers `TicketKey`.
+- [x] Update `AppModuleTest` to expect 18 screens.
+- [x] Check: `./kotlin test -p android --include-module=shared --include-module=checkin-impl` and `./kotlin build -m androidApp -p android`
+- [x] Commit: `feat(checkin): open the scanner from its key`
 
 ### Task 7: Entry point on event detail
 **Serves:** R3
 **Files:** feature/events/events-impl/module.yaml (edit), feature/events/events-impl/src/detail/viewmodel/EventDetailUiState.kt (edit), feature/events/events-impl/src/detail/viewmodel/EventDetailViewModel.kt (edit), feature/events/events-impl/src/detail/EventDetailContent.kt (edit), feature/events/events-impl/src/detail/EventDetailRoute.kt (edit), feature/events/events-impl/test/detail/viewmodel/EventDetailViewModelTest.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 **Pattern:** how `onShowTicket` reaches `TicketKey` in the same files
 
-- [ ] Add `//feature/checkin/checkin-api` to `events-impl`. Inject `MemberRepository`; add `canCheckIn: Boolean` to the UiState, true when `observeMe()` succeeds with `isOrganiser`, the event is `InPerson`, and it hasn't ended by the clock.
-- [ ] Add `CheckInClicked` / an `OpenCheckIn` effect; the route pushes `CheckInKey(eventId)`. Show an outlined "Check people in" button in `EventDetailContent` when `canCheckIn`, and add it to an existing preview state.
-- [ ] Tests: organiser + in-person upcoming event → `canCheckIn` true; not an organiser, an online event, or an ended event → false; `CheckInClicked` emits `OpenCheckIn`.
-- [ ] Check: `./kotlin test -p android --include-module=events-impl`
-- [ ] Commit: `feat(events): organisers open check-in from the event`
+- [x] Add `//feature/checkin/checkin-api` to `events-impl`. Inject `MemberRepository`; add `canCheckIn: Boolean` to the UiState, true when `observeMe()` succeeds with `isOrganiser`, the event is `InPerson`, and it hasn't ended by the clock.
+- [x] Add `CheckInClicked` / an `OpenCheckIn` effect; the route pushes `CheckInKey(eventId)`. Show an outlined "Check people in" button in `EventDetailContent` when `canCheckIn`, and add it to an existing preview state.
+- [x] Tests: organiser + in-person upcoming event → `canCheckIn` true; not an organiser, an online event, or an ended event → false; `CheckInClicked` emits `OpenCheckIn`.
+- [x] Check: `./kotlin test -p android --include-module=events-impl`
+- [x] Commit: `feat(events): organisers open check-in from the event`
 
 ### Task 8: ManualCodeField in core/ui
 **Serves:** R6, NF1
@@ -158,10 +158,10 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Files:** feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerUiState.kt (edit), feature/checkin/checkin-impl/src/scanner/viewmodel/CheckInScannerViewModel.kt (edit), feature/checkin/checkin-impl/test/scanner/viewmodel/CheckInScannerViewModelTest.kt (edit)
 **Pattern:** the offline handling in feature/events/events-impl/src/ticket/viewmodel/TicketViewModel.kt
 
-- [ ] Add `failure: CheckInFailure?` (`Retryable`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
+- [ ] Add `failure: CheckInFailure?` (`Retryable`, `NotATicket`, `NotOrganiser`, `OnlineEvent`, `EventNotFound`) and `isOffline` to the state. Map `DomainError`: `Forbidden` → `NotOrganiser`, `Conflict` → `OnlineEvent`, `NotFound` → `EventNotFound`, `Validation` → `NotATicket`, anything else → `Retryable`. Add `RetryClicked`, which sends the same code again, and `FailureDismissed`.
 - [ ] Remember the clock time a failed attempt started, per code. If the retry for that code returns `AlreadyCheckedIn` with `firstCheckedInAt` at or after it, show `CheckInOutcome.CheckedIn(attendeeName, entryType = null)` instead.
 - [ ] Collect `ConnectivityMonitor`; while offline, `isOffline` is true, scans are ignored and `canSubmitCode` is false.
-- [ ] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
+- [ ] Tests with `FakeConditions` and `FakeConnectivityMonitor`: a scanned payload that isn't a ticket (e.g. `https://example.com`) gives `NotATicket`, not `Retryable` or a result; a network failure gives `Retryable`, and Retry after the network returns gives `CheckedIn`; a lost reply (first call lands, reported as failed) followed by Retry gives `CheckedIn`, not `AlreadyCheckedIn`; a non-organiser gets `NotOrganiser`; going offline sets `isOffline` and ignores a scan; coming back clears it.
 - [ ] Check: `./kotlin test -p android --include-module=checkin-impl`
 - [ ] Commit: `feat(checkin): retry without double check-ins, and an offline state`
 
@@ -169,7 +169,7 @@ Launch with `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez 
 **Serves:** R7, R8, NF1, NF2, NF3
 **Files:** feature/checkin/checkin-impl/src/scanner/CheckInScannerContent.kt (edit), feature/checkin/checkin-impl/src/scanner/CheckInScannerRoute.kt (edit), core/ui/composeResources/values/strings.xml (edit), core/ui/src/resources/Android254Strings.kt (edit)
 
-- [ ] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again.". Each but Retryable has only Close.
+- [ ] Show `failure` as a `StateMessage` over the camera panel: `Retryable` → "Couldn’t check them in" / "Check your connection and try again." with Retry; `NotOrganiser` → "You can’t check people in here" / "Only this event’s organisers can."; `OnlineEvent` → "This event is online" / "Online events have no door check-in."; `EventNotFound` → "Couldn’t find this event" / "Go back and open it again."; `NotATicket` → "This isn’t an Android254 ticket" / "Scan the QR code on the attendee’s ticket, or type their code." with "Scan next", which dismisses it and resumes scanning. Each but Retryable and NotATicket has only Close.
 - [ ] Show an offline note at the top while `isOffline`: "You’re offline. Check-ins need a connection." Announce it with a polite live region.
 - [ ] Add previews for each failure and for offline (screen annotations, so 200% font is covered).
 - [ ] Check: `./kotlin build -m androidApp -p android`, then look at the previews.

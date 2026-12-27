@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.pager
 import ke.kotlinke.android254.core.testing.conditions.read
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -38,6 +40,7 @@ import kotlin.time.Instant
  * @param tickets the tickets that can be checked in. Defaults to [Fixtures.tickets].
  * @param organiserIds the members allowed to check people in. Defaults to [Fixtures.me].
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
+ * @param clock the clock that stamps each check-in. Defaults to a fixed instant, so results are deterministic.
  */
 class FakeCheckInRepository(
     private val session: FakeSession,
@@ -45,6 +48,10 @@ class FakeCheckInRepository(
     private val tickets: List<Ticket> = Fixtures.tickets,
     private val organiserIds: Set<MemberId> = setOf(Fixtures.me.id),
     private val conditions: FakeConditions = FakeConditions(),
+    private val clock: Clock =
+        object : Clock {
+            override fun now(): Instant = CHECKED_IN_AT
+        },
 ) : CheckInRepository {
     private val checkIns = MutableStateFlow<Map<EventId, List<CheckIn>>>(emptyMap())
 
@@ -59,7 +66,7 @@ class FakeCheckInRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, checkIns) { state, all ->
+                combine(session.state, checkIns, conditions.state) { state, all, current ->
                     val event = findEvent(eventId)
                     val viewerId = viewerId(state)
                     when {
@@ -67,7 +74,7 @@ class FakeCheckInRepository(
                             DomainResult.Failure(DomainError.Unauthorized)
                         }
 
-                        viewerId !in organiserIds -> {
+                        !isOrganiser(viewerId, current.viewerRole) -> {
                             DomainResult.Failure(DomainError.Forbidden)
                         }
 
@@ -101,6 +108,7 @@ class FakeCheckInRepository(
                                 attendeeName = it.ticket.attendeeName,
                                 entryType = it.ticket.entryType,
                                 at = it.at,
+                                attendeeAvatarUrl = avatarUrlOf(it.ticket),
                             )
                         }
                     },
@@ -114,7 +122,7 @@ class FakeCheckInRepository(
         val viewerId =
             viewerId(session.state.value)
                 ?: return DomainResult.Failure(DomainError.Unauthorized)
-        if (viewerId !in organiserIds) {
+        if (!isOrganiser(viewerId, conditions.state.value.viewerRole)) {
             return DomainResult.Failure(DomainError.Forbidden)
         }
         val event = findEvent(eventId) ?: return DomainResult.Failure(DomainError.NotFound)
@@ -134,13 +142,22 @@ class FakeCheckInRepository(
         val earlier = checkIns.value[eventId].orEmpty().firstOrNull { it.ticket.id == ticket.id }
         if (earlier != null) {
             return DomainResult.Success(
-                CheckInResult.AlreadyCheckedIn(attendeeName = ticket.attendeeName, firstCheckedInAt = earlier.at),
+                CheckInResult.AlreadyCheckedIn(
+                    attendeeName = ticket.attendeeName,
+                    firstCheckedInAt = earlier.at,
+                    attendeeAvatarUrl = avatarUrlOf(ticket),
+                ),
             )
         }
-        val record = CheckIn(ticket = ticket, at = CHECKED_IN_AT)
+        val record = CheckIn(ticket = ticket, at = clock.now())
         checkIns.update { all -> all + (eventId to all[eventId].orEmpty() + record) }
         return DomainResult.Success(
-            CheckInResult.CheckedIn(attendeeName = ticket.attendeeName, entryType = ticket.entryType, at = record.at),
+            CheckInResult.CheckedIn(
+                attendeeName = ticket.attendeeName,
+                entryType = ticket.entryType,
+                at = record.at,
+                attendeeAvatarUrl = avatarUrlOf(ticket),
+            ),
         )
     }
 
@@ -148,7 +165,7 @@ class FakeCheckInRepository(
         val viewerId =
             viewerId(session.state.value)
                 ?: return DomainResult.Failure(DomainError.Unauthorized)
-        if (viewerId !in organiserIds) {
+        if (!isOrganiser(viewerId, conditions.state.value.viewerRole)) {
             return DomainResult.Failure(DomainError.Forbidden)
         }
         if (findEvent(eventId) == null) {
@@ -163,6 +180,7 @@ class FakeCheckInRepository(
                 attendeeName = last.ticket.attendeeName,
                 entryType = last.ticket.entryType,
                 at = last.at,
+                attendeeAvatarUrl = avatarUrlOf(last.ticket),
             ),
         )
     }
@@ -172,10 +190,17 @@ class FakeCheckInRepository(
         val viewerId = viewerId(state)
         return when {
             viewerId == null -> DomainError.Unauthorized
-            viewerId !in organiserIds -> DomainError.Forbidden
+            !isOrganiser(viewerId, conditions.state.value.viewerRole) -> DomainError.Forbidden
             else -> null
         }
     }
+
+    private fun avatarUrlOf(ticket: Ticket): String? = Fixtures.members.firstOrNull { it.displayName == ticket.attendeeName }?.avatarUrl
+
+    private fun isOrganiser(
+        viewerId: MemberId,
+        role: ViewerRole,
+    ): Boolean = role == ViewerRole.Organiser && viewerId in organiserIds
 
     private fun viewerId(state: AuthDomain): MemberId? = (state as? AuthDomain.SignedIn)?.memberId
 
@@ -194,7 +219,7 @@ class FakeCheckInRepository(
         const val QR_PAYLOAD_PREFIX = "kke254:ticket:"
         val SHORT_CODE = Regex("[A-Z0-9]{6}")
 
-        /** The fake's clock: every check-in is stamped with this instant, so results are deterministic. */
+        /** The instant every check-in is stamped with when no clock is given, so results are deterministic. */
         val CHECKED_IN_AT: Instant = Instant.parse("2027-01-23T06:15:00Z")
     }
 }

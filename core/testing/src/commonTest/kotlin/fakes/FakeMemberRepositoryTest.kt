@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -25,6 +26,19 @@ class FakeMemberRepositoryTest {
             val repository = FakeMemberRepository(FakeSession())
 
             assertEquals(DomainResult.Success(Fixtures.me), repository.observeMe().first())
+        }
+
+    @Test
+    fun `observeMe follows the viewer role`() =
+        runTest {
+            val conditions = FakeConditions()
+            val repository = FakeMemberRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(DomainResult.Success(Fixtures.me.copy(isOrganiser = true)), repository.observeMe().first())
+
+            conditions.set(FakeConditionsState(viewerRole = ViewerRole.Member))
+
+            assertEquals(DomainResult.Success(Fixtures.me.copy(isOrganiser = false)), repository.observeMe().first())
         }
 
     @Test

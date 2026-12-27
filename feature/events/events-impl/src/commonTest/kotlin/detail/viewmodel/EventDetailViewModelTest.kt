@@ -1,19 +1,29 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
+import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInAvailability
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationPromptRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -23,9 +33,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -40,10 +53,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LargeClass")
 class EventDetailViewModelTest {
     @BeforeTest
     fun setUp() {
@@ -64,6 +83,103 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(Fixtures.meetup, content.event)
             assertEquals(Fixtures.meetupSessions.sortedBy { it.startsAt }, content.sessions)
+        }
+
+    @Test
+    fun `organiser before doors open sees the opening time card with no count`() =
+        runTest {
+            val viewModel = organiserViewModel(now = Fixtures.meetup.doorsOpenAt - 30.minutes)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(EventCheckIn(CheckInPhase.BeforeDoors, checkedIn = 0), content.checkIn)
+            assertEquals(true, content.canCheckIn)
+        }
+
+    @Test
+    fun `organiser after doors open sees the check in count`() =
+        runTest {
+            val checkIns = FakeCheckInRepository(FakeSession())
+            checkIns.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode)
+            val viewModel = organiserViewModel(now = Fixtures.meetup.doorsOpenAt + 5.minutes, checkIns = checkIns)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(EventCheckIn(CheckInPhase.Open, checkedIn = 1), content.checkIn)
+            assertEquals(true, content.canCheckIn)
+        }
+
+    @Test
+    fun `organiser sees a closed card with no scanner once the event has ended`() =
+        runTest {
+            val viewModel = organiserViewModel(now = Fixtures.meetup.endsAt + 1.seconds)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(CheckInPhase.Closed, content.checkIn?.phase)
+            assertEquals(false, content.canCheckIn)
+        }
+
+    @Test
+    fun `an organiser sees no card on another day`() =
+        runTest {
+            val viewModel = organiserViewModel(now = Fixtures.meetup.startsAt - 2.days)
+            runCurrent()
+            assertEquals(null, assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn)
+        }
+
+    @Test
+    fun `an organiser without check in gets the member event on the day and can RSVP`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(),
+                    Fixtures.meetup.id,
+                    me = Fixtures.me.copy(isOrganiser = true),
+                    now = Fixtures.meetup.doorsOpenAt + 5.minutes,
+                    checkInAvailable = false,
+                )
+            runCurrent()
+
+            val before = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(before.isOrganiser)
+            assertNull(before.checkIn)
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(RsvpStatus.Going, assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp)
+        }
+
+    @Test
+    fun `a member who is not an organiser sees no card`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(),
+                    Fixtures.meetup.id,
+                    me = Fixtures.me.copy(isOrganiser = false),
+                    now = Fixtures.meetup.doorsOpenAt + 5.minutes,
+                )
+            runCurrent()
+            assertEquals(null, assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn)
+        }
+
+    @Test
+    fun `an organiser sees no content for an online event so cannot check in`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.onlineEvent.id, me = Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            assertIs<EventDetailUiState.UnsupportedOnline>(viewModel.state.value)
+        }
+
+    @Test
+    fun `check in clicked opens check in`() =
+        runTest {
+            val viewModel = organiserViewModel(now = Fixtures.meetup.doorsOpenAt + 5.minutes)
+            runCurrent()
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            viewModel.onEvent(EventDetailEvent.CheckInClicked)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.OpenCheckIn), effects)
         }
 
     @Test
@@ -849,11 +965,328 @@ class EventDetailViewModelTest {
             assertFalse(EventDetailEffect.AskForNotifications in effects)
         }
 
+    @Test
+    fun `organiser state is organising whether going or not responded`() =
+        runTest {
+            val going = FakeRsvpRepository(FakeSession())
+            val notResponded = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap())
+            listOf(going to RsvpStatus.Going, notResponded to RsvpStatus.NotResponded).forEach { (rsvps, status) ->
+                val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, rsvps = rsvps, me = Fixtures.me.copy(isOrganiser = true))
+                runCurrent()
+
+                val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+                assertEquals(status, content.rsvp)
+                assertTrue(content.isOrganiser)
+            }
+        }
+
+    @Test
+    fun `an organiser's rsvp and cancel events change nothing`() =
+        runTest {
+            val rsvps = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, rsvps = rsvps, me = Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            val before = viewModel.state.value
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+            runCurrent()
+
+            assertEquals(before, viewModel.state.value)
+        }
+
+    @Test
+    fun `switching the viewer role updates the content live`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(),
+                    Fixtures.meetup.id,
+                    now = Fixtures.meetup.doorsOpenAt + 5.minutes,
+                    members = FakeMemberRepository(FakeSession(), conditions = conditions),
+                )
+            runCurrent()
+            assertTrue(assertIs<EventDetailUiState.Content>(viewModel.state.value).isOrganiser)
+
+            conditions.set(FakeConditionsState(viewerRole = ViewerRole.Member))
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(content.isOrganiser)
+            assertEquals(null, content.checkIn)
+        }
+
+    @Test
+    fun `an RSVP that lands after the viewer becomes an organiser is not celebrated`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(viewerRole = ViewerRole.Member))
+            val writes = FakeConditions()
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = writes)
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(events = listOf(Fixtures.openEvent)),
+                    Fixtures.openEvent.id,
+                    repository,
+                    members = FakeMemberRepository(FakeSession(), conditions = conditions),
+                )
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            writes.set(FakeConditionsState(latency = 1.seconds))
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            conditions.set(FakeConditionsState(viewerRole = ViewerRole.Organiser))
+            advanceTimeBy(5.seconds)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(RsvpStatus.Going, content.rsvp)
+            assertFalse(content.confirmationSheet)
+            assertEquals(emptyList(), effects)
+        }
+
+    @Test
+    fun `a count that fails says so and recovers on pull to refresh`() =
+        runTest {
+            val flaky = FlakyCheckInRepository(FakeCheckInRepository(FakeSession()))
+            flaky.summaries.value = null
+            val viewModel = organiserViewModel(now = Fixtures.meetup.doorsOpenAt + 5.minutes, checkIns = flaky)
+            runCurrent()
+            assertEquals(
+                EventCheckIn(CheckInPhase.Open, countFailed = true),
+                assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn,
+            )
+
+            flaky.summaries.value = 3
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+
+            assertEquals(
+                EventCheckIn(CheckInPhase.Open, checkedIn = 3),
+                assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn,
+            )
+        }
+
+    @Test
+    fun `a count flow that throws keeps the last count and later updates still arrive`() =
+        runTest {
+            val flaky = FlakyCheckInRepository(FakeCheckInRepository(FakeSession()))
+            flaky.summaries.value = 2
+            val viewModel = organiserViewModel(now = Fixtures.meetup.doorsOpenAt + 5.minutes, checkIns = flaky)
+            runCurrent()
+
+            flaky.summaries.value = FlakyCheckInRepository.THROW
+            runCurrent()
+            assertEquals(2, assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn?.checkedIn)
+
+            flaky.summaries.value = 5
+            viewModel.onEvent(EventDetailEvent.Resumed)
+            runCurrent()
+
+            assertEquals(5, assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn?.checkedIn)
+        }
+
+    @Test
+    fun `an unknown role offers no RSVP or scanner until it is known`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, members = members, now = Fixtures.meetup.doorsOpenAt + 5.minutes)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            runCurrent()
+
+            val unknown = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(unknown.roleKnown)
+            assertNull(unknown.checkIn)
+            assertFalse(unknown.canCheckIn)
+            assertEquals(RsvpStatus.NotResponded, unknown.rsvp)
+            assertFalse(unknown.cancelDialog)
+
+            members.me.value = DomainResult.Failure(DomainError.Unauthorized)
+            runCurrent()
+
+            val guest = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertTrue(guest.roleKnown)
+            assertFalse(guest.isOrganiser)
+        }
+
+    @Test
+    fun `an organiser stays one when the profile read fails later`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = true))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, members = members, now = Fixtures.meetup.doorsOpenAt + 5.minutes)
+            runCurrent()
+
+            members.me.value = DomainResult.Failure(DomainError.Network)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertTrue(content.isOrganiser)
+            assertTrue(content.canCheckIn)
+        }
+
+    @Test
+    fun `an unauthorised read shows the member view`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = true))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, members = members, now = Fixtures.meetup.doorsOpenAt + 5.minutes)
+            runCurrent()
+
+            members.me.value = DomainResult.Failure(DomainError.Unauthorized)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(content.isOrganiser)
+            assertFalse(content.canCheckIn)
+            assertNull(content.checkIn)
+        }
+
+    @Test
+    fun `resuming as a guest does not read the profile again`() =
+        runTest {
+            val members = CountingMemberRepository(FakeMemberRepository(FakeSession(AuthDomain.Guest)))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, members = members)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.Resumed)
+            runCurrent()
+
+            assertEquals(1, members.reads)
+        }
+
+    @Test
+    fun `a promotion while the role is unknown is announced once the viewer is a member`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            val observed = MutableSharedFlow<Rsvp>()
+            val repository =
+                object : RsvpRepository by FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()) {
+                    override fun observeRsvp(eventId: EventId): Flow<Rsvp> = observed
+                }
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.fullEvent)), Fixtures.fullEvent.id, repository, members = members)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            observed.emit(Rsvp(Fixtures.fullEvent.id, RsvpStatus.Waitlisted(position = 1), Instant.parse("2027-01-01T00:00:00Z")))
+            observed.emit(Rsvp(Fixtures.fullEvent.id, RsvpStatus.Going, Instant.parse("2027-01-01T00:00:01Z")))
+            runCurrent()
+            assertEquals(emptyList(), effects)
+
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = false))
+            runCurrent()
+            members.me.value = DomainResult.Failure(DomainError.Network)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.WaitlistPromoted), effects)
+        }
+
+    @Test
+    fun `resuming after the end closes check in and does not open the scanner`() =
+        runTest {
+            var now = Fixtures.meetup.doorsOpenAt + 5.minutes
+            val viewModel =
+                EventDetailViewModel(
+                    FakeEventRepository(),
+                    FakeRsvpRepository(FakeSession()),
+                    FakeCalendarService(),
+                    FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = true))),
+                    FakeNotificationPromptRepository(shown = true),
+                    FakeCheckInRepository(FakeSession()),
+                    FakeCheckInAvailability(true),
+                    Fixtures.meetup.id,
+                    object : Clock {
+                        override fun now(): Instant = now
+                    },
+                )
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            now = Fixtures.meetup.endsAt + 1.seconds
+            viewModel.onEvent(EventDetailEvent.Resumed)
+            viewModel.onEvent(EventDetailEvent.CheckInClicked)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertTrue(content.hasEnded)
+            assertEquals(CheckInPhase.Closed, content.checkIn?.phase)
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    private class SwitchableMemberRepository(
+        private val delegate: MemberRepository,
+    ) : MemberRepository by delegate {
+        val me = MutableStateFlow<DomainResult<Member>?>(null)
+
+        override fun observeMe(): Flow<DomainResult<Member>> = me.filterNotNull()
+    }
+
+    private class CountingMemberRepository(
+        private val delegate: MemberRepository,
+    ) : MemberRepository by delegate {
+        var reads = 0
+
+        override fun observeMe(): Flow<DomainResult<Member>> {
+            reads += 1
+            return delegate.observeMe()
+        }
+    }
+
+    private class FlakyCheckInRepository(
+        private val delegate: CheckInRepository,
+    ) : CheckInRepository by delegate {
+        val summaries = MutableStateFlow<Int?>(0)
+
+        override fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>> =
+            summaries.map { count ->
+                check(count != THROW)
+                if (count == null) {
+                    DomainResult.Failure(DomainError.Network)
+                } else {
+                    DomainResult.Success(CheckInSummary(eventId, count, null))
+                }
+            }
+
+        companion object {
+            const val THROW = -1
+        }
+    }
+
+    private fun organiserViewModel(
+        now: Instant,
+        checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
+    ) = viewModel(FakeEventRepository(), Fixtures.meetup.id, me = Fixtures.me.copy(isOrganiser = true), now = now, checkIns = checkIns)
+
     private fun viewModel(
         events: EventRepository,
         eventId: EventId,
         rsvps: RsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
         calendar: FakeCalendarService = FakeCalendarService(),
+        me: Member = Fixtures.me.copy(isOrganiser = false),
+        now: Instant = Instant.parse("2027-01-01T00:00:00Z"),
         prompt: FakeNotificationPromptRepository = FakeNotificationPromptRepository(shown = true),
-    ) = EventDetailViewModel(events, rsvps, calendar, prompt, eventId)
+        checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
+        members: MemberRepository = FakeMemberRepository(FakeSession(), members = listOf(me)),
+        checkInAvailable: Boolean = true,
+    ) = EventDetailViewModel(
+        events,
+        rsvps,
+        calendar,
+        members,
+        prompt,
+        checkIns,
+        FakeCheckInAvailability(checkInAvailable),
+        eventId,
+        object : Clock {
+            override fun now(): Instant = now
+        },
+    )
 }

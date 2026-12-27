@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -58,6 +59,28 @@ class FakeEventRepositoryTest {
             val result = repository.observeEvents(base.chapterId, LocalDate(2027, 1, 20), LocalDate(2027, 1, 20)).first()
 
             assertEquals(listOf(tieA.id, tieB.id, late.id), result.map { it.id })
+        }
+
+    @Test
+    fun `observeNextEvent compares end times with the clock as it was when collected`() =
+        runTest {
+            var now = Fixtures.meetup.startsAt
+            val clock =
+                object : Clock {
+                    override fun now(): Instant = now
+                }
+            val conditions = FakeConditions()
+            val repository = FakeEventRepository(events = listOf(Fixtures.meetup), conditions = conditions, clock = clock)
+            val seen = mutableListOf<DomainResult<Event?>>()
+            backgroundScope.launch { repository.observeNextEvent(Fixtures.meetup.chapterId).toList(seen) }
+            runCurrent()
+
+            now = Fixtures.meetup.endsAt + 1.hours
+            conditions.set(FakeConditionsState(offline = true))
+            runCurrent()
+
+            assertEquals(DomainResult.Success(Fixtures.meetup), seen.last())
+            assertEquals(DomainResult.Success(null), repository.observeNextEvent(Fixtures.meetup.chapterId).first())
         }
 
     @Test

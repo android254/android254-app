@@ -43,10 +43,17 @@ internal fun EventDayHeader(
     doorsOpenAt: Instant,
     firstName: String?,
     modifier: Modifier = Modifier,
+    ended: Boolean = false,
 ) {
     Column(modifier) {
+        val overline =
+            if (ended) {
+                stringResource(Android254Strings.HomeEventDayOverlineEnded)
+            } else {
+                stringResource(Android254Strings.HomeEventDayOverline, doorsTimeLabel(doorsOpenAt))
+            }
         Text(
-            text = stringResource(Android254Strings.HomeEventDayOverline, doorsTimeLabel(doorsOpenAt)).uppercase(),
+            text = overline.uppercase(),
             style = Android254Theme.monoTypography.overline,
             color = MaterialTheme.colorScheme.primary,
         )

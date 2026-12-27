@@ -29,7 +29,7 @@
 - A scan or a submitted code shows a bottom sheet with one of three results:
   - Checked in: the attendee's name and entry type.
   - Already checked in: the attendee's name and the time of the first check-in (EAT).
-  - Not on the list: the scanned or typed code.
+  - Not on the list: the ticket's six-character code (the part after the last `-` of a `kke254:ticket:` payload, or the typed code). The raw QR text is never shown; if no code can be read from it, the sheet shows no code.
 - Each sheet has "Scan next", which closes it and resumes scanning. Closing it any other way also resumes scanning.
 - While a check-in is in progress, or a sheet is open, further scans are ignored.
 - **Check:** `CheckInScannerViewModelTest`; sheet previews for all three results.
@@ -42,6 +42,7 @@
 ### R7. Failure and retry
 - A failed check-in shows a message that says what failed and what to do, with Retry. Retry sends the same code again.
 - `Forbidden` says the member isn't an organiser for this event, and `Conflict` says an online event has no door check-in. Neither offers Retry.
+- A scanned QR code that isn't an Android254 ticket (`Validation`) gets its own message, "This isn’t an Android254 ticket", with "Scan next". It isn't shown as Not on the list or as a connection error.
 - No double check-ins: if a retry follows a failed attempt for the same code and returns Already checked in with a first check-in time at or after the failed attempt started, the result is shown as Checked in.
 - **Check:** `CheckInScannerViewModelTest` with `FakeConditions` failures.
 

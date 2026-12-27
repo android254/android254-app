@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.rules.seatStatus
 
@@ -22,7 +23,12 @@ sealed interface EventDetailUiState {
         val unresolvedAction: PendingAction? = null,
         val actionError: Boolean = false,
         val refreshing: Boolean = false,
+        val checkIn: EventCheckIn? = null,
+        val isOrganiser: Boolean = false,
+        val hasEnded: Boolean = false,
+        val roleKnown: Boolean = true,
     ) : EventDetailUiState {
+        val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
     }
 
@@ -54,10 +60,20 @@ sealed interface EventDetailEvent {
 
     data object AddToCalendarClicked : EventDetailEvent
 
+    data object CheckInClicked : EventDetailEvent
+
     data object NotificationPromptShown : EventDetailEvent
+
+    data object Resumed : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
+
+data class EventCheckIn(
+    val phase: CheckInPhase,
+    val checkedIn: Int? = null,
+    val countFailed: Boolean = false,
+)
 
 sealed interface EventDetailEffect {
     data class PlayCelebration(
@@ -69,6 +85,8 @@ sealed interface EventDetailEffect {
     data object WaitlistPromoted : EventDetailEffect
 
     data object AddToCalendarFailed : EventDetailEffect
+
+    data object OpenCheckIn : EventDetailEffect
 
     data object AskForNotifications : EventDetailEffect
 }

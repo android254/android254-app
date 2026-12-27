@@ -1,9 +1,11 @@
 package ke.kotlinke.android254.debug
 
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -17,6 +19,8 @@ class DebugMenuViewModelTest {
             offline = false,
             smallPages = false,
             rsvpScenario = RsvpScenario.Going,
+            eventDay = null,
+            viewerRole = ViewerRole.Organiser,
         )
 
     @Test
@@ -112,6 +116,38 @@ class DebugMenuViewModelTest {
     }
 
     @Test
+    fun `viewer role selection is exposed and reset restores organiser`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.ViewerRoleSelected(ViewerRole.Member))
+
+        assertEquals(ViewerRole.Member, viewModel.state.value.viewerRole)
+        assertEquals(ViewerRole.Member, conditions.state.value.viewerRole)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(ViewerRole.Organiser, viewModel.state.value.viewerRole)
+        assertEquals(ViewerRole.Organiser, conditions.state.value.viewerRole)
+    }
+
+    @Test
+    fun `event day selection is exposed and reset turns it off`() {
+        val conditions = FakeConditions()
+        val viewModel = DebugMenuViewModel(conditions)
+
+        viewModel.onEvent(DebugMenuEvent.EventDaySelected(EventDayScenario.CheckInOpen))
+
+        assertEquals(EventDayScenario.CheckInOpen, viewModel.state.value.eventDay)
+        assertEquals(EventDayScenario.CheckInOpen, conditions.state.value.eventDay)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(null, viewModel.state.value.eventDay)
+        assertEquals(null, conditions.state.value.eventDay)
+    }
+
+    @Test
     fun `cancelled event race scenario is selectable and reset clears its event`() {
         val conditions = FakeConditions()
         val viewModel = DebugMenuViewModel(conditions)
@@ -151,6 +187,8 @@ class DebugMenuViewModelTest {
                 offline = true,
                 smallPages = true,
                 rsvpScenario = RsvpScenario.Waitlisted,
+                eventDay = null,
+                viewerRole = ViewerRole.Organiser,
             ),
             viewModel.state.value,
         )

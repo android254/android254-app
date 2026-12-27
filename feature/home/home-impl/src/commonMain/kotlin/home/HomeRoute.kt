@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.home.impl.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
@@ -13,6 +14,7 @@ import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEffect
+import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeMessage
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -58,6 +60,10 @@ internal fun HomeRoute() {
                 toasts.show(ToastMessage(message = text, tone = tone))
             }
         }
+    }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(HomeEvent.Resumed)
+        onPauseOrDispose { }
     }
     HomeContent(
         state = state,

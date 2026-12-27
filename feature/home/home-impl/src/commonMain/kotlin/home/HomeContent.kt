@@ -151,6 +151,8 @@ private fun MeetupOrEmpty(
         meetup != null -> {
             NextMeetupSection(
                 meetup = meetup,
+                isOrganiser = state.isOrganiser,
+                roleKnown = state.roleKnown,
                 onMeetupClick = { onEvent(HomeEvent.MeetupClicked) },
                 onAllEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
             )
@@ -188,6 +190,7 @@ private class HomeStatePreviewProvider : PreviewParameterProvider<HomeUiState> {
     override val values: Sequence<HomeUiState> =
         sequenceOf(
             HomePreviewData.state,
+            HomePreviewData.state.copy(isOrganiser = true),
             HomePreviewData.state.copy(trendingTopics = emptyList(), openRoles = null, callForSpeakersClosesAt = null),
             HomePreviewData.state.copy(
                 nextMeetup = null,

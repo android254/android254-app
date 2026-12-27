@@ -29,7 +29,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.checkInCardContainer` (organiser check-in card: primaryContainer in light, grey surfaceVariant in dark), `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
@@ -37,7 +37,8 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine`, `.scannerFrame`, `.scannerFrameMin`, `.scannerCorner`, `.scannerStroke`, `.scannerIndicator` |
+| State layers | `Android254StateLayer` | `.DISABLED_CONTENT_OPACITY` (0.38), for a drawing a screen shows as not ready yet; `.SCANNER_SURROUND_OPACITY` (0.60), for the dark scheme's `scrim` over the camera outside the scanner frame |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -719,7 +720,7 @@ Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card 
 - **Use when** an event needs a card: Featured for the one upcoming event to highlight, and Compact in a list of events.
 - **Don't use when** the item is a job, a session or a talk (use `JobCard` or `SessionCard` when they exist), or a ticket (use `TicketCard`).
 
-- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
+- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String?, onAction: () -> Unit, onClick: () -> Unit)`. With a null `actionLabel` the card has no button. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
 - The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
 - The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
 - The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
@@ -855,6 +856,26 @@ PromoCard(
 )
 ```
 
+### OrganiserCheckInCard
+
+The organiser's door check-in card on an event, from Figma's Event detail (Organiser). It shows the check-in state for the day and opens the scanner. It holds no domain types, so Home's event day can reuse it.
+
+- **Use when** an organiser needs to see door check-in progress for an in-person event on its day, and start scanning.
+- **Don't use when** the viewer isn't an organiser, or the event is online. The caller decides who sees it.
+
+- `OrganiserCheckInCard(state: OrganiserCheckInCardState, onOpenScanner: () -> Unit, modifier: Modifier = Modifier)`.
+- `OrganiserCheckInCardState` has three states. `BeforeDoors(opensAt, expected)` reads "Check-in opens 9:15 AM" and "141 expected", with no progress bar. `Open(checkedIn, total)` reads "Check-in open" and "12 of 141 checked in" with a progress bar. `Closed(checkedIn, total)` reads "Check-in closed" with the same count line and no button. `checkedIn` is null while the count hasn't loaded or failed, which hides the bar. The count line is hidden too, unless `Open` or `Closed` has `countFailed = true`, where it reads "Couldn’t load the check-in count". A `checkedIn` value is shown whatever `countFailed` says. The card has no retry button, so the caller retries. `opensAt` is already formatted by the caller.
+- It's a card at 24dp corners with an outline border. It draws `extendedColors.checkInCardContainer`: primaryContainer in light, and a grey surfaceVariant in dark, where the lavender onPrimaryContainer text and the lavender primary button stay legible. The top row has a primary icon tile with the scanner glyph, the mono "ORGANISER" overline and a `titleMedium` title. The filled "Open check-in scanner" button is full width, and shows in `BeforeDoors` and `Open`.
+- The progress is `checkedIn / total`, or 0 when `total` is 0.
+
+```kotlin
+OrganiserCheckInCard(
+    state = OrganiserCheckInCardState.Open(checkedIn = 12, total = 141),
+    onOpenScanner = onOpenScanner,
+    modifier = Modifier.fillMaxWidth(),
+)
+```
+
 ### TicketCard and TicketCardCompact
 
 Two tickets from Figma (Cards, Ticket, `199:5121`), both with the QR in a slot. The QR is the caller's: the app renders the real member code at runtime, and the previews use a grey placeholder box. Both sit on `Android254Card`, at 24dp corners.
@@ -895,6 +916,17 @@ Overloads and parameters:
 Skeleton(Modifier.fillMaxWidth().height(Android254Theme.spacing.space64), shape = Android254Theme.shapes.card)
 SkeletonListItem()
 ```
+
+### PullToRefresh
+
+Pull to refresh with a rubber band, in `components/PullToRefresh.kt`. It is `PullToRefresh(refreshing, onRefresh, refreshDescription, modifier, content)`, built on Material's `PullToRefreshBox`.
+
+- **Use when** a whole page refreshes on a pull. The content follows the finger with growing resistance, the spinner shows in the gap above it, and the content springs back. While `refreshing` is true the content rests below the spinner.
+- **Don't use when** the content doesn't scroll vertically (the pull comes from the scroll), or the list should stay still under a floating spinner. Use Material's `PullToRefreshBox` for that, as Notifications does.
+- **Content:** it fills the component, which clips it. Make it a `verticalScroll` or a lazy list that fills the size, so a short page can be pulled too.
+- **Accessibility:** the spinner carries `refreshDescription` while pulled or refreshing.
+- **Reduce motion:** the content still follows the finger, and it snaps instead of springing back.
+- **Previews:** `PullToRefreshPreview` (`PullToRefreshPreviewProvider`) covers at rest and refreshing.
 
 ### StateMessage
 
@@ -1347,6 +1379,7 @@ Theme values for the sheet's handle, handle opacity and scrim are in `theme/Andr
 - **Elevation:** no Figma Level 3 shadow is drawn. Material's modal has no upward shadow, and a drop shadow on `modifier` lands at the sheet's un-offset bounds (the top of the screen) rather than on the sheet. A shadow inside the content would be clipped by the sheet shape. Drawing it needs a custom overlay that tracks the sheet offset, which isn't built yet.
 - **Hiding:** the ✕ and the primary and secondary actions hide the sheet first, then call `onDismissRequest`. Dragging down or tapping the scrim calls it too. The caller removes the sheet from composition there.
 - **`paneTitle`:** TalkBack announces it when the sheet opens. It defaults to `title`, and `null` skips it.
+- **`lightStatusBarIcons`:** `false` by default. Pass `true` for a sheet that opens over a dark top bar, so the status bar icons stay light while it is open; the navigation bar icons still follow the sheet's own colour. Android only.
 - **`sheetState`:** defaults to `rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))`, so the sheet opens fully and skips the partially expanded state.
 
 ```kotlin
