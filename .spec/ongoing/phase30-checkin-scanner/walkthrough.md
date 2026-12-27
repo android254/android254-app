@@ -31,6 +31,7 @@
 7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
 8. Press Back on the scanner. You return to the meetup.
 9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. On Home, the organiser sees their ticket card below the check-in card. Pick "Off" (or Reset) to go back to the real time.
+10. Still in demo mode, pick Debug menu -> "Event day" -> "Check-in closed · 12:30 PM". On Home the ticket card is gone and the check-in card stays. Open Events -> Past -> 23 January 2027: the card reads "You organised". Open it: the badge is "You organised", there are no action buttons, the tiles read "RSVP’d" and "Sessions" (no "Seats left"), and Getting there says "Doors opened at". With "View as" set to Member, the same pages read "You RSVP’d" if the member had RSVP’d, otherwise "Event ended".
 
 ## Evidence
 
@@ -57,6 +58,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - Next: push #224 (needs the maintainer's OK), update its description, then move #226 and #227 to Gradle and merge #224 into them.
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
 - Design follow-up (27 Dec, uncommitted): the scanner matches the Figma frames and organisers see their ticket on Home. Not yet checked on a device (status bar icons, torch, camera refusal, camera-behind-text legibility). It needs review and new screenshots.
+- Ended events (follow-up, uncommitted): the Events list, event detail and Home speak in the past tense once `endsAt` passes, and Home hides the ticket then. Needs review and new screenshots.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
 
 ## Changes by task

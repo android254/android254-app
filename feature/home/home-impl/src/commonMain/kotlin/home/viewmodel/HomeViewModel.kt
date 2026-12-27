@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
@@ -93,6 +94,7 @@ class HomeViewModel(
     private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
     private val isOrganiser = MutableStateFlow(false)
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
+    private val endedMeetup = MutableStateFlow<EventId?>(null)
 
     init {
         setState {
@@ -321,16 +323,19 @@ class HomeViewModel(
 
     private fun HomeUiState.rsvpFor(event: Event): RsvpStatus = nextMeetup?.takeIf { it.eventId == event.id.value }?.rsvp ?: RsvpStatus.NotResponded
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeNextMeetup(chapterId: ChapterId) {
-        eventRepository.observeNextEvent(chapterId).collectLatest { result ->
-            result.onFailure { setState { copy(loading = false, failed = true) } }
+        endedMeetup.flatMapLatest { eventRepository.observeNextEvent(chapterId) }.collectLatest { result ->
+            result.onFailure {
+                setState { copy(loading = false, failed = true, nextMeetup = nextMeetup?.takeUnless { it.eventId == endedMeetup.value?.value }) }
+            }
             result.onSuccess { event ->
                 setState {
                     copy(
                         loading = false,
                         failed = false,
-                        nextMeetup = event?.toHomeMeetup(rsvpFor(event)),
-                        openingSession = openingSession?.takeIf { it.eventId == event?.id?.value },
+                        nextMeetup = event?.takeUnless { isOverForHome(it, clock.now()) }?.toHomeMeetup(rsvpFor(event)),
+                        openingSession = openingSession?.takeIf { it.eventId == event?.id?.value && !isOverForHome(event, clock.now()) },
                         eventDay = eventDay?.takeIf { it.eventId == event?.id?.value },
                     )
                 }
@@ -354,7 +359,8 @@ class HomeViewModel(
                     }
                     launch {
                         eventRepository.observeSessions(event.id).collect { sessions ->
-                            setState { copy(openingSession = sessions.minByOrNull { it.startsAt }?.toHomeSession()) }
+                            val opening = sessions.minByOrNull { it.startsAt }?.takeUnless { isOverForHome(event, clock.now()) }
+                            setState { copy(openingSession = opening?.toHomeSession()) }
                             updateEventDayInputs(event) { copy(sessions = sessions) }
                         }
                     }
@@ -428,7 +434,12 @@ class HomeViewModel(
         while (true) {
             val now = clock.now()
             val eventDay = toHomeEventDay(inputs.event, inputs.rsvp, inputs.ticket, inputs.sessions, now, inputs.isOrganiser, inputs.checkedIn)
-            setState { copy(eventDay = eventDay) }
+            val over = eventDay == null && isOverForHome(inputs.event, now)
+            val ended = isOverForHome(inputs.event, now)
+            setState { copy(eventDay = eventDay, openingSession = openingSession?.takeUnless { ended && it.eventId == inputs.event.id.value }) }
+            if (over) {
+                endedMeetup.value = inputs.event.id
+            }
             val next = nextEventDayChange(inputs.event, inputs.sessions, now) ?: break
             delay(next - now)
         }

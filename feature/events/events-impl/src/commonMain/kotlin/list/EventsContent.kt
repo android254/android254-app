@@ -88,11 +88,13 @@ import ke.kotlinke.android254.feature.events.impl.calendar.selectedWeekRow
 import ke.kotlinke.android254.feature.events.impl.calendar.startOfSundayWeek
 import ke.kotlinke.android254.feature.events.impl.calendar.visibleCalendarDates
 import ke.kotlinke.android254.feature.events.impl.fullMonth
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.CompactEventBadge
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.DayLeadUp
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsUiState
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEventKind
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.compactEventBadge
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.DatePeriod
@@ -164,6 +166,7 @@ internal fun EventsContent(
                             featuredEvent = state.featuredEvent,
                             rsvpedEventIds = state.rsvpedEventIds,
                             isOrganiser = state.isOrganiser,
+                            now = state.now,
                             isEmptyDay = state.isEmptyDay,
                             dayLeadUp = state.dayLeadUp,
                             nextEventDate = state.nextEventDate,
@@ -496,6 +499,7 @@ private fun SelectedDayList(
     featuredEvent: FeaturedDayEvent?,
     rsvpedEventIds: Set<EventId>,
     isOrganiser: Boolean,
+    now: Instant,
     isEmptyDay: Boolean,
     dayLeadUp: DayLeadUp?,
     nextEventDate: LocalDate?,
@@ -506,6 +510,8 @@ private fun SelectedDayList(
     val onlineLabel = stringResource(Android254Strings.EventsOnline)
     val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
     val organisingLabel = stringResource(Android254Strings.EventOrganising)
+    val organisedLabel = stringResource(Android254Strings.EventOrganised)
+    val rsvpdPastLabel = stringResource(Android254Strings.EventRsvpdPast)
     LazyColumn(
         modifier.fillMaxWidth(),
         state = rememberLazyListState(),
@@ -561,12 +567,15 @@ private fun SelectedDayList(
                     title = event.title,
                     metaLine = event.locationLabel(onlineLabel) + " · " + event.startsAt.formatEatClockTime() + " EAT",
                     rsvpBadge =
-                        if (isOrganiser && event.status != EventStatus.Cancelled) {
-                            { StatusBadge(organisingLabel, tone = StatusBadgeTone.Success, showIcon = true) }
-                        } else if (!isOrganiser && event.id in rsvpedEventIds) {
-                            { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
-                        } else {
-                            null
+                        compactEventBadge(event, isOrganiser, event.id in rsvpedEventIds, now)?.let { badge ->
+                            val label =
+                                when (badge) {
+                                    CompactEventBadge.Organising -> organisingLabel
+                                    CompactEventBadge.Organised -> organisedLabel
+                                    CompactEventBadge.Rsvpd -> rsvpdLabel
+                                    CompactEventBadge.RsvpdPast -> rsvpdPastLabel
+                                }
+                            { StatusBadge(label, tone = StatusBadgeTone.Success, showIcon = true) }
                         },
                     onClick = { onOpenEvent(event) },
                 )
@@ -695,8 +704,12 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
             eventTodayPreviewState(),
             eventTodayPreviewState().copy(isOrganiser = true),
+            pastPreviewState(),
+            pastPreviewState().copy(isOrganiser = true),
         )
 }
+
+private fun pastPreviewState() = previewState().copy(timeFilter = EventsTimeFilter.Past, now = Instant.parse("2027-01-25T08:00:00Z"), rsvpedEventIds = setOf(previewEvent().id))
 
 private fun eventTodayPreviewState(): EventsUiState {
     val meetupStart = Instant.parse("2027-01-24T06:30:00Z")

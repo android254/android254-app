@@ -171,6 +171,7 @@ private fun EventDetailBody(
     val stats = eventStats(event)
     val dateTime = formatEatDateTime(event.startsAt, event.endsAt)
     val sponsors = sponsorAttributions(event.sponsors)
+    val over = state.hasEnded && event.status != EventStatus.Cancelled
     var pullDistance by remember { mutableFloatStateOf(0f) }
     val refreshThreshold = with(androidx.compose.ui.platform.LocalDensity.current) { Android254Theme.spacing.sectionGap.toPx() }
     val pullConnection =
@@ -213,8 +214,12 @@ private fun EventDetailBody(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                    when (eventBadge(event.status, state.rsvp, state.seatStatus, state.isOrganiser)) {
+                    when (eventBadge(event.status, state.rsvp, state.seatStatus, state.isOrganiser, state.hasEnded)) {
                         EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
+                        EventDetailBadge.Organised -> StatusBadge(stringResource(Android254Strings.EventOrganised), tone = StatusBadgeTone.Success, showIcon = true)
+                        EventDetailBadge.Attended -> StatusBadge(stringResource(Android254Strings.EventRsvpdPast), tone = StatusBadgeTone.Success, showIcon = true)
+                        EventDetailBadge.WasWaitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWasWaitlisted), tone = StatusBadgeTone.Neutral, showIcon = true)
+                        EventDetailBadge.Ended -> StatusBadge(stringResource(Android254Strings.EventDetailEnded), tone = StatusBadgeTone.Neutral, showIcon = true)
                         EventDetailBadge.Organising -> StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true)
                         EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
                         EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
@@ -263,8 +268,16 @@ private fun EventDetailBody(
                 )
                 Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                 val statTiles: @Composable (Modifier) -> Unit = { tileModifier ->
-                    StatTile(stats.going, stringResource(Android254Strings.EventDetailGoing), tileModifier, StatTileTone.Primary)
-                    StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
+                    val goingLabel =
+                        if (over) {
+                            Android254Strings.EventDetailRsvpdStat
+                        } else {
+                            Android254Strings.EventDetailGoing
+                        }
+                    StatTile(stats.going, stringResource(goingLabel), tileModifier, StatTileTone.Primary)
+                    if (!over) {
+                        StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
+                    }
                     StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
                 }
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
@@ -299,7 +312,13 @@ private fun EventDetailBody(
                     Text(stringResource(Android254Strings.EventDetailGettingThere), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                     Text(
                         buildString {
-                            append(stringResource(Android254Strings.EventDetailDoorsOpen, event.doorsOpenAt.formatEatClockTime()))
+                            val doorsLabel =
+                                if (over) {
+                                    Android254Strings.EventDetailDoorsOpened
+                                } else {
+                                    Android254Strings.EventDetailDoorsOpen
+                                }
+                            append(stringResource(doorsLabel, event.doorsOpenAt.formatEatClockTime()))
                             detailVenue.directions?.let {
                                 append(" ")
                                 append(it)
@@ -367,7 +386,7 @@ private fun EventRsvpActions(
     onEvent: (EventDetailEvent) -> Unit,
     onShowTicket: () -> Unit,
 ) {
-    if (state.event.status == EventStatus.Cancelled) {
+    if (state.event.status == EventStatus.Cancelled || state.hasEnded) {
         return
     }
     if (state.isOrganiser) {
@@ -808,6 +827,9 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Closed, checkedIn = 120), isOrganiser = true, hasEnded = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, hasEnded = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(location = EventLocation.InPerson(sampleVenue.copy(directions = null, wifi = null, mapUrl = null)), sponsors = emptyList(), capacity = null, sessionCount = 0), emptyList())),
         )
 }

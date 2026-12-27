@@ -25,6 +25,7 @@ sealed interface EventDetailUiState {
         val refreshing: Boolean = false,
         val checkIn: EventCheckIn? = null,
         val isOrganiser: Boolean = false,
+        val hasEnded: Boolean = false,
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)

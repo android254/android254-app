@@ -439,6 +439,66 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun `the next-meetup card goes when the meetup ends`() =
+        runTest {
+            val events = StubEventRepository(FakeEventRepository(clock = movingClock(eat(23, 11, 0))), nextEvent = flowOf(DomainResult.Success(Fixtures.meetup)))
+            val viewModel = eventDayViewModel(eat(23, 11, 0), eventRepository = events, rsvps = waitlistedRsvps())
+            runCurrent()
+            assertNotNull(viewModel.state.value.nextMeetup)
+
+            advanceTimeBy(1.hours + 1.milliseconds)
+
+            assertNull(viewModel.state.value.nextMeetup)
+        }
+
+    @Test
+    fun `a later meetup takes over once the next one ends`() =
+        runTest {
+            val later =
+                Fixtures.meetup.copy(
+                    id = EventId("evt_later"),
+                    title = "Later meetup",
+                    startsAt = Fixtures.meetup.startsAt + 30.days,
+                    endsAt = Fixtures.meetup.endsAt + 30.days,
+                    doorsOpenAt = Fixtures.meetup.doorsOpenAt + 30.days,
+                )
+            val clock = movingClock(eat(23, 11, 0))
+            val events = FakeEventRepository(events = listOf(Fixtures.meetup, later), clock = clock)
+            val viewModel = viewModel(clock = clock, eventRepository = events, rsvps = waitlistedRsvps())
+            runCurrent()
+            assertEquals(
+                Fixtures.meetup.title,
+                viewModel.state.value.nextMeetup
+                    ?.title,
+            )
+
+            advanceTimeBy(1.hours + 1.milliseconds)
+
+            assertEquals(
+                later.title,
+                viewModel.state.value.nextMeetup
+                    ?.title,
+            )
+        }
+
+    @Test
+    fun `with no later meetup the ended one leaves the empty state`() =
+        runTest {
+            val clock = movingClock(eat(23, 11, 0))
+            val events = FakeEventRepository(events = listOf(Fixtures.meetup), clock = clock)
+            val viewModel = viewModel(clock = clock, eventRepository = events, rsvps = waitlistedRsvps())
+            runCurrent()
+
+            advanceTimeBy(1.hours + 1.milliseconds)
+
+            val state = viewModel.state.value
+            assertNull(state.nextMeetup)
+            assertNull(state.openingSession)
+            assertFalse(state.loading)
+            assertFalse(state.failed)
+        }
+
+    @Test
     fun `the day before leaves event-day mode off`() =
         runTest {
             val viewModel = eventDayViewModel(eat(22, 12, 0))

@@ -16,6 +16,7 @@ import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
@@ -154,7 +155,7 @@ class EventsViewModel(
                     val now = clock.now()
                     setState { copy(windowEvents = events, now = now) }
                     windowSettled = true
-                    if (events.any { it.endsAt >= now } || refreshSettled) {
+                    if (events.any { !hasEnded(it, now) } || refreshSettled) {
                         chooseInitialDate()
                     }
                 }

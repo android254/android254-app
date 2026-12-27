@@ -44,16 +44,21 @@ internal fun eventStats(event: Event): EventDetailStats =
         sessions = event.sessionCount.toString(),
     )
 
-internal enum class EventDetailBadge { Cancelled, Organising, Going, Waitlisted, Full, FewSeats, Open }
+internal enum class EventDetailBadge { Cancelled, Organised, Attended, WasWaitlisted, Ended, Organising, Going, Waitlisted, Full, FewSeats, Open }
 
 internal fun eventBadge(
     status: EventStatus,
     rsvp: RsvpStatus,
     seats: SeatStatus,
     isOrganiser: Boolean = false,
+    hasEnded: Boolean = false,
 ): EventDetailBadge =
     when {
         status == EventStatus.Cancelled -> EventDetailBadge.Cancelled
+        hasEnded && isOrganiser -> EventDetailBadge.Organised
+        hasEnded && rsvp is RsvpStatus.Going -> EventDetailBadge.Attended
+        hasEnded && rsvp is RsvpStatus.Waitlisted -> EventDetailBadge.WasWaitlisted
+        hasEnded -> EventDetailBadge.Ended
         isOrganiser -> EventDetailBadge.Organising
         rsvp is RsvpStatus.Going -> EventDetailBadge.Going
         rsvp is RsvpStatus.Waitlisted -> EventDetailBadge.Waitlisted

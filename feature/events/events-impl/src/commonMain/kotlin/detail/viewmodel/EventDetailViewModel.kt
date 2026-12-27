@@ -19,6 +19,7 @@ import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.rules.checkInPhase
+import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -124,10 +125,9 @@ class EventDetailViewModel(
                     updateContent {
                         copy(
                             isOrganiser = organiser,
-                            checkIn = checkInFor(event),
                             cancelDialog = cancelDialog && !organiser,
                             confirmationSheet = confirmationSheet && !organiser,
-                        )
+                        ).rechecked()
                     }
                 }
         }
@@ -144,7 +144,7 @@ class EventDetailViewModel(
                 }.catch { emit(null) }
                 .collect { count ->
                     checkedIn.value = count
-                    updateContent { copy(checkIn = checkInFor(event)) }
+                    updateContent { rechecked() }
                 }
         }
         viewModelScope.launch {
@@ -177,11 +177,13 @@ class EventDetailViewModel(
             }
 
             EventDetailEvent.RsvpClicked -> {
-                writeRsvp(PendingAction.Rsvp)
+                if (!closeActionsIfEnded()) {
+                    writeRsvp(PendingAction.Rsvp)
+                }
             }
 
             EventDetailEvent.CancelClicked -> {
-                if (!isOrganiser.value) {
+                if (!closeActionsIfEnded() && !isOrganiser.value) {
                     updateContent { copy(cancelDialog = true) }
                 }
             }
@@ -192,11 +194,15 @@ class EventDetailViewModel(
 
             EventDetailEvent.ConfirmCancelClicked -> {
                 updateContent { copy(cancelDialog = false) }
-                writeRsvp(PendingAction.Cancel)
+                if (!closeActionsIfEnded()) {
+                    writeRsvp(PendingAction.Cancel)
+                }
             }
 
             EventDetailEvent.CheckStatusClicked -> {
-                viewModelScope.launch { reconcileUnknown() }
+                if (!closeActionsIfEnded()) {
+                    viewModelScope.launch { reconcileUnknown() }
+                }
             }
 
             EventDetailEvent.RefreshPulled -> {
@@ -248,20 +254,22 @@ class EventDetailViewModel(
         when (event.location) {
             is EventLocation.InPerson -> {
                 val old = state.value as? EventDetailUiState.Content
+                val ended = hasEndedNow(event)
                 EventDetailUiState.Content(
                     event = event,
                     sessions = visibleSessions.value,
                     rsvp = old?.rsvp ?: visibleRsvp.value?.status ?: RsvpStatus.NotResponded,
                     pendingAction = old?.pendingAction,
                     checkingStatus = old?.checkingStatus ?: false,
-                    cancelDialog = old?.cancelDialog ?: false,
-                    confirmationSheet = old?.confirmationSheet ?: false,
+                    cancelDialog = old?.cancelDialog == true && !ended,
+                    confirmationSheet = old?.confirmationSheet == true && !ended,
                     unresolved = old?.unresolved ?: false,
                     unresolvedAction = old?.unresolvedAction,
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
                     checkIn = checkInFor(event),
                     isOrganiser = isOrganiser.value,
+                    hasEnded = ended,
                 )
             }
 
@@ -269,6 +277,27 @@ class EventDetailViewModel(
                 EventDetailUiState.UnsupportedOnline
             }
         }
+
+    private fun hasEndedNow(event: Event): Boolean = hasEnded(event, clock.now())
+
+    private fun closeActionsIfEnded(): Boolean {
+        val content = state.value as? EventDetailUiState.Content ?: return false
+        val ended = hasEndedNow(content.event)
+        if (ended) {
+            updateContent { rechecked() }
+        }
+        return ended
+    }
+
+    private fun EventDetailUiState.Content.rechecked(): EventDetailUiState.Content {
+        val ended = hasEndedNow(event)
+        return copy(
+            checkIn = checkInFor(event),
+            hasEnded = ended,
+            cancelDialog = cancelDialog && !ended,
+            confirmationSheet = confirmationSheet && !ended,
+        )
+    }
 
     private fun checkInFor(event: Event): EventCheckIn? {
         if (!isOrganiser.value) {
@@ -351,7 +380,8 @@ class EventDetailViewModel(
         actionError: Boolean = false,
     ) {
         val status = rsvp.status
-        val newRsvp = action == PendingAction.Rsvp && !isOrganiser.value
+        val ended = (state.value as? EventDetailUiState.Content)?.let { hasEndedNow(it.event) } == true
+        val newRsvp = action == PendingAction.Rsvp && !isOrganiser.value && !ended
         visibleRsvp.value = rsvp
         confirmedWriteSequence += 1
         updateContent {
@@ -363,7 +393,7 @@ class EventDetailViewModel(
                 unresolvedAction = null,
                 actionError = actionError,
                 confirmationSheet = status == RsvpStatus.Going && newRsvp,
-            )
+            ).rechecked()
         }
         if (status == RsvpStatus.Going && newRsvp) {
             actionSequence += 1
@@ -383,7 +413,7 @@ class EventDetailViewModel(
     }
 
     private fun notifyIfPromoted(new: Rsvp) {
-        if (isOrganiser.value) {
+        if (isOrganiser.value || visibleEvent.value?.let(::hasEndedNow) == true) {
             return
         }
         val content = state.value as? EventDetailUiState.Content
@@ -422,7 +452,7 @@ class EventDetailViewModel(
                 }
             }
         if (result == null) {
-            updateContent { copy(refreshing = false) }
+            updateContent { copy(refreshing = false).rechecked() }
             sendEffect(EventDetailEffect.RefreshFailed)
         } else {
             val (eventResult, rsvpResult) = result
@@ -449,7 +479,7 @@ class EventDetailViewModel(
                     updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
                 }
             }
-            updateContent { copy(refreshing = false) }
+            updateContent { copy(refreshing = false).rechecked() }
             if (refreshFailed) {
                 sendEffect(EventDetailEffect.RefreshFailed)
             }

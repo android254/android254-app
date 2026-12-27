@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.checkInPhase
+import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsDaySummary
@@ -43,6 +44,26 @@ internal fun dayLeadUp(
         days <= 7 -> DayLeadUp.InDays(days)
         isNextEventDate -> DayLeadUp.NextUp
         else -> null
+    }
+}
+
+enum class CompactEventBadge { Organising, Organised, Rsvpd, RsvpdPast }
+
+internal fun compactEventBadge(
+    event: Event,
+    isOrganiser: Boolean,
+    rsvped: Boolean,
+    now: Instant,
+): CompactEventBadge? {
+    val cancelled = event.status == EventStatus.Cancelled
+    val ended = !cancelled && hasEnded(event, now)
+    return when {
+        isOrganiser && cancelled -> null
+        isOrganiser && ended -> CompactEventBadge.Organised
+        isOrganiser -> CompactEventBadge.Organising
+        !rsvped -> null
+        ended -> CompactEventBadge.RsvpdPast
+        else -> CompactEventBadge.Rsvpd
     }
 }
 

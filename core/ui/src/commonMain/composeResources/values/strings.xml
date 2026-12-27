@@ -67,6 +67,12 @@
     <string name="event_detail_rsvpd">You’re RSVP’d</string>
     <string name="event_organising">You’re organising</string>
     <string name="event_detail_waitlisted">You’re on the waitlist</string>
+    <string name="event_organised">You organised</string>
+    <string name="event_rsvpd_past">You RSVP’d</string>
+    <string name="event_detail_was_waitlisted">You were on the waitlist</string>
+    <string name="event_detail_ended">Event ended</string>
+    <string name="event_detail_rsvpd_stat">RSVP’d</string>
+    <string name="event_detail_doors_opened">Doors opened at %1$s EAT</string>
     <string name="event_detail_event_cancelled">Event cancelled</string>
     <string name="event_detail_cancel_rsvp">Cancel RSVP</string>
     <string name="event_detail_ticket">Show my ticket</string>
@@ -659,6 +665,8 @@
     <string name="home_wifi_copy_failed">Couldn’t copy the Wi-Fi password.</string>
     <string name="home_offline_note">You’re offline. Your ticket and venue details still work. Times may be out of date.</string>
     <string name="home_event_day_overline">TODAY · DOORS OPEN %1$s</string>
+    <string name="home_event_day_overline_ended">TODAY · MEETUP ENDED</string>
+    <string name="home_offline_note_ended">You’re offline. Venue details still work. Times may be out of date.</string>
     <string name="home_event_day_greeting">It’s meetup day</string>
     <string name="home_event_day_greeting_named">It’s meetup day, %1$s</string>
     <string name="home_event_day_ticket_detail">Free entry · Show at the door</string>

@@ -37,7 +37,7 @@ internal fun toHomeEventDay(
     return HomeEventDay(
         eventId = event.id.value,
         doorsOpenAt = event.doorsOpenAt,
-        ticket = ticket?.toHomeTicket(),
+        ticket = ticket?.takeUnless { isOverForHome(event, now) }?.toHomeTicket(),
         now = sessions.filter { sessionPhase(it, now) == Phase.Live }.minByOrNull { it.startsAt }?.toHomeAgendaItem(),
         next = sessions.filter { sessionPhase(it, now) == Phase.Upcoming }.minByOrNull { it.startsAt }?.toHomeAgendaItem(),
         venue = location.venue.toHomeVenue(),
@@ -49,8 +49,14 @@ internal fun toHomeEventDay(
                 ?.let { HomeCheckIn(it, checkedIn, event.attendees.totalCount) },
         hall = ticket?.hall,
         floor = ticket?.floor,
+        ended = isOverForHome(event, now),
     )
 }
+
+internal fun isOverForHome(
+    event: Event,
+    now: Instant,
+): Boolean = now >= event.endsAt
 
 internal fun nextEventDayChange(
     event: Event,

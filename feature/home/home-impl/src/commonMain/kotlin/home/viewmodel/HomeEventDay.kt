@@ -15,6 +15,7 @@ data class HomeEventDay(
     val checkIn: HomeCheckIn? = null,
     val hall: String? = ticket?.hall,
     val floor: String? = ticket?.floor,
+    val ended: Boolean = false,
 )
 
 data class HomeCheckIn(

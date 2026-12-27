@@ -73,6 +73,12 @@ object Android254Strings {
     val EventDetailCancelPending: StringResource get() = Res.string.event_detail_cancel_pending
     val EventDetailRsvpd: StringResource get() = Res.string.event_detail_rsvpd
     val EventOrganising: StringResource get() = Res.string.event_organising
+    val EventOrganised: StringResource get() = Res.string.event_organised
+    val EventRsvpdPast: StringResource get() = Res.string.event_rsvpd_past
+    val EventDetailWasWaitlisted: StringResource get() = Res.string.event_detail_was_waitlisted
+    val EventDetailEnded: StringResource get() = Res.string.event_detail_ended
+    val EventDetailRsvpdStat: StringResource get() = Res.string.event_detail_rsvpd_stat
+    val EventDetailDoorsOpened: StringResource get() = Res.string.event_detail_doors_opened
     val EventDetailWaitlisted: StringResource get() = Res.string.event_detail_waitlisted
     val EventDetailEventCancelled: StringResource get() = Res.string.event_detail_event_cancelled
     val EventDetailCancelRsvp: StringResource get() = Res.string.event_detail_cancel_rsvp
@@ -642,6 +648,8 @@ object Android254Strings {
     val HomeWifiCopyFailed: StringResource get() = Res.string.home_wifi_copy_failed
     val HomeOfflineNote: StringResource get() = Res.string.home_offline_note
     val HomeEventDayOverline: StringResource get() = Res.string.home_event_day_overline
+    val HomeEventDayOverlineEnded: StringResource get() = Res.string.home_event_day_overline_ended
+    val HomeOfflineNoteEnded: StringResource get() = Res.string.home_offline_note_ended
     val HomeEventDayGreeting: StringResource get() = Res.string.home_event_day_greeting
     val HomeEventDayGreetingNamed: StringResource get() = Res.string.home_event_day_greeting_named
     val HomeEventDayTicketDetail: StringResource get() = Res.string.home_event_day_ticket_detail
