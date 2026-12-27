@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import kotlin.time.Instant
 
 data class HomeEventDay(
@@ -10,6 +11,16 @@ data class HomeEventDay(
     val next: HomeAgendaItem?,
     val venue: HomeVenue,
     val host: HomeHost?,
+    val isOrganiser: Boolean = false,
+    val checkIn: HomeCheckIn? = null,
+    val hall: String? = ticket?.hall,
+    val floor: String? = ticket?.floor,
+)
+
+data class HomeCheckIn(
+    val phase: CheckInPhase,
+    val checkedIn: Int?,
+    val expected: Int,
 )
 
 data class HomeTicket(

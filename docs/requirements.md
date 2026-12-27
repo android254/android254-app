@@ -280,7 +280,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 - In a debug build, the end of the Profile screen shows a "Debug menu" button that opens the menu as a bottom sheet (`DebugMenuKey`, screen name `DebugMenu`). With `isDebug` false the button isn't shown, and no deep link or other path opens the menu.
 - The menu shows and sets the shared `FakeConditions`: latency (None, 500 ms, 3 s), read failure and write failure (each None, Network, Forbidden, Unknown), Offline, and Small pages (a page size of 2). Reset restores the defaults. Changes apply to every fake right away, and paged lists pick them up on their next load. They last until the process ends.
-- "View as" at the top switches the demo member between Organiser (the default) and Member. It changes the profile's organiser badge, the check-in card on event detail and whether check-in is allowed. Event day only moves the clock, and its description says what the chosen role sees. Both roles can have a ticket.
+- "View as" at the top switches the demo member between Organiser (the default) and Member. It changes the profile's organiser badge, the check-in card on event detail and whether check-in is allowed. Event day only moves the clock, and its description says what the chosen role sees. Both roles can have a ticket, but the app shows one to members only, and organisers see no RSVP or cancel buttons, so RSVP scenarios need View as Member. The "Check-in closed" event day says "The meetup moves to Past in Events."
 - The RSVP scenarios include "Waitlist promoted": an RSVP is waitlisted at position 1, and its next refresh returns going and issues the ticket. Further refreshes stay going.
 
 ## Dependency injection (`shared`)
@@ -445,10 +445,13 @@ What the app does today. This file describes current behaviour and is updated as
   - up to three attendees with "+N going";
   - "N SESSIONS".
   Its action is "Show my ticket" when going to an in-person event, which opens the ticket, otherwise "View event & sessions", which opens event detail. The card itself opens event detail, and the rest of the day stays compact.
+
+  An organiser (`Member.isOrganiser`) is never shown an RSVP or a ticket: the badge is "You're organising" (also on the compact cards of events that aren't cancelled), and the action is "Open check-in scanner" from the start of the event's day until it ends, opening the scanner, otherwise "View event & sessions".
 - Calendar day numbers stay on one line, shrinking to fit their 48dp circle at large font sizes.
 - When the selected day has no event matching the filter, the empty message shows, offline too (below the offline note). When the window has a later matching date, it has a "Go to <day>" action that selects that date; otherwise there is no action.
 - Both "Add to calendar" buttons on event detail add the event through `CalendarService`. One is under the RSVP. The other is the confirmation sheet's primary action, which then closes the sheet. A failure shows "Couldn’t open your calendar."
 - Event detail's badge shows the first that applies: "Event cancelled", "You’re RSVP’d", "You’re on the waitlist", "Full · Waitlist open", "Few seats left · Free entry", "RSVP open · Free entry". The seats-left tile is Warning with few seats left, Error at 0 and Neutral otherwise, using `seatStatus(event)`. A full event's action is a tonal "Join the waitlist" instead of "RSVP for free", and the server decides whether the result is going or waitlisted.
+- For an organiser, whatever their RSVP status, the badge is "You’re organising" ("Event cancelled" still wins) and the only action is "Add to calendar" (none when cancelled): no Show my ticket, RSVP, cancel, waitlist or RSVP messages. RSVP and cancel events are ignored. The role updates live.
 - When going, event detail shows a filled "Show my ticket", which opens the ticket, above a tonal "Add to calendar". When waitlisted, it shows "Add to calendar" and no ticket button, and the cancel dialog says "You’ll lose your place on the waitlist."
 - When the viewer's RSVP goes from waitlisted to going, event detail shows one Celebrate toast, "A seat opened up. You’re in!", with "View ticket", which opens the ticket. It doesn't show for a normal RSVP, one already going when first read, or while a write is pending.
 - Pull-to-refresh on event detail refreshes only that event and its sessions (`refreshEvent`) and the viewer's RSVP, within 3 seconds. A failure or timeout keeps the shown event and shows the "couldn't refresh" toast once, as an effect. When the event was deleted on the server, the screen shows the same error state as opening a missing event, with no toast.
@@ -500,6 +503,7 @@ What the app does today. This file describes current behaviour and is updated as
 - A member who joined in the last 7 days (`joinedOn`, in EAT) is greeted "Karibu, <name>" with "Welcome to Android254. Start by RSVPing to a meetup or following a few topics."
 - At 200% font the meetup card's overline, venue and sessions label wrap rather than truncate.
 - Event-day mode applies when Home's next meetup is in person, the member's RSVP is Going and `isEventDay(event, now)` is true. It starts and ends by itself while Home is open, ending when the meetup ends. In this mode Home shows only the event-day sections, with no chapter switcher, shortcuts or trending topics. Otherwise Home is unchanged.
+- An organiser gets event-day mode on the event day whatever their RSVP. In place of the ticket card is the check-in card (before doors, open, closed; checked-in count from `observeSummary`, expected from the attendee count), whose button opens the scanner. On other days the meetup card shows "You’re organising" instead of the going or waitlisted badge.
 - Event-day sections, 16dp apart, in two columns from 840dp:
   - **Header:** "TODAY · DOORS OPEN 8:30 AM" and "It’s meetup day, <first name>" ("It’s meetup day" without a name).
   - **Ticket card:** "YOUR TICKET · TODAY", the attendee, "Free entry · Show at the door" and the QR code. It opens the ticket and is hidden without a ticket.

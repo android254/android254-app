@@ -161,3 +161,9 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - Merged main up to #273. The contract changelog kept both sides; `AppModuleTest` now expects 24 entry installers, since both sides added one.
 - `DebugClock.kt`: removed the KDoc the review flagged.
 - `docs/api/contract.md`: Attendance records Don's 20 Dec decisions (organisers always `GOING` with a ticket, not counted in `goingCount` or against `capacity`; online events have no limit), the open question about an organiser cancelling, and the profile-wide known issue.
+
+### Organisers see the event as organisers (#224)
+
+- An organiser runs the event, so the app never asks them to RSVP or shows them a ticket. The backend contract is unchanged and members see no change.
+- `checkInPhase` in `core/domain/rules` is shared by event detail, the Events list and Home.
+- Event detail, the Events list and Home show "You're organising"; on the event day the list and Home open the scanner directly. The debug menu says "Check-in closed" moves the meetup to Past.

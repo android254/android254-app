@@ -3,10 +3,15 @@ package ke.kotlinke.android254.feature.home.impl.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
+import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCardState
 import ke.kotlinke.android254.core.ui.layout.WideLayout
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
@@ -14,9 +19,11 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeCheckIn
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEventDay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
 
 @Composable
 internal fun HomeEventDayBody(
@@ -69,12 +76,19 @@ private fun EventDayTicketAndAgenda(
     eventDay: HomeEventDay,
     onEvent: (HomeEvent) -> Unit,
 ) {
-    eventDay.ticket?.let { ticket ->
+    eventDay.checkIn?.let { checkIn ->
+        OrganiserCheckInCard(
+            state = organiserCardState(checkIn, eventDay.doorsOpenAt),
+            onOpenScanner = { onEvent(HomeEvent.OpenScannerClicked) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    eventDay.ticket?.takeUnless { eventDay.isOrganiser }?.let { ticket ->
         EventDayTicketSection(ticket = ticket, onClick = { onEvent(HomeEvent.TicketClicked) })
     }
     NowAndNextSection(
-        hall = eventDay.ticket?.hall,
-        floor = eventDay.ticket?.floor,
+        hall = eventDay.hall,
+        floor = eventDay.floor,
         now = eventDay.now,
         next = eventDay.next,
         onSeeAllClick = { onEvent(HomeEvent.AgendaSeeAllClicked) },
@@ -96,6 +110,16 @@ private fun EventDayVenueAndHost(
         HostSection(host = host, onClick = { onEvent(HomeEvent.HostClicked) })
     }
 }
+
+private fun organiserCardState(
+    checkIn: HomeCheckIn,
+    doorsOpenAt: Instant,
+): OrganiserCheckInCardState =
+    when (checkIn.phase) {
+        CheckInPhase.BeforeDoors -> OrganiserCheckInCardState.BeforeDoors(doorsOpenAt.formatEatClockTime(), checkIn.expected)
+        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, checkIn.expected)
+        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, checkIn.expected)
+    }
 
 private val eventDayState =
     HomePreviewData.state.copy(loading = false, eventDay = HomePreviewData.eventDay)
@@ -135,6 +159,26 @@ private fun HomeEventDayAfterLastSessionPreview() {
 private fun HomeEventDayOfflinePreview() {
     ScreenPreviewWrapper {
         HomeContent(state = eventDayState.copy(offline = true), onEvent = {})
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun HomeEventDayOrganiserPreview() {
+    ScreenPreviewWrapper {
+        HomeContent(
+            state =
+                eventDayState.copy(
+                    isOrganiser = true,
+                    eventDay =
+                        HomePreviewData.eventDay.copy(
+                            ticket = null,
+                            isOrganiser = true,
+                            checkIn = HomeCheckIn(CheckInPhase.Open, checkedIn = 12, expected = 45),
+                        ),
+                ),
+            onEvent = {},
+        )
     }
 }
 

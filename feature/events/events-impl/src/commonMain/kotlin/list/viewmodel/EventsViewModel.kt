@@ -10,7 +10,9 @@ import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.observeShownChapter
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.time.toEatDate
@@ -24,6 +26,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -40,6 +43,7 @@ class EventsViewModel(
     private val eventsRepository: EventRepository,
     private val rsvpRepository: RsvpRepository,
     private val chapters: ChapterRepository,
+    private val memberRepository: MemberRepository,
     private val clock: Clock = Clock.System,
 ) : Android254ViewModel<EventsUiState, EventsEvent, EventsEffect>(
         EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now()),
@@ -53,6 +57,7 @@ class EventsViewModel(
         observeHomeChapter()
         observeWindowEvents()
         observeMarks()
+        observeRole()
     }
 
     override fun onEvent(event: EventsEvent) {
@@ -63,8 +68,32 @@ class EventsViewModel(
             is EventsEvent.SetCalendarMode -> setState { copy(calendarMode = event.mode) }
             is EventsEvent.SetTimeFilter -> setState { copy(timeFilter = event.filter) }
             is EventsEvent.OpenEventClicked -> sendEffect(EventsEffect.OpenEvent(event.eventId))
-            is EventsEvent.ShowTicketClicked -> sendEffect(EventsEffect.OpenTicket(event.eventId))
+            is EventsEvent.ShowTicketClicked -> showTicket(event.eventId)
+            is EventsEvent.OpenScannerClicked -> openScanner(event.eventId)
             EventsEvent.Retry -> homeChapter.value?.let { refresh(it.id) }
+        }
+    }
+
+    private fun showTicket(eventId: EventId) {
+        if (!state.value.isOrganiser) {
+            sendEffect(EventsEffect.OpenTicket(eventId))
+        }
+    }
+
+    private fun openScanner(eventId: EventId) {
+        if (state.value.isOrganiser) {
+            sendEffect(EventsEffect.OpenCheckIn(eventId))
+        }
+    }
+
+    private fun observeRole() {
+        viewModelScope.launch {
+            memberRepository
+                .observeMe()
+                .catch { setState { copy(isOrganiser = false) } }
+                .collect { result ->
+                    setState { copy(isOrganiser = result.getOrNull()?.isOrganiser == true) }
+                }
         }
     }
 

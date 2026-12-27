@@ -65,6 +65,7 @@
     <string name="event_detail_rsvp_pending">Sending your RSVP…</string>
     <string name="event_detail_cancel_pending">Cancelling your RSVP…</string>
     <string name="event_detail_rsvpd">You’re RSVP’d</string>
+    <string name="event_organising">You’re organising</string>
     <string name="event_detail_waitlisted">You’re on the waitlist</string>
     <string name="event_detail_event_cancelled">Event cancelled</string>
     <string name="event_detail_cancel_rsvp">Cancel RSVP</string>
@@ -124,6 +125,7 @@
     <string name="debug_menu_event_day_off">Off</string>
     <string name="debug_menu_event_day_organiser_description">Moves the app’s clock to the January meetup (Sat 23 Jan 2027). As an organiser, the meetup’s page shows the check-in card.</string>
     <string name="debug_menu_event_day_member_description">Moves the app’s clock to the January meetup (Sat 23 Jan 2027). As a member, the meetup’s page has no check-in card.</string>
+    <string name="debug_menu_event_day_closed_description">The meetup moves to Past in Events.</string>
     <string name="debug_menu_event_day_before_doors">Before doors · %1$s</string>
     <string name="debug_menu_event_day_check_in_open">Check-in open · %1$s</string>
     <string name="debug_menu_event_day_check_in_closed">Check-in closed · %1$s</string>

@@ -11,11 +11,13 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
@@ -23,6 +25,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeClipboardService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
@@ -31,6 +34,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.community.api.CommunityTabOrder
 import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
@@ -734,6 +738,50 @@ class HomeViewModelTest {
             assertEquals(HomeEffect.ShowToast(HomeMessage.WifiCopyFailed), viewModel.effects.flow.first())
         }
 
+    @Test
+    fun `an organiser on the day sees the check in card and count, and no ticket, without an rsvp`() =
+        runTest {
+            val checkIns = FakeCheckInRepository(FakeSession())
+            checkIns.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode)
+            val viewModel =
+                viewModel(
+                    clock = movingClock(eat(23, 10, 0)),
+                    organiser = true,
+                    checkIns = checkIns,
+                    rsvps = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
+                )
+            runCurrent()
+
+            val state = viewModel.state.value
+            assertTrue(state.isOrganiser)
+            assertNull(state.eventDay?.ticket)
+            assertEquals(HomeCheckIn(CheckInPhase.Open, checkedIn = 1, expected = Fixtures.meetup.attendees.totalCount), state.eventDay?.checkIn)
+        }
+
+    @Test
+    fun `the scanner button opens check in for an organiser`() =
+        runTest {
+            val viewModel = viewModel(clock = movingClock(eat(23, 10, 0)), organiser = true)
+            runCurrent()
+            val effects = mutableListOf<HomeEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+
+            viewModel.onEvent(HomeEvent.OpenScannerClicked)
+            runCurrent()
+
+            assertEquals(listOf<HomeEffect>(HomeEffect.Navigate(CheckInKey(Fixtures.meetup.id.value))), effects)
+        }
+
+    @Test
+    fun `a member on the day keeps the ticket and has no check in card`() =
+        runTest {
+            val state = eventDayViewModel(eat(23, 10, 0)).also { runCurrent() }.state.value
+
+            assertFalse(state.isOrganiser)
+            assertNotNull(state.eventDay?.ticket)
+            assertNull(state.eventDay?.checkIn)
+        }
+
     private fun TestScope.movingClock(start: Instant): Clock {
         val scheduler = testScheduler
         return object : Clock {
@@ -756,9 +804,11 @@ class HomeViewModelTest {
         connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         rsvps: RsvpRepository? = null,
         eventRepository: EventRepository? = null,
+        organiser: Boolean = false,
+        checkIns: CheckInRepository = FakeCheckInRepository(session),
     ): HomeViewModel =
         HomeViewModel(
-            memberRepository = FakeMemberRepository(session, conditions = conditions),
+            memberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser)), conditions = conditions),
             chapterRepository = FakeChapterRepository(session, chapters = chapters, conditions = conditions),
             eventRepository = eventRepository ?: FakeEventRepository(events = events, conditions = conditions, clock = clock),
             rsvpRepository = rsvps ?: FakeRsvpRepository(session, conditions = conditions),
@@ -767,6 +817,7 @@ class HomeViewModelTest {
             openCommunityTab = openCommunityTab,
             clipboardService = clipboard,
             connectivityMonitor = connectivity,
+            checkInRepository = checkIns,
             clock = clock,
             timeZone = Eat,
         )

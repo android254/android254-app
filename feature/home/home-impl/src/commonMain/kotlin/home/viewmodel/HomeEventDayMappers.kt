@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.rules.Phase
+import ke.kotlinke.android254.core.domain.rules.checkInPhase
 import ke.kotlinke.android254.core.domain.rules.isEventDay
 import ke.kotlinke.android254.core.domain.rules.sessionPhase
 import ke.kotlinke.android254.core.domain.time.Eat
@@ -22,23 +23,32 @@ import kotlin.time.Instant
 
 internal fun toHomeEventDay(
     event: Event,
-    rsvp: RsvpStatus,
+    rsvp: RsvpStatus?,
     ticket: Ticket?,
     sessions: List<Session>,
     now: Instant,
+    isOrganiser: Boolean = false,
+    checkedIn: Int? = null,
 ): HomeEventDay? {
     val location = event.location as? EventLocation.InPerson ?: return null
-    if (rsvp != RsvpStatus.Going || !isEventDay(event, now)) {
+    if ((!isOrganiser && rsvp != RsvpStatus.Going) || !isEventDay(event, now)) {
         return null
     }
     return HomeEventDay(
         eventId = event.id.value,
         doorsOpenAt = event.doorsOpenAt,
-        ticket = ticket?.toHomeTicket(),
+        ticket = ticket?.toHomeTicket().takeUnless { isOrganiser },
         now = sessions.filter { sessionPhase(it, now) == Phase.Live }.minByOrNull { it.startsAt }?.toHomeAgendaItem(),
         next = sessions.filter { sessionPhase(it, now) == Phase.Upcoming }.minByOrNull { it.startsAt }?.toHomeAgendaItem(),
         venue = location.venue.toHomeVenue(),
         host = event.sponsors.firstOrNull { it.role == SponsorRole.Host }?.toHomeHost(),
+        isOrganiser = isOrganiser,
+        checkIn =
+            checkInPhase(event, now)
+                ?.takeIf { isOrganiser }
+                ?.let { HomeCheckIn(it, checkedIn, event.attendees.totalCount) },
+        hall = ticket?.hall,
+        floor = ticket?.floor,
     )
 }
 
@@ -53,7 +63,7 @@ internal fun nextEventDayChange(
             .toEatDate()
             .plus(1, DateTimeUnit.DAY)
             .atStartOfDayIn(Eat)
-    val moments = listOf(dayStart, dayAfterEnd) + sessions.flatMap { listOf(it.startsAt, it.endsAt) }
+    val moments = listOf(dayStart, dayAfterEnd, event.doorsOpenAt, event.endsAt) + sessions.flatMap { listOf(it.startsAt, it.endsAt) }
     return moments.filter { it > now }.minOrNull()
 }
 

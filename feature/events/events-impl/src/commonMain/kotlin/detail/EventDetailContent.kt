@@ -63,6 +63,7 @@ import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
@@ -92,7 +93,6 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
-import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.CheckInPhase
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
@@ -213,8 +213,9 @@ private fun EventDetailBody(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                    when (eventBadge(event.status, state.rsvp, state.seatStatus)) {
+                    when (eventBadge(event.status, state.rsvp, state.seatStatus, state.isOrganiser)) {
                         EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
+                        EventDetailBadge.Organising -> StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true)
                         EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
                         EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
                         EventDetailBadge.Full -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFull), tone = StatusBadgeTone.Error, showIcon = true)
@@ -369,6 +370,10 @@ private fun EventRsvpActions(
     if (state.event.status == EventStatus.Cancelled) {
         return
     }
+    if (state.isOrganiser) {
+        AddToCalendarButton(onEvent)
+        return
+    }
     val actionPending = state.pendingAction
     val checkingLabel = stringResource(Android254Strings.EventDetailCheckingRsvp)
     when (state.rsvp) {
@@ -383,13 +388,7 @@ private fun EventRsvpActions(
                     glow = true,
                 )
             }
-            Button(
-                text = stringResource(Android254Strings.EventDetailAddCalendar),
-                onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) },
-                modifier = Modifier.fillMaxWidth(),
-                style = ButtonStyle.Tonal,
-                leadingIcon = Android254Icons.CalendarMonth,
-            )
+            AddToCalendarButton(onEvent)
             RsvpActionButton(
                 text = stringResource(Android254Strings.EventDetailCancelRsvp),
                 pendingText =
@@ -443,6 +442,17 @@ private fun EventRsvpActions(
     if (state.unresolved) {
         Text(stringResource(Android254Strings.EventDetailRsvpUnresolved), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+@Composable
+private fun AddToCalendarButton(onEvent: (EventDetailEvent) -> Unit) {
+    Button(
+        text = stringResource(Android254Strings.EventDetailAddCalendar),
+        onClick = { onEvent(EventDetailEvent.AddToCalendarClicked) },
+        modifier = Modifier.fillMaxWidth(),
+        style = ButtonStyle.Tonal,
+        leadingIcon = Android254Icons.CalendarMonth,
+    )
 }
 
 @Composable
@@ -782,7 +792,8 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
-            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12))),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, isOrganiser = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12), isOrganiser = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),

@@ -170,7 +170,12 @@ fun DebugMenuContent(
                         SelectableCard(
                             selected = scenario == state.eventDay,
                             title = scenario.title(),
-                            description = null,
+                            description =
+                                if (scenario == EventDayScenario.CheckInClosed) {
+                                    stringResource(Android254Strings.DebugMenuEventDayClosedDescription)
+                                } else {
+                                    null
+                                },
                             onClick = { onEvent(DebugMenuEvent.EventDaySelected(scenario)) },
                             modifier = Modifier.fillMaxWidth(),
                         )

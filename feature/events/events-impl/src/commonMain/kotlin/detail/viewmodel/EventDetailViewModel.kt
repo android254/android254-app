@@ -17,7 +17,7 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
-import ke.kotlinke.android254.core.domain.time.toEatDate
+import ke.kotlinke.android254.core.domain.rules.checkInPhase
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -118,7 +118,15 @@ class EventDetailViewModel(
                     result
                         .onSuccess { isOrganiser.value = it.isOrganiser }
                         .onFailure { isOrganiser.value = false }
-                    updateContent { copy(checkIn = checkInFor(event)) }
+                    val organiser = isOrganiser.value
+                    updateContent {
+                        copy(
+                            isOrganiser = organiser,
+                            checkIn = checkInFor(event),
+                            cancelDialog = cancelDialog && !organiser,
+                            confirmationSheet = confirmationSheet && !organiser,
+                        )
+                    }
                 }
         }
         viewModelScope.launch {
@@ -171,7 +179,9 @@ class EventDetailViewModel(
             }
 
             EventDetailEvent.CancelClicked -> {
-                updateContent { copy(cancelDialog = true) }
+                if (!isOrganiser.value) {
+                    updateContent { copy(cancelDialog = true) }
+                }
             }
 
             EventDetailEvent.KeepRsvpClicked -> {
@@ -249,6 +259,7 @@ class EventDetailViewModel(
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
                     checkIn = checkInFor(event),
+                    isOrganiser = isOrganiser.value,
                 )
             }
 
@@ -258,17 +269,10 @@ class EventDetailViewModel(
         }
 
     private fun checkInFor(event: Event): EventCheckIn? {
-        val now = clock.now()
-        if (!isOrganiser.value || event.location !is EventLocation.InPerson || event.startsAt.toEatDate() != now.toEatDate()) {
+        if (!isOrganiser.value) {
             return null
         }
-        val phase =
-            when {
-                now < event.doorsOpenAt -> CheckInPhase.BeforeDoors
-                now < event.endsAt -> CheckInPhase.Open
-                else -> CheckInPhase.Closed
-            }
-        return EventCheckIn(phase, checkedIn.value)
+        return checkInPhase(event, clock.now())?.let { EventCheckIn(it, checkedIn.value) }
     }
 
     private fun updateContent(reduce: EventDetailUiState.Content.() -> EventDetailUiState.Content) {
@@ -277,7 +281,7 @@ class EventDetailViewModel(
 
     private fun writeRsvp(action: PendingAction) {
         val initial = state.value as? EventDetailUiState.Content ?: return
-        if (initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) {
+        if (isOrganiser.value || initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) {
             return
         }
         viewModelScope.launch {
@@ -316,7 +320,7 @@ class EventDetailViewModel(
 
     private suspend fun reconcileUnknown() {
         val current = state.value as? EventDetailUiState.Content ?: return
-        if (!current.unresolved || current.checkingStatus || current.pendingAction != null) {
+        if (isOrganiser.value || !current.unresolved || current.checkingStatus || current.pendingAction != null) {
             return
         }
         updateContent { copy(checkingStatus = true, unresolved = false) }
@@ -345,6 +349,7 @@ class EventDetailViewModel(
         actionError: Boolean = false,
     ) {
         val status = rsvp.status
+        val newRsvp = action == PendingAction.Rsvp && !isOrganiser.value
         visibleRsvp.value = rsvp
         confirmedWriteSequence += 1
         updateContent {
@@ -355,14 +360,14 @@ class EventDetailViewModel(
                 unresolved = false,
                 unresolvedAction = null,
                 actionError = actionError,
-                confirmationSheet = status == RsvpStatus.Going && action == PendingAction.Rsvp,
+                confirmationSheet = status == RsvpStatus.Going && newRsvp,
             )
         }
-        if (status == RsvpStatus.Going && action == PendingAction.Rsvp) {
+        if (status == RsvpStatus.Going && newRsvp) {
             actionSequence += 1
             sendEffect(EventDetailEffect.PlayCelebration(actionSequence))
         }
-        if (status is RsvpStatus.Waitlisted && action == PendingAction.Rsvp) {
+        if (status is RsvpStatus.Waitlisted && newRsvp) {
             askForNotifications()
         }
     }
@@ -376,6 +381,9 @@ class EventDetailViewModel(
     }
 
     private fun notifyIfPromoted(new: Rsvp) {
+        if (isOrganiser.value) {
+            return
+        }
         val content = state.value as? EventDetailUiState.Content
         val writeInFlight = content != null && (content.pendingAction != null || content.checkingStatus)
         if (visibleRsvp.value?.status is RsvpStatus.Waitlisted && new.status == RsvpStatus.Going && !writeInFlight) {

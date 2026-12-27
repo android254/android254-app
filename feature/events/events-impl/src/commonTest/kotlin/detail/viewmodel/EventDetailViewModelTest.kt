@@ -7,13 +7,16 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
@@ -44,6 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -930,6 +934,89 @@ class EventDetailViewModelTest {
             assertFalse(EventDetailEffect.AskForNotifications in effects)
         }
 
+    @Test
+    fun `organiser state is organising whether going or not responded`() =
+        runTest {
+            val going = FakeRsvpRepository(FakeSession())
+            val notResponded = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap())
+            listOf(going to RsvpStatus.Going, notResponded to RsvpStatus.NotResponded).forEach { (rsvps, status) ->
+                val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, rsvps = rsvps, me = Fixtures.me.copy(isOrganiser = true))
+                runCurrent()
+
+                val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+                assertEquals(status, content.rsvp)
+                assertTrue(content.isOrganiser)
+            }
+        }
+
+    @Test
+    fun `an organiser's rsvp and cancel events change nothing`() =
+        runTest {
+            val rsvps = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, rsvps = rsvps, me = Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            val before = viewModel.state.value
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            viewModel.onEvent(EventDetailEvent.CancelClicked)
+            viewModel.onEvent(EventDetailEvent.ConfirmCancelClicked)
+            runCurrent()
+
+            assertEquals(before, viewModel.state.value)
+        }
+
+    @Test
+    fun `switching the viewer role updates the content live`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(),
+                    Fixtures.meetup.id,
+                    now = Fixtures.meetup.doorsOpenAt + 5.minutes,
+                    members = FakeMemberRepository(FakeSession(), conditions = conditions),
+                )
+            runCurrent()
+            assertTrue(assertIs<EventDetailUiState.Content>(viewModel.state.value).isOrganiser)
+
+            conditions.set(FakeConditionsState(viewerRole = ViewerRole.Member))
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(content.isOrganiser)
+            assertEquals(null, content.checkIn)
+        }
+
+    @Test
+    fun `an RSVP that lands after the viewer becomes an organiser is not celebrated`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(viewerRole = ViewerRole.Member))
+            val writes = FakeConditions()
+            val repository = FakeRsvpRepository(FakeSession(), events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap(), conditions = writes)
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(events = listOf(Fixtures.openEvent)),
+                    Fixtures.openEvent.id,
+                    repository,
+                    members = FakeMemberRepository(FakeSession(), conditions = conditions),
+                )
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            writes.set(FakeConditionsState(latency = 1.seconds))
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            conditions.set(FakeConditionsState(viewerRole = ViewerRole.Organiser))
+            advanceTimeBy(5.seconds)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(RsvpStatus.Going, content.rsvp)
+            assertFalse(content.confirmationSheet)
+            assertEquals(emptyList(), effects)
+        }
+
     private fun organiserViewModel(
         now: Instant,
         checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
@@ -940,15 +1027,16 @@ class EventDetailViewModelTest {
         eventId: EventId,
         rsvps: RsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = emptyMap(), tickets = emptyMap()),
         calendar: FakeCalendarService = FakeCalendarService(),
-        me: Member = Fixtures.me,
+        me: Member = Fixtures.me.copy(isOrganiser = false),
         now: Instant = Instant.parse("2027-01-01T00:00:00Z"),
         prompt: FakeNotificationPromptRepository = FakeNotificationPromptRepository(shown = true),
         checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
+        members: MemberRepository = FakeMemberRepository(FakeSession(), members = listOf(me)),
     ) = EventDetailViewModel(
         events,
         rsvps,
         calendar,
-        FakeMemberRepository(FakeSession(), members = listOf(me)),
+        members,
         prompt,
         checkIns,
         eventId,

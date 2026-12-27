@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.LocalOpenNotifications
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEffect
@@ -23,6 +24,7 @@ fun EventsRoute() {
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is EventsEffect.OpenEvent -> navigator.push(EventDetailKey(effect.eventId.value))
+            is EventsEffect.OpenCheckIn -> navigator.push(CheckInKey(effect.eventId.value))
             is EventsEffect.OpenTicket -> navigator.push(TicketKey(effect.eventId.value))
         }
     }

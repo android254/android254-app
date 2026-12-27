@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.people.observeShownChapter
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.repository.JobRepository
@@ -28,6 +29,7 @@ import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.platform.clipboard.ClipboardService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.community.api.CommunityTabOrder
 import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
@@ -80,12 +82,14 @@ class HomeViewModel(
     private val openCommunityTab: OpenCommunityTab,
     private val clipboardService: ClipboardService,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val checkInRepository: CheckInRepository,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
     private val attempts = MutableStateFlow(0)
     private val sheetOpen = MutableStateFlow(false)
     private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
+    private val isOrganiser = MutableStateFlow(false)
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
 
     init {
@@ -117,7 +121,8 @@ class HomeViewModel(
             is HomeEvent.HomeChapterPicked -> pickHomeChapter(ChapterId(event.chapterId))
             is HomeEvent.FollowToggled -> toggleFollow(ChapterId(event.chapterId))
             HomeEvent.StartChapterClicked -> sendEffect(HomeEffect.OpenUrl(START_CHAPTER_URL))
-            HomeEvent.TicketClicked -> openForEventDay { sendEffect(HomeEffect.Navigate(TicketKey(it.eventId))) }
+            HomeEvent.TicketClicked -> openForEventDay { openTicket(it) }
+            HomeEvent.OpenScannerClicked -> openForEventDay { openScanner(it) }
             HomeEvent.AgendaSeeAllClicked -> openForEventDay { sendEffect(HomeEffect.Navigate(EventDetailKey(it.eventId))) }
             is HomeEvent.AgendaItemClicked -> sendEffect(HomeEffect.Navigate(SessionDetailKey(event.sessionId)))
             HomeEvent.DirectionsClicked -> openForEventDay { day -> day.venue.mapUrl?.let { sendEffect(HomeEffect.OpenUrl(it)) } }
@@ -128,6 +133,18 @@ class HomeViewModel(
 
     private fun openForEventDay(action: (HomeEventDay) -> Unit) {
         state.value.eventDay?.let(action)
+    }
+
+    private fun openTicket(day: HomeEventDay) {
+        if (!day.isOrganiser) {
+            sendEffect(HomeEffect.Navigate(TicketKey(day.eventId)))
+        }
+    }
+
+    private fun openScanner(day: HomeEventDay) {
+        if (day.isOrganiser) {
+            sendEffect(HomeEffect.Navigate(CheckInKey(day.eventId)))
+        }
     }
 
     private fun openHost(day: HomeEventDay) {
@@ -266,7 +283,9 @@ class HomeViewModel(
                 val member = result.getOrNull()
                 val firstName = member?.firstName?.takeIf { it.isNotBlank() }
                 val newMember = member?.let { isNewMember(it.joinedOn, clock.now().toEatDate()) } == true
-                setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember)) }
+                val organiser = member?.isOrganiser == true
+                isOrganiser.value = organiser
+                setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember), isOrganiser = organiser) }
             }
         }
     }
@@ -344,6 +363,7 @@ class HomeViewModel(
                         }
                     }
                     launch { observeTicket(event) }
+                    launch { observeCheckIns(event) }
                 }
             }
         }
@@ -380,6 +400,17 @@ class HomeViewModel(
         }
     }
 
+    private suspend fun observeCheckIns(event: Event) {
+        isOrganiser.collectLatest { organiser ->
+            updateEventDayInputs(event) { copy(isOrganiser = organiser, checkedIn = checkedIn.takeIf { organiser }) }
+            if (organiser) {
+                checkInRepository.observeSummary(event.id).catch { }.collect { summary ->
+                    updateEventDayInputs(event) { copy(checkedIn = summary.getOrNull()?.checkedIn) }
+                }
+            }
+        }
+    }
+
     private fun observeConnectivity() {
         viewModelScope.launch {
             connectivityMonitor.isOnline.collect { online -> setState { copy(offline = !online) } }
@@ -400,7 +431,7 @@ class HomeViewModel(
     private suspend fun keepEventDayCurrent(inputs: EventDayInputs) {
         while (true) {
             val now = clock.now()
-            val eventDay = inputs.rsvp?.let { toHomeEventDay(inputs.event, it, inputs.ticket, inputs.sessions, now) }
+            val eventDay = toHomeEventDay(inputs.event, inputs.rsvp, inputs.ticket, inputs.sessions, now, inputs.isOrganiser, inputs.checkedIn)
             setState { copy(eventDay = eventDay) }
             val next = nextEventDayChange(inputs.event, inputs.sessions, now) ?: break
             delay(next - now)
@@ -412,5 +443,7 @@ class HomeViewModel(
         val rsvp: RsvpStatus? = null,
         val ticket: Ticket? = null,
         val sessions: List<Session> = emptyList(),
+        val isOrganiser: Boolean = false,
+        val checkedIn: Int? = null,
     )
 }

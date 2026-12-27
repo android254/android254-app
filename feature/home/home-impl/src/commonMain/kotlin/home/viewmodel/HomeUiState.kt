@@ -18,6 +18,7 @@ data class HomeUiState(
     val chapterSheet: HomeChapterSheet? = null,
     val eventDay: HomeEventDay? = null,
     val offline: Boolean = false,
+    val isOrganiser: Boolean = false,
 )
 
 data class HomeChapterSheet(
@@ -106,6 +107,8 @@ sealed interface HomeEvent {
     data object StartChapterClicked : HomeEvent
 
     data object TicketClicked : HomeEvent
+
+    data object OpenScannerClicked : HomeEvent
 
     data object AgendaSeeAllClicked : HomeEvent
 
