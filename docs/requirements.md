@@ -280,6 +280,7 @@ What the app does today. This file describes current behaviour and is updated as
 
 - In a debug build, the end of the Profile screen shows a "Debug menu" button that opens the menu as a bottom sheet (`DebugMenuKey`, screen name `DebugMenu`). With `isDebug` false the button isn't shown, and no deep link or other path opens the menu.
 - The menu shows and sets the shared `FakeConditions`: latency (None, 500 ms, 3 s), read failure and write failure (each None, Network, Forbidden, Unknown), Offline, and Small pages (a page size of 2). Reset restores the defaults. Changes apply to every fake right away, and paged lists pick them up on their next load. They last until the process ends.
+- "View as" at the top switches the demo member between Organiser (the default) and Member. It changes the profile's organiser badge, the check-in card on event detail and whether check-in is allowed. Event day only moves the clock, and its description says what the chosen role sees. Both roles can have a ticket.
 - The RSVP scenarios include "Waitlist promoted": an RSVP is waitlisted at position 1, and its next refresh returns going and issues the ticket. Further refreshes stay going.
 
 ## Dependency injection (`shared`)

@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -38,6 +39,7 @@ data class DebugMenuUiState(
     val smallPages: Boolean,
     val rsvpScenario: RsvpScenario,
     val eventDay: EventDayScenario?,
+    val viewerRole: ViewerRole,
 )
 
 /** What the debug menu sends in. */
@@ -68,6 +70,10 @@ sealed interface DebugMenuEvent {
 
     data class EventDaySelected(
         val scenario: EventDayScenario?,
+    ) : DebugMenuEvent
+
+    data class ViewerRoleSelected(
+        val role: ViewerRole,
     ) : DebugMenuEvent
 
     data object ResetClicked : DebugMenuEvent
@@ -121,6 +127,10 @@ class DebugMenuViewModel(
                 change { copy(eventDay = event.scenario) }
             }
 
+            is DebugMenuEvent.ViewerRoleSelected -> {
+                change { copy(viewerRole = event.role) }
+            }
+
             DebugMenuEvent.ResetClicked -> {
                 change { FakeConditionsState() }
             }
@@ -146,4 +156,5 @@ private fun FakeConditionsState.toMenuState(): DebugMenuUiState =
         smallPages = pageSize == SMALL_PAGE_SIZE,
         rsvpScenario = rsvpScenario ?: RsvpScenario.Going,
         eventDay = eventDay,
+        viewerRole = viewerRole,
     )

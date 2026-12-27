@@ -113,7 +113,8 @@ object Android254Strings {
     val DebugMenuRsvpCancelledEventRace: StringResource get() = Res.string.debug_menu_rsvp_cancelled_event_race
     val DebugMenuEventDay: StringResource get() = Res.string.debug_menu_event_day
     val DebugMenuEventDayOff: StringResource get() = Res.string.debug_menu_event_day_off
-    val DebugMenuEventDayDescription: StringResource get() = Res.string.debug_menu_event_day_description
+    val DebugMenuEventDayOrganiserDescription: StringResource get() = Res.string.debug_menu_event_day_organiser_description
+    val DebugMenuEventDayMemberDescription: StringResource get() = Res.string.debug_menu_event_day_member_description
     val DebugMenuEventDayBeforeDoors: StringResource get() = Res.string.debug_menu_event_day_before_doors
     val DebugMenuEventDayCheckInOpen: StringResource get() = Res.string.debug_menu_event_day_check_in_open
     val DebugMenuEventDayCheckInClosed: StringResource get() = Res.string.debug_menu_event_day_check_in_closed
@@ -155,6 +156,11 @@ object Android254Strings {
     val SearchFiltersApplied: StringResource get() = Res.string.search_filters_applied
     val SponsorOverflow: StringResource get() = Res.string.sponsor_overflow
     val DebugMenuTitle: StringResource get() = Res.string.debug_menu_title
+    val DebugMenuViewAs: StringResource get() = Res.string.debug_menu_view_as
+    val DebugMenuViewAsOrganiser: StringResource get() = Res.string.debug_menu_view_as_organiser
+    val DebugMenuViewAsMember: StringResource get() = Res.string.debug_menu_view_as_member
+    val DebugMenuViewAsOrganiserDescription: StringResource get() = Res.string.debug_menu_view_as_organiser_description
+    val DebugMenuViewAsMemberDescription: StringResource get() = Res.string.debug_menu_view_as_member_description
     val DebugMenuLatency: StringResource get() = Res.string.debug_menu_latency
     val DebugMenuReadFailure: StringResource get() = Res.string.debug_menu_read_failure
     val DebugMenuWriteFailure: StringResource get() = Res.string.debug_menu_write_failure

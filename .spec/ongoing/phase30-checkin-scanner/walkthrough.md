@@ -157,6 +157,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 ### Main merged and Don's answers (#224)
 
 - Merged main up to #270 (8b5686c). Conflicts: the contract changelog and `docs/requirements.md` kept both sides; `RepositoryModule` keeps main's demo switch for connections and passes the clock to `FakeCheckInRepository`.
+- The debug menu has "View as" (Organiser or Member), so testers can see whose view they're in. It drives the demo profile's organiser badge, the check-in card and the fake scanner's permission; Event day still only moves the clock.
 - Merged main up to #273. The contract changelog kept both sides; `AppModuleTest` now expects 24 entry installers, since both sides added one.
 - `DebugClock.kt`: removed the KDoc the review flagged.
 - `docs/api/contract.md`: Attendance records Don's 20 Dec decisions (organisers always `GOING` with a ticket, not counted in `goingCount` or against `capacity`; online events have no limit), the open question about an organiser cancelling, and the profile-wide known issue.

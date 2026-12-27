@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -103,6 +104,19 @@ class FakeCheckInRepositoryTest {
                 DomainResult.Failure(DomainError.Forbidden),
                 repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode),
             )
+        }
+
+    @Test
+    fun `viewing as a member gets Forbidden`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(viewerRole = ViewerRole.Member))
+            val repository = FakeCheckInRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Forbidden),
+                repository.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode),
+            )
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.observeSummary(Fixtures.meetup.id).first())
         }
 
     @Test
