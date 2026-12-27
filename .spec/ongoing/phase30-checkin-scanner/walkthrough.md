@@ -57,6 +57,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 
 - #224 (`feat/checkin-scanner`) has every review fix, the Figma copy and layout, the organiser card, the attendee avatar, the Event day clock and the Gradle move, all pushed. Main is merged up to #273 (26 Dec).
 - Don answered on Slack (20 Dec): organisers are always Going with a ticket and don't take seats; the role stays profile-wide (known issue for more chapters); online events RSVP with no limit, no ticket, no check-in. The contract records it; the backend part is Pending, and the app needs no change because event detail already shows what the API returns.
+- Review fixes (27 Dec): check-in is offered only in demo mode, and the camera permission is re-read on resume.
 - Next: push #224 (needs the maintainer's OK), update its description, then move #226 and #227 to Gradle and merge #224 into them.
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
@@ -167,3 +168,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - An organiser runs the event, so the app never asks them to RSVP or shows them a ticket. The backend contract is unchanged and members see no change.
 - `checkInPhase` in `core/domain/rules` is shared by event detail, the Events list and Home.
 - Event detail, the Events list and Home show "You're organising"; on the event day the list and Home open the scanner directly. The debug menu says "Check-in closed" moves the meetup to Past.
+
+### Review fixes (27 Dec)
+- Check-in is offered only when it can work: new `CheckInAvailability` (`core/domain`), true only in demo mode. Outside it an organiser sees Home, the Events list and event detail as a member does; the Profile badge is unchanged. Bind it to the live path together with `NetworkCheckInRepository`.
+- The camera permission is re-read on resume, so a grant in system Settings shows on return. It has no automated test: `core/platform` has no Compose UI test dependencies.

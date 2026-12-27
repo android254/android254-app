@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.SessionFormat
@@ -44,6 +45,7 @@ class EventsViewModel(
     private val rsvpRepository: RsvpRepository,
     private val chapters: ChapterRepository,
     private val memberRepository: MemberRepository,
+    private val checkInAvailability: CheckInAvailability,
     private val clock: Clock = Clock.System,
 ) : Android254ViewModel<EventsUiState, EventsEvent, EventsEffect>(
         EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now()),
@@ -92,7 +94,7 @@ class EventsViewModel(
                 .observeMe()
                 .catch { setState { copy(isOrganiser = false) } }
                 .collect { result ->
-                    setState { copy(isOrganiser = result.getOrNull()?.isOrganiser == true) }
+                    setState { copy(isOrganiser = result.getOrNull()?.isOrganiser == true && checkInAvailability.isAvailable) }
                 }
         }
     }

@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
@@ -44,6 +45,7 @@ class EventDetailViewModel(
     private val memberRepository: MemberRepository,
     private val notificationPromptRepository: NotificationPromptRepository,
     private val checkInRepository: CheckInRepository,
+    private val checkInAvailability: CheckInAvailability,
     eventId: EventId,
     private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
@@ -116,7 +118,7 @@ class EventDetailViewModel(
                 .catch { }
                 .collect { result ->
                     result
-                        .onSuccess { isOrganiser.value = it.isOrganiser }
+                        .onSuccess { isOrganiser.value = it.isOrganiser && checkInAvailability.isAvailable }
                         .onFailure { isOrganiser.value = false }
                     val organiser = isOrganiser.value
                     updateContent {

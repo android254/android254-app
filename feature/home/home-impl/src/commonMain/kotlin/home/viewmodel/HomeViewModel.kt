@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
@@ -83,6 +84,7 @@ class HomeViewModel(
     private val clipboardService: ClipboardService,
     private val connectivityMonitor: ConnectivityMonitor,
     private val checkInRepository: CheckInRepository,
+    private val checkInAvailability: CheckInAvailability,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
@@ -283,7 +285,7 @@ class HomeViewModel(
                 val member = result.getOrNull()
                 val firstName = member?.firstName?.takeIf { it.isNotBlank() }
                 val newMember = member?.let { isNewMember(it.joinedOn, clock.now().toEatDate()) } == true
-                val organiser = member?.isOrganiser == true
+                val organiser = member?.isOrganiser == true && checkInAvailability.isAvailable
                 isOrganiser.value = organiser
                 setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember), isOrganiser = organiser) }
             }

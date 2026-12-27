@@ -18,6 +18,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInAvailability
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
@@ -47,6 +48,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -115,6 +117,29 @@ class EventDetailViewModelTest {
             val viewModel = organiserViewModel(now = Fixtures.meetup.startsAt - 2.days)
             runCurrent()
             assertEquals(null, assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn)
+        }
+
+    @Test
+    fun `an organiser without check in gets the member event on the day and can RSVP`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(),
+                    Fixtures.meetup.id,
+                    me = Fixtures.me.copy(isOrganiser = true),
+                    now = Fixtures.meetup.doorsOpenAt + 5.minutes,
+                    checkInAvailable = false,
+                )
+            runCurrent()
+
+            val before = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(before.isOrganiser)
+            assertNull(before.checkIn)
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(RsvpStatus.Going, assertIs<EventDetailUiState.Content>(viewModel.state.value).rsvp)
         }
 
     @Test
@@ -1032,6 +1057,7 @@ class EventDetailViewModelTest {
         prompt: FakeNotificationPromptRepository = FakeNotificationPromptRepository(shown = true),
         checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
         members: MemberRepository = FakeMemberRepository(FakeSession(), members = listOf(me)),
+        checkInAvailable: Boolean = true,
     ) = EventDetailViewModel(
         events,
         rsvps,
@@ -1039,6 +1065,7 @@ class EventDetailViewModelTest {
         members,
         prompt,
         checkIns,
+        FakeCheckInAvailability(checkInAvailable),
         eventId,
         object : Clock {
             override fun now(): Instant = now

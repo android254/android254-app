@@ -94,7 +94,8 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
 
 - **Status:** `Granted`; `NotGranted(shouldShowRationale)`, where the flag is true when Android suggests explaining the camera
   before asking again; or `Unavailable` on iOS, where `request()` does nothing.
-- **Android:** `request()` asks for `CAMERA`, and the status is read again once the user answers. `androidApp`'s manifest
+- **Android:** `request()` asks for `CAMERA`, and the status is read again once the user answers. It is also re-read on
+  resume, so a change made in system Settings shows on return. `androidApp`'s manifest
   declares the permission, with `android.hardware.camera` not required, so devices without a camera still install.
 - **Check before `QrScanner`:** show the scanner only when the status is `Granted`, and offer `request()` otherwise.
 

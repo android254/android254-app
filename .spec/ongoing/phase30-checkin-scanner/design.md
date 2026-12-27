@@ -39,3 +39,8 @@
 **Decision:** When a scan returns `Validation` (the payload isn't an Android254 ticket), the scanner shows "This isn’t an Android254 ticket" with "Scan next", separate from Not on the list and from the connection error. Decided by the maintainer on 2026-12-15, after testing on a phone.
 **Why:** A random QR code showed nothing at all, and the plan would have shown it as a connection error. Not on the list would suggest a real ticket that isn't registered.
 **Tradeoff:** One more state with its own copy and preview, added in Tasks 11–12.
+
+### Check-in is offered only in demo mode until the endpoints are live
+**Decision:** Home, the Events list and event detail treat a member as an organiser only when `member.isOrganiser` and `CheckInAvailability.isAvailable` are both true. `DemoCheckInAvailability` returns whether demo mode is on. The Profile organiser badge is unchanged.
+**Why:** The backend sends `isOrganiser` but has no check-in endpoints, and `CheckInRepository` is the fake, so a real organiser would lose RSVP and tickets and every scan would fail.
+**Tradeoff:** When `NetworkCheckInRepository` is bound, the `CheckInAvailability` binding in `repositoryModule` must be switched too, or check-in stays hidden.

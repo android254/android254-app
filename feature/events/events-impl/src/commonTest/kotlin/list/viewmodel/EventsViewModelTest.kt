@@ -14,6 +14,7 @@ import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInAvailability
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
@@ -605,6 +606,25 @@ class EventsViewModelTest {
         }
 
     @Test
+    fun `an organiser without check in gets the member card on the day`() =
+        runTest {
+            val viewModel =
+                viewModel(
+                    repository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+                    organiser = true,
+                    now = Instant.parse("2027-01-24T07:00:00Z"),
+                    checkInAvailable = false,
+                )
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isOrganiser)
+            val featured = assertNotNull(viewModel.state.value.featuredEvent)
+            assertFalse(featured.organising)
+            assertFalse(featured.opensScanner)
+        }
+
+    @Test
     fun `before the day there is no featured card for either role`() =
         runTest {
             listOf(true, false).forEach { organiser ->
@@ -638,12 +658,14 @@ class EventsViewModelTest {
         chapterRepository: FakeChapterRepository = FakeChapterRepository(session, conditions = chapterConditions),
         organiser: Boolean = false,
         now: Instant? = null,
+        checkInAvailable: Boolean = true,
     ): EventsViewModel =
         EventsViewModel(
             eventsRepository = repository,
             rsvpRepository = FakeRsvpRepository(session, rsvps = rsvps),
             chapters = chapterRepository,
             memberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser))),
+            checkInAvailability = FakeCheckInAvailability(checkInAvailable),
             clock =
                 now?.let {
                     object : Clock {

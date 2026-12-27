@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.demo
 
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
@@ -15,6 +16,7 @@ import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -53,6 +55,18 @@ class DemoModeTest {
                     .getOrNull(),
             )
         }
+
+    @Test
+    fun `check in is available only in demo mode`() {
+        initKoin()
+        val availability = KoinPlatformTools.defaultContext().get().get<CheckInAvailability>()
+
+        assertFalse(availability.isAvailable)
+
+        enableDemoMode()
+
+        assertTrue(availability.isAvailable)
+    }
 
     @Test
     fun `turning demo mode on twice keeps the same session`() =

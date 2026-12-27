@@ -11,6 +11,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 /**
  * Reads the camera permission now. The rationale flag comes from [context] when it is an [Activity]; otherwise it is
@@ -27,7 +29,8 @@ internal fun cameraPermissionStatus(context: Context): CameraPermissionStatus {
 
 /**
  * Starts from the permission as it is now. [CameraPermissionState.request] asks for `CAMERA`, and once the user answers
- * the status is read again, so a denial also refreshes the rationale flag.
+ * the status is read again, so a denial also refreshes the rationale flag. It is read again on every resume too, so a
+ * change made in system Settings shows on return.
  */
 @Composable
 actual fun rememberCameraPermission(): CameraPermissionState {
@@ -37,6 +40,7 @@ actual fun rememberCameraPermission(): CameraPermissionState {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             statusState.value = cameraPermissionStatus(context)
         }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { statusState.value = cameraPermissionStatus(context) }
     return remember(launcher) {
         object : CameraPermissionState {
             override val status: CameraPermissionStatus
