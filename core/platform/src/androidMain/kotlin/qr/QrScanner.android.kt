@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.platform.qr
 
+import android.util.Log
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -34,6 +35,7 @@ import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.awaitCancellation
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * CameraX shows the back camera, and ML Kit's bundled barcode model (restricted to QR) reads each frame, so scanning
@@ -47,67 +49,77 @@ actual fun QrScanner(
     modifier: Modifier,
     torchOn: Boolean,
     onReady: (hasTorch: Boolean) -> Unit,
+    onError: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnScanned by rememberUpdatedState(onScanned)
     val currentTorchOn by rememberUpdatedState(torchOn)
     val currentOnReady by rememberUpdatedState(onReady)
+    val currentOnError by rememberUpdatedState(onError)
     var camera by remember { mutableStateOf<Camera?>(null) }
     val deduplicator = remember { ScanDeduplicator() }
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
 
     LaunchedEffect(lifecycleOwner) {
-        val cameraProvider = ProcessCameraProvider.awaitInstance(context)
-        val preview =
-            Preview.Builder().build().also { preview ->
-                preview.setSurfaceProvider { request -> surfaceRequest = request }
-            }
-        val scanner =
-            BarcodeScanning.getClient(
-                BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
-            )
-        val analysisExecutor = Executors.newSingleThreadExecutor()
-        val mainExecutor = ContextCompat.getMainExecutor(context)
-        val isDelivering = AtomicBoolean(false)
-        val analysis =
-            ImageAnalysis
-                .Builder()
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .build()
-                .also { analysis ->
-                    analysis.setAnalyzer(analysisExecutor) { frame ->
-                        if (isDelivering.compareAndSet(false, true)) {
-                            mainExecutor.execute { camera?.let { currentOnReady(it.cameraInfo.hasFlashUnit()) } }
-                        }
-                        scanFrame(scanner, frame) { payload ->
-                            if (deduplicator.accept(payload)) {
-                                currentOnScanned(payload)
-                            }
-                        }
-                    }
-                }
-        var removeStateObserver: (() -> Unit)? = null
         try {
-            val bound = cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
-            camera = bound
-            val stateObserver =
-                Observer<CameraState> { cameraState ->
-                    if (cameraState.type == CameraState.Type.OPEN && camera === bound && currentTorchOn) {
-                        bound.cameraControl.enableTorch(true)
+            val cameraProvider = ProcessCameraProvider.awaitInstance(context)
+            val preview =
+                Preview.Builder().build().also { preview ->
+                    preview.setSurfaceProvider { request -> surfaceRequest = request }
+                }
+            val analysis =
+                ImageAnalysis
+                    .Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+            val scanner =
+                BarcodeScanning.getClient(
+                    BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
+                )
+            val analysisExecutor = Executors.newSingleThreadExecutor()
+            val mainExecutor = ContextCompat.getMainExecutor(context)
+            val isDelivering = AtomicBoolean(false)
+            var removeStateObserver: (() -> Unit)? = null
+            try {
+                analysis.setAnalyzer(analysisExecutor) { frame ->
+                    if (isDelivering.compareAndSet(false, true)) {
+                        mainExecutor.execute { camera?.let { currentOnReady(it.cameraInfo.hasFlashUnit()) } }
+                    }
+                    scanFrame(scanner, frame) { payload ->
+                        if (deduplicator.accept(payload)) {
+                            currentOnScanned(payload)
+                        }
                     }
                 }
-            bound.cameraInfo.cameraState.observe(lifecycleOwner, stateObserver)
-            removeStateObserver = { bound.cameraInfo.cameraState.removeObserver(stateObserver) }
-            awaitCancellation()
-        } finally {
-            removeStateObserver?.invoke()
-            camera?.cameraControl?.enableTorch(false)
-            camera = null
-            cameraProvider.unbind(preview, analysis)
-            scanner.close()
-            analysisExecutor.shutdown()
-            surfaceRequest = null
+                val bound = cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                camera = bound
+                val stateObserver =
+                    Observer<CameraState> { cameraState ->
+                        if (cameraState.error != null) {
+                            isDelivering.set(false)
+                            currentOnError()
+                        } else if (cameraState.type == CameraState.Type.OPEN && camera === bound && currentTorchOn) {
+                            bound.cameraControl.enableTorch(true)
+                        }
+                    }
+                bound.cameraInfo.cameraState.observe(lifecycleOwner, stateObserver)
+                removeStateObserver = { bound.cameraInfo.cameraState.removeObserver(stateObserver) }
+                awaitCancellation()
+            } finally {
+                removeStateObserver?.invoke()
+                camera?.cameraControl?.enableTorch(false)
+                camera = null
+                cameraProvider.unbind(preview, analysis)
+                scanner.close()
+                analysisExecutor.shutdown()
+                surfaceRequest = null
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (exception: Exception) {
+            Log.w(LOG_TAG, "The camera couldn't start", exception)
+            currentOnError()
         }
     }
 
@@ -140,3 +152,5 @@ private fun scanFrame(
         .addOnSuccessListener { barcodes -> barcodes.forEach { barcode -> barcode.rawValue?.let(onPayload) } }
         .addOnCompleteListener { frame.close() }
 }
+
+private const val LOG_TAG = "QrScanner"

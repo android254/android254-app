@@ -47,12 +47,17 @@ with qrose, filling `modifier`'s size. Error correction is level M. Dark modules
   show it in each card's slot. They use `@Android254ComponentPreviews`.
 - **Tests:** the decode test is deferred. Robolectric can't render the QR painter (the Compose test rule fails under this toolchain, and native graphics draws it almost blank), so scanning a ticket with a phone is the manual check.
 
-`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier, torchOn: Boolean = false, onReady: (hasTorch: Boolean) -> Unit = {})` shows the camera and calls `onScanned` with each QR
+`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier, torchOn: Boolean = false, onReady: (hasTorch: Boolean) -> Unit = {}, onError: () -> Unit = {})` shows the camera and calls `onScanned` with each QR
 payload it reads. It reads QR codes only.
 
 - **Torch and readiness:** `torchOn` switches the torch while the camera runs, and the torch goes off when the scanner
   leaves. `onReady` is called on the main thread once the camera delivers frames, with whether it has a torch. iOS never
   calls it.
+- **Errors:** `onError` is called on the main thread when the camera can't start (no back camera, or CameraX fails to set
+  up) or its `CameraState` reports an error. CameraX retries recoverable errors itself, such as the camera being in use,
+  so keep the scanner composed: `onReady` is called again once frames return. Other failures need a new `QrScanner`, for
+  example by changing its `key`. Closing when the app goes to the background isn't an error. There is no error for a
+  camera that never delivers frames, so time that out in the caller. iOS never calls it.
 - **Permission:** it assumes the camera permission is granted. Check `rememberCameraPermission()` first (see Camera
   permission) and show the scanner only when the status is `Granted`.
 - **Dedup rule:** `ScanDeduplicator` (common code) accepts a payload it hasn't accepted in the last 2 s, and rejects a

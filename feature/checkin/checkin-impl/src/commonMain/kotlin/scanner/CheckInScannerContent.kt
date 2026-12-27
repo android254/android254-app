@@ -73,12 +73,15 @@ internal fun CheckInScannerContent(
     totalAttendees: Int?,
     isChecking: Boolean,
     checkInFailed: Boolean,
+    countFailed: Boolean,
     hasTorch: Boolean,
     torchOn: Boolean,
     onBack: () -> Unit,
     onToggleTorch: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismissFailure: () -> Unit,
+    onRetryCount: () -> Unit,
+    onRetryCamera: () -> Unit,
     viewfinder: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -96,25 +99,31 @@ internal fun CheckInScannerContent(
             },
         ) { padding ->
             val isLive = camera == CameraPanelState.Starting || camera == CameraPanelState.Ready
-            val isScanning = isLive && !checkInFailed
+            val hasViewfinder = (isLive || camera == CameraPanelState.Failed) && !checkInFailed
+            val count: @Composable () -> Unit = { CheckedInCount(checkedIn, totalAttendees, countFailed, onRetryCount) }
             var frameBounds by remember { mutableStateOf<Rect?>(null) }
             var cameraOrigin by remember { mutableStateOf(Offset.Zero) }
-            val surround = MaterialTheme.colorScheme.scrim.copy(alpha = Android254StateLayer.SCANNER_SURROUND_OPACITY)
+            val scrim = MaterialTheme.colorScheme.scrim
+            val surround = scrim.copy(alpha = Android254StateLayer.SCANNER_SURROUND_OPACITY)
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(top = padding.calculateTopPadding())
                     .onGloballyPositioned { cameraOrigin = it.positionInRoot() }
-                    .background(MaterialTheme.colorScheme.scrim)
+                    .background(scrim)
                     .clipToBounds()
                     .drawWithContent {
                         drawContent()
-                        if (isScanning) {
-                            drawSurround(surround, frameBounds?.translate(-cameraOrigin))
+                        if (hasViewfinder) {
+                            if (isLive) {
+                                drawSurround(surround, frameBounds?.translate(-cameraOrigin))
+                            } else {
+                                drawRect(scrim)
+                            }
                         }
                     },
             ) {
-                if (isScanning) {
+                if (hasViewfinder) {
                     viewfinder()
                 }
             }
@@ -139,7 +148,7 @@ internal fun CheckInScannerContent(
                     ) {
                         when {
                             checkInFailed -> {
-                                CheckedInCount(checkedIn, totalAttendees)
+                                count()
                                 StateMessage(
                                     type = StateMessageType.Error,
                                     title = stringResource(Android254Strings.CheckInFailedTitle),
@@ -151,19 +160,30 @@ internal fun CheckInScannerContent(
                             }
 
                             camera == CameraPanelState.Unavailable -> {
-                                CheckedInCount(checkedIn, totalAttendees)
+                                count()
                                 viewfinder()
                             }
 
                             camera == CameraPanelState.Off -> {
-                                CheckedInCount(checkedIn, totalAttendees)
-                                CameraOffMessage()
+                                count()
+                                CameraMessage(
+                                    title = stringResource(Android254Strings.CheckInDeniedTitle),
+                                    body = stringResource(Android254Strings.CheckInDeniedBody),
+                                )
+                            }
+
+                            camera == CameraPanelState.Failed -> {
+                                count()
+                                CameraMessage(
+                                    title = stringResource(Android254Strings.CheckInCameraFailedTitle),
+                                    body = stringResource(Android254Strings.CheckInCameraFailedBody),
+                                )
                             }
 
                             else -> {
                                 ScanningLayout(
                                     availableHeight = availableHeight,
-                                    count = { CheckedInCount(checkedIn, totalAttendees) },
+                                    count = count,
                                     frame = {
                                         ScannerFrame(
                                             camera = camera,
@@ -182,6 +202,7 @@ internal fun CheckInScannerContent(
                     torchOn = torchOn,
                     onToggleTorch = onToggleTorch,
                     onOpenSettings = onOpenSettings,
+                    onRetryCamera = onRetryCamera,
                 )
             }
         }
@@ -192,7 +213,13 @@ internal fun CheckInScannerContent(
 private fun CheckedInCount(
     checkedIn: Int?,
     totalAttendees: Int?,
+    failed: Boolean,
+    onRetry: () -> Unit,
 ) {
+    if (failed) {
+        CountFailedMessage(onRetry)
+        return
+    }
     if (checkedIn == null || totalAttendees == null) {
         return
     }
@@ -212,6 +239,27 @@ private fun CheckedInCount(
             style = MaterialTheme.typography.headlineSmall,
             color = Android254Theme.brand.onGradient,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CountFailedMessage(onRetry: () -> Unit) {
+    Column(
+        Modifier.padding(horizontal = Android254Theme.spacing.space40),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(Android254Strings.CheckInScannerCountFailed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Android254Theme.brand.onGradient,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Button(
+            text = stringResource(Android254Strings.CheckInScannerCountRetry),
+            onClick = onRetry,
+            style = ButtonStyle.Text,
         )
     }
 }
@@ -350,7 +398,10 @@ private fun StartingIndicator(modifier: Modifier) {
 }
 
 @Composable
-private fun CameraOffMessage() {
+private fun CameraMessage(
+    title: String,
+    body: String,
+) {
     val spacing = Android254Theme.spacing
     val white = Android254Theme.brand.onGradient
     Column(
@@ -365,14 +416,14 @@ private fun CameraOffMessage() {
             tint = white,
         )
         Text(
-            text = stringResource(Android254Strings.CheckInDeniedTitle),
+            text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = white,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         Text(
-            text = stringResource(Android254Strings.CheckInDeniedBody),
+            text = body,
             style = MaterialTheme.typography.bodyMedium,
             color = white,
             textAlign = TextAlign.Center,
@@ -387,6 +438,7 @@ private fun ScannerActions(
     torchOn: Boolean,
     onToggleTorch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRetryCamera: () -> Unit,
 ) {
     val spacing = Android254Theme.spacing
     Android254Theme(darkTheme = false) {
@@ -427,6 +479,13 @@ private fun ScannerActions(
                     leadingIcon = Android254Icons.Settings,
                 )
             }
+            if (camera == CameraPanelState.Failed) {
+                Button(
+                    text = stringResource(Android254Strings.CheckInCameraFailedAction),
+                    onClick = onRetryCamera,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -435,6 +494,7 @@ private data class ScannerSample(
     val camera: CameraPanelState,
     val isChecking: Boolean = false,
     val checkInFailed: Boolean = false,
+    val countFailed: Boolean = false,
     val hasTorch: Boolean = false,
     val torchOn: Boolean = false,
 )
@@ -448,7 +508,10 @@ private class ScannerSampleProvider : PreviewParameterProvider<ScannerSample> {
             ScannerSample(CameraPanelState.Ready),
             ScannerSample(CameraPanelState.Ready, isChecking = true, hasTorch = true),
             ScannerSample(CameraPanelState.Off),
+            ScannerSample(CameraPanelState.Failed),
             ScannerSample(CameraPanelState.Unavailable),
+            ScannerSample(CameraPanelState.Ready, countFailed = true),
+            ScannerSample(CameraPanelState.Failed, countFailed = true),
             ScannerSample(CameraPanelState.Ready, checkInFailed = true),
         )
 }
@@ -461,16 +524,19 @@ private fun CheckInScannerContentPreview(
     ScreenPreviewWrapper {
         CheckInScannerContent(
             camera = sample.camera,
-            checkedIn = 12,
+            checkedIn = 12.takeUnless { sample.countFailed },
             totalAttendees = 141,
             isChecking = sample.isChecking,
             checkInFailed = sample.checkInFailed,
+            countFailed = sample.countFailed,
             hasTorch = sample.hasTorch,
             torchOn = sample.torchOn,
             onBack = {},
             onToggleTorch = {},
             onOpenSettings = {},
             onDismissFailure = {},
+            onRetryCount = {},
+            onRetryCamera = {},
             viewfinder = {
                 if (sample.camera == CameraPanelState.Unavailable) {
                     StateMessage(
@@ -495,12 +561,15 @@ private fun CheckInScannerContentShortPreview() {
             totalAttendees = 141,
             isChecking = false,
             checkInFailed = false,
+            countFailed = false,
             hasTorch = true,
             torchOn = false,
             onBack = {},
             onToggleTorch = {},
             onOpenSettings = {},
             onDismissFailure = {},
+            onRetryCount = {},
+            onRetryCamera = {},
             viewfinder = {},
         )
     }

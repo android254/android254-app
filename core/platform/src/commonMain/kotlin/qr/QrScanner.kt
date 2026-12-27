@@ -15,7 +15,9 @@ internal const val SCAN_UNAVAILABLE_BODY = "Open Android254 on Android to scan a
  * status is `Granted`.
  *
  * [torchOn] switches the torch while the camera runs. [onReady] is called on the main thread once the camera delivers
- * frames, with whether it has a torch.
+ * frames, with whether it has a torch, and again when frames return after an error.
+ *
+ * @param onError called on the main thread when the camera can't start or stops with an error.
  */
 @Composable
 expect fun QrScanner(
@@ -23,4 +25,5 @@ expect fun QrScanner(
     modifier: Modifier = Modifier,
     torchOn: Boolean = false,
     onReady: (hasTorch: Boolean) -> Unit = {},
+    onError: () -> Unit = {},
 )

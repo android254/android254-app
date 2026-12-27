@@ -12,6 +12,7 @@ actual fun QrScanner(
     modifier: Modifier,
     torchOn: Boolean,
     onReady: (hasTorch: Boolean) -> Unit,
+    onError: () -> Unit,
 ) {
     StateMessage(
         type = StateMessageType.Offline,

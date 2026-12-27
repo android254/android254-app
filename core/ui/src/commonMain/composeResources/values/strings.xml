@@ -83,6 +83,7 @@
     <string name="organiser_check_in_closed">Check-in closed</string>
     <string name="organiser_check_in_expected">%1$d expected</string>
     <string name="organiser_check_in_progress">%1$d of %2$d checked in</string>
+    <string name="organiser_check_in_count_failed">Couldn’t load the check-in count</string>
     <string name="organiser_check_in_open_scanner">Open check-in scanner</string>
     <string name="event_detail_cancel_title">Cancel your RSVP?</string>
     <string name="event_detail_cancel_body">Your place will be given to someone on the waitlist.</string>
@@ -744,10 +745,15 @@
     <string name="checkin_scanner_starting">Starting camera…</string>
     <string name="checkin_scanner_checked_in">CHECKED IN</string>
     <string name="checkin_scanner_count">%1$d of %2$d</string>
+    <string name="checkin_scanner_count_failed">Couldn’t load the count</string>
+    <string name="checkin_scanner_count_retry">Try again</string>
     <string name="checkin_scanner_torch">Torch</string>
     <string name="checkin_denied_title">Camera access is off</string>
     <string name="checkin_denied_body">Turn it on in Settings to scan tickets.</string>
     <string name="checkin_denied_action">Open settings</string>
+    <string name="checkin_camera_failed_title">Couldn’t start the camera</string>
+    <string name="checkin_camera_failed_body">Another app may be using it. Close that app and try again.</string>
+    <string name="checkin_camera_failed_action">Try again</string>
     <string name="checkin_result_title">Ticket scanned</string>
     <string name="checkin_result_checked_in_chip">Checked in · %1$s</string>
     <string name="checkin_result_already_chip">Already checked in · %1$s</string>

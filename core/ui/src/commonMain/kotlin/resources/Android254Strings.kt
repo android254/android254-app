@@ -90,6 +90,7 @@ object Android254Strings {
     val OrganiserCheckInClosed: StringResource get() = Res.string.organiser_check_in_closed
     val OrganiserCheckInExpected: StringResource get() = Res.string.organiser_check_in_expected
     val OrganiserCheckInProgress: StringResource get() = Res.string.organiser_check_in_progress
+    val OrganiserCheckInCountFailed: StringResource get() = Res.string.organiser_check_in_count_failed
     val OrganiserCheckInOpenScanner: StringResource get() = Res.string.organiser_check_in_open_scanner
     val EventDetailCancelTitle: StringResource get() = Res.string.event_detail_cancel_title
     val EventDetailCancelBody: StringResource get() = Res.string.event_detail_cancel_body
@@ -727,9 +728,14 @@ object Android254Strings {
     val CheckInDeniedTitle: StringResource get() = Res.string.checkin_denied_title
     val CheckInDeniedBody: StringResource get() = Res.string.checkin_denied_body
     val CheckInDeniedAction: StringResource get() = Res.string.checkin_denied_action
+    val CheckInCameraFailedTitle: StringResource get() = Res.string.checkin_camera_failed_title
+    val CheckInCameraFailedBody: StringResource get() = Res.string.checkin_camera_failed_body
+    val CheckInCameraFailedAction: StringResource get() = Res.string.checkin_camera_failed_action
     val CheckInScannerStarting: StringResource get() = Res.string.checkin_scanner_starting
     val CheckInScannerCheckedIn: StringResource get() = Res.string.checkin_scanner_checked_in
     val CheckInScannerCount: StringResource get() = Res.string.checkin_scanner_count
+    val CheckInScannerCountFailed: StringResource get() = Res.string.checkin_scanner_count_failed
+    val CheckInScannerCountRetry: StringResource get() = Res.string.checkin_scanner_count_retry
     val CheckInScannerTorch: StringResource get() = Res.string.checkin_scanner_torch
     val CheckInResultTitle: StringResource get() = Res.string.checkin_result_title
     val CheckInResultCheckedInChip: StringResource get() = Res.string.checkin_result_checked_in_chip
