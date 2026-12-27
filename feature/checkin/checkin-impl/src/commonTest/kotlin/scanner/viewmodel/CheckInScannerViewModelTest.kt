@@ -38,12 +38,27 @@ class CheckInScannerViewModelTest {
     }
 
     @Test
-    fun `the event title loads`() =
+    fun `the count loads and rises after a check in`() =
         runTest {
             val viewModel = viewModel()
             runCurrent()
 
-            assertEquals(Fixtures.meetup.title, viewModel.state.value.eventTitle)
+            assertEquals(0, viewModel.state.value.checkedIn)
+            assertEquals(Fixtures.meetup.attendees.totalCount, viewModel.state.value.totalAttendees)
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+
+            assertEquals(1, viewModel.state.value.checkedIn)
+        }
+
+    @Test
+    fun `a count the viewer may not read stays unknown`() =
+        runTest {
+            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+            runCurrent()
+
+            assertNull(viewModel.state.value.checkedIn)
         }
 
     @Test
@@ -142,14 +157,14 @@ class CheckInScannerViewModelTest {
         }
 
     @Test
-    fun `an event that fails to load is recorded and leaves the title empty`() =
+    fun `an event that fails to load is recorded and leaves the total unknown`() =
         runTest {
             val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
             val viewModel = viewModel(eventConditions = conditions)
             runCurrent()
 
             assertTrue(viewModel.state.value.eventFailed)
-            assertNull(viewModel.state.value.eventTitle)
+            assertNull(viewModel.state.value.totalAttendees)
         }
 
     private fun viewModel(

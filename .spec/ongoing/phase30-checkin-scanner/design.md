@@ -44,3 +44,8 @@
 **Decision:** Home, the Events list and event detail treat a member as an organiser only when `member.isOrganiser` and `CheckInAvailability.isAvailable` are both true. `DemoCheckInAvailability` returns whether demo mode is on. The Profile organiser badge is unchanged.
 **Why:** The backend sends `isOrganiser` but has no check-in endpoints, and `CheckInRepository` is the fake, so a real organiser would lose RSVP and tickets and every scan would fail.
 **Tradeoff:** When `NetworkCheckInRepository` is bound, the `CheckInAvailability` binding in `repositoryModule` must be switched too, or check-in stays hidden.
+
+### Scanner follows the 27 Dec Figma frames; organisers get their ticket on Home
+**Decision:** The scanner is dark in both themes and follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code", the "6-character code" line and the door in the title are left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
+**Why:** Manual code entry belongs to a later PR, doors don't exist yet, and the Home frame shows the ticket.
+**Tradeoff:** The bottom row has one button until "Enter code" arrives. The dimming outside the frame is ours, for legibility; the frames show a plain black camera.

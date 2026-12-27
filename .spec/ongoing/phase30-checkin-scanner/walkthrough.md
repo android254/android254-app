@@ -11,18 +11,14 @@
 
 1. The backend team hasn't agreed the check-in section yet (#103).
    Suggested: open PR 1 with `Part of #103` and close the issue once they agree.
-2. Scanner copy was drafted without Figma: the permission body "The camera reads each ticket’s QR code at the door.", the denied body "Turn it on in your phone’s settings, or type the ticket’s code instead.", Not on the list "No ticket for this event matches <code>.", and "Checking the ticket…".
-   Suggested: compare with the Figma frames when the PR 2 screenshots are reviewed.
-3. The event's title sits as a small line under the top bar, because the top bar has no subtitle slot. The camera prompts use the QR scanner icon, as there's no camera icon.
-   Suggested: check both against Figma with the screenshots.
-4. Nobody has looked at the new scanner and result-sheet previews yet.
+2. Nobody has looked at the new scanner and result-sheet previews yet.
    Suggested: open them in light, dark and 200% font before PR 2.
-5. Until Tasks 11–12, a failed check-in shows nothing. A random QR code that isn't a ticket looks like a scan that did nothing. Decided: it will get its own message (see design.md).
+3. Until Tasks 11–12, a failed check-in shows nothing. A random QR code that isn't a ticket looks like a scan that did nothing. Decided: it will get its own message (see design.md).
    Suggested: test it again after Task 12.
 
 ## Deviations from spec
 
-None
+- Design follow-up (27 Dec): the scanner and Home follow the 27 Dec Figma frames, which replace R3's permission explanation screen and earlier copy, and R4's no-ticket rule for organisers on Home. "Enter code" and doors are left out.
 
 ## Test it yourself
 
@@ -30,11 +26,11 @@ None
 2. In the same file, open People. The `Member` example ends with `"isOrganiser": false`, with a line explaining it.
 3. Update the app over an earlier build and sign in. The app opens normally: the local cache is cleared once because its database version went up.
 4. Launch demo mode (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true` (the staging debug build is `ke.kotlinke.android254.staging`, so use `-n ke.kotlinke.android254.staging/ke.kotlinke.android254.MainActivity`)) and open Events → 23 January 2027 → the meetup. An outlined "Check people in" button shows below the RSVP actions.
-5. Tap it on a fresh install. The scanner asks for the camera. Deny it: the screen says the camera is off and suggests typing the code. Allow it: the camera view shows with "Point the camera at the ticket’s QR code".
+5. Tap it on a fresh install. The scanner is dark, shows "Starting camera…" and asks for the camera. Deny it: "Camera access is off" with "Open settings". Allow the camera there and return: the camera view shows the checked-in count, four corners, "Scan an attendee’s ticket" and, on a phone with a flash, a Torch button that turns the torch on and off.
 6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
 7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
 8. Press Back on the scanner. You return to the meetup.
-9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. Pick "Off" (or Reset) to go back to the real time.
+9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. On Home, the organiser sees their ticket card below the check-in card. Pick "Off" (or Reset) to go back to the real time.
 
 ## Evidence
 
@@ -60,6 +56,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - Review fixes (27 Dec): check-in is offered only in demo mode, and the camera permission is re-read on resume.
 - Next: push #224 (needs the maintainer's OK), update its description, then move #226 and #227 to Gradle and merge #224 into them.
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
+- Design follow-up (27 Dec, uncommitted): the scanner matches the Figma frames and organisers see their ticket on Home. Not yet checked on a device (status bar icons, torch, camera refusal, camera-behind-text legibility). It needs review and new screenshots.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
 
 ## Changes by task

@@ -501,7 +501,7 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 **Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
 
 **Decided (2026-12-20):** organisers are always `GOING`, on every event, in person or online. Status: Pending, the backend doesn't do this yet.
-- `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser without a `POST`, and an in-person event gives them a `Ticket`. The app still shows organisers "You're organising", with no ticket and no RSVP or cancel buttons. Showing the ticket can be added later without a contract change.
+- `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser without a `POST`, and an in-person event gives them a `Ticket`. The app shows organisers "You're organising" with no RSVP or cancel buttons, and shows their ticket on Home only.
 - Organisers don't take up seats: `goingCount` and the seats left against `capacity` count attendees only. A 50-seat event holds 50 attendees plus the organisers.
 - An `ONLINE` event has no attendee limit (`capacity` is `null`), no ticket and no door check-in. RSVP adds it to the member's calendar, as for an in-person event.
 

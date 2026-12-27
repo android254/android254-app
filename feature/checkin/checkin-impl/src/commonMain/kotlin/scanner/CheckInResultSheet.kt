@@ -126,6 +126,7 @@ private val ModalCheckInResultSheetFrame: CheckInResultSheetFrame =
             title = title,
             closeContentDescription = closeContentDescription,
             primaryAction = primaryAction,
+            lightStatusBarIcons = true,
             content = content,
         )
     }

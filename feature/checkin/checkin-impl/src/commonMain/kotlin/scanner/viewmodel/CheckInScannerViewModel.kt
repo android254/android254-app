@@ -21,15 +21,21 @@ class CheckInScannerViewModel(
         viewModelScope.launch {
             eventRepository
                 .observeEvent(eventId)
-                .catch { setState { copy(eventFailed = true) } }
+                .catch { setState { copy(totalAttendees = null, eventFailed = true) } }
                 .collect { result ->
                     val event = result.getOrNull()
                     if (event != null) {
-                        setState { copy(eventTitle = event.title, eventFailed = false) }
+                        setState { copy(totalAttendees = event.attendees.totalCount, eventFailed = false) }
                     } else {
-                        setState { copy(eventFailed = true) }
+                        setState { copy(totalAttendees = null, eventFailed = true) }
                     }
                 }
+        }
+        viewModelScope.launch {
+            checkInRepository
+                .observeSummary(eventId)
+                .catch { setState { copy(checkedIn = null) } }
+                .collect { result -> setState { copy(checkedIn = result.getOrNull()?.checkedIn) } }
         }
     }
 

@@ -47,9 +47,12 @@ with qrose, filling `modifier`'s size. Error correction is level M. Dark modules
   show it in each card's slot. They use `@Android254ComponentPreviews`.
 - **Tests:** the decode test is deferred. Robolectric can't render the QR painter (the Compose test rule fails under this toolchain, and native graphics draws it almost blank), so scanning a ticket with a phone is the manual check.
 
-`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier)` shows the camera and calls `onScanned` with each QR
+`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier, torchOn: Boolean = false, onReady: (hasTorch: Boolean) -> Unit = {})` shows the camera and calls `onScanned` with each QR
 payload it reads. It reads QR codes only.
 
+- **Torch and readiness:** `torchOn` switches the torch while the camera runs, and the torch goes off when the scanner
+  leaves. `onReady` is called on the main thread once the camera delivers frames, with whether it has a torch. iOS never
+  calls it.
 - **Permission:** it assumes the camera permission is granted. Check `rememberCameraPermission()` first (see Camera
   permission) and show the scanner only when the status is `Granted`.
 - **Dedup rule:** `ScanDeduplicator` (common code) accepts a payload it hasn't accepted in the last 2 s, and rejects a
@@ -87,16 +90,27 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
 - **iOS:** sets the windows' `overrideUserInterfaceStyle`, or clears it when `followsSystem` is true. Unverified on a device.
 - **Tests:** none in code. Check it on a device: choose the theme the phone isn't using, and read the status bar.
 
+`LightSystemBarIcons()` (`appearance/LightSystemBarIcons.kt`) is for a screen that is dark in both themes, such as the
+check-in scanner. While it is in the composition, the status and navigation bar icons are light and the navigation bar
+has no scrim; leaving restores what was there.
+
+- **Android:** changes the Activity window through `WindowInsetsControllerCompat`. With no Activity it does nothing.
+- **iOS:** overrides the windows' style to dark and restores it. Unverified on a device.
+- **Tests:** none in code. Check it on a device in the light theme.
+
 ## Camera permission
 
 `rememberCameraPermission(): CameraPermissionState` remembers the camera permission for the calling composable. It exposes
-`status` (`CameraPermissionStatus`) and `request()`.
+`status` (`CameraPermissionStatus`), `hasAnswered`, `request()` and `openSettings()`.
 
 - **Status:** `Granted`; `NotGranted(shouldShowRationale)`, where the flag is true when Android suggests explaining the camera
   before asking again; or `Unavailable` on iOS, where `request()` does nothing.
 - **Android:** `request()` asks for `CAMERA`, and the status is read again once the user answers. It is also re-read on
   resume, so a change made in system Settings shows on return. `androidApp`'s manifest
   declares the permission, with `android.hardware.camera` not required, so devices without a camera still install.
+- **Answered and settings:** `hasAnswered` turns true once a `request()` is answered, including a refusal Android gives
+  without a dialog, and survives recreation. `openSettings()` opens the app's details in system Settings on Android and
+  does nothing on iOS.
 - **Check before `QrScanner`:** show the scanner only when the status is `Granted`, and offer `request()` otherwise.
 
 ```kotlin

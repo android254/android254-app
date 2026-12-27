@@ -3,13 +3,17 @@ package ke.kotlinke.android254.core.platform.permission
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -36,9 +40,11 @@ internal fun cameraPermissionStatus(context: Context): CameraPermissionStatus {
 actual fun rememberCameraPermission(): CameraPermissionState {
     val context = LocalContext.current
     val statusState: MutableState<CameraPermissionStatus> = remember { mutableStateOf(cameraPermissionStatus(context)) }
+    val answeredState = rememberSaveable { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             statusState.value = cameraPermissionStatus(context)
+            answeredState.value = true
         }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { statusState.value = cameraPermissionStatus(context) }
     return remember(launcher) {
@@ -46,7 +52,16 @@ actual fun rememberCameraPermission(): CameraPermissionState {
             override val status: CameraPermissionStatus
                 get() = statusState.value
 
+            override val hasAnswered: Boolean
+                get() = answeredState.value
+
             override fun request() = launcher.launch(Manifest.permission.CAMERA)
+
+            override fun openSettings() {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
+            }
         }
     }
 }

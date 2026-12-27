@@ -21,7 +21,8 @@ sealed interface CheckInOutcome {
 }
 
 data class CheckInScannerUiState(
-    val eventTitle: String? = null,
+    val checkedIn: Int? = null,
+    val totalAttendees: Int? = null,
     val isChecking: Boolean = false,
     val result: CheckInOutcome? = null,
     val checkInFailed: Boolean = false,

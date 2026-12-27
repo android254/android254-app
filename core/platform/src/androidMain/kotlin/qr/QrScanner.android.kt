@@ -1,7 +1,9 @@
 package ke.kotlinke.android254.core.platform.qr
 
 import androidx.camera.compose.CameraXViewfinder
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -21,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
@@ -29,6 +33,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.awaitCancellation
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * CameraX shows the back camera, and ML Kit's bundled barcode model (restricted to QR) reads each frame, so scanning
@@ -40,10 +45,15 @@ import java.util.concurrent.Executors
 actual fun QrScanner(
     onScanned: (String) -> Unit,
     modifier: Modifier,
+    torchOn: Boolean,
+    onReady: (hasTorch: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnScanned by rememberUpdatedState(onScanned)
+    val currentTorchOn by rememberUpdatedState(torchOn)
+    val currentOnReady by rememberUpdatedState(onReady)
+    var camera by remember { mutableStateOf<Camera?>(null) }
     val deduplicator = remember { ScanDeduplicator() }
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
 
@@ -58,6 +68,8 @@ actual fun QrScanner(
                 BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
             )
         val analysisExecutor = Executors.newSingleThreadExecutor()
+        val mainExecutor = ContextCompat.getMainExecutor(context)
+        val isDelivering = AtomicBoolean(false)
         val analysis =
             ImageAnalysis
                 .Builder()
@@ -65,6 +77,9 @@ actual fun QrScanner(
                 .build()
                 .also { analysis ->
                     analysis.setAnalyzer(analysisExecutor) { frame ->
+                        if (isDelivering.compareAndSet(false, true)) {
+                            mainExecutor.execute { camera?.let { currentOnReady(it.cameraInfo.hasFlashUnit()) } }
+                        }
                         scanFrame(scanner, frame) { payload ->
                             if (deduplicator.accept(payload)) {
                                 currentOnScanned(payload)
@@ -72,15 +87,32 @@ actual fun QrScanner(
                         }
                     }
                 }
+        var removeStateObserver: (() -> Unit)? = null
         try {
-            cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+            val bound = cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+            camera = bound
+            val stateObserver =
+                Observer<CameraState> { cameraState ->
+                    if (cameraState.type == CameraState.Type.OPEN && camera === bound && currentTorchOn) {
+                        bound.cameraControl.enableTorch(true)
+                    }
+                }
+            bound.cameraInfo.cameraState.observe(lifecycleOwner, stateObserver)
+            removeStateObserver = { bound.cameraInfo.cameraState.removeObserver(stateObserver) }
             awaitCancellation()
         } finally {
+            removeStateObserver?.invoke()
+            camera?.cameraControl?.enableTorch(false)
+            camera = null
             cameraProvider.unbind(preview, analysis)
             scanner.close()
             analysisExecutor.shutdown()
             surfaceRequest = null
         }
+    }
+
+    LaunchedEffect(camera, torchOn) {
+        camera?.takeIf { it.cameraInfo.hasFlashUnit() }?.cameraControl?.enableTorch(torchOn)
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {

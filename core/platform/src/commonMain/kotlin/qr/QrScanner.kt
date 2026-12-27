@@ -13,9 +13,14 @@ internal const val SCAN_UNAVAILABLE_BODY = "Open Android254 on Android to scan a
  *
  * It assumes the camera permission is granted. Check `rememberCameraPermission()` first and show this only when the
  * status is `Granted`.
+ *
+ * [torchOn] switches the torch while the camera runs. [onReady] is called on the main thread once the camera delivers
+ * frames, with whether it has a torch.
  */
 @Composable
 expect fun QrScanner(
     onScanned: (String) -> Unit,
     modifier: Modifier = Modifier,
+    torchOn: Boolean = false,
+    onReady: (hasTorch: Boolean) -> Unit = {},
 )

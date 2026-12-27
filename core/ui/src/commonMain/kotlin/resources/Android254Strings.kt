@@ -716,11 +716,13 @@ object Android254Strings {
     val CheckInScannerTitle: StringResource get() = Res.string.checkin_scanner_title
     val CheckInScannerHint: StringResource get() = Res.string.checkin_scanner_hint
     val CheckInScannerChecking: StringResource get() = Res.string.checkin_scanner_checking
-    val CheckInPermissionTitle: StringResource get() = Res.string.checkin_permission_title
-    val CheckInPermissionBody: StringResource get() = Res.string.checkin_permission_body
-    val CheckInPermissionAction: StringResource get() = Res.string.checkin_permission_action
     val CheckInDeniedTitle: StringResource get() = Res.string.checkin_denied_title
     val CheckInDeniedBody: StringResource get() = Res.string.checkin_denied_body
+    val CheckInDeniedAction: StringResource get() = Res.string.checkin_denied_action
+    val CheckInScannerStarting: StringResource get() = Res.string.checkin_scanner_starting
+    val CheckInScannerCheckedIn: StringResource get() = Res.string.checkin_scanner_checked_in
+    val CheckInScannerCount: StringResource get() = Res.string.checkin_scanner_count
+    val CheckInScannerTorch: StringResource get() = Res.string.checkin_scanner_torch
     val CheckInResultTitle: StringResource get() = Res.string.checkin_result_title
     val CheckInResultCheckedInChip: StringResource get() = Res.string.checkin_result_checked_in_chip
     val CheckInResultAlreadyChip: StringResource get() = Res.string.checkin_result_already_chip
