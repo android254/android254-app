@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -871,6 +872,121 @@ class HomeViewModelTest {
             assertNotNull(state.eventDay?.ticket)
             assertNull(state.eventDay?.checkIn)
         }
+
+    @Test
+    fun `the greeting and the call for speakers follow the clock on resume`() =
+        runTest {
+            val clock = JumpingClock(testScheduler, MORNING_IN_NAIROBI)
+            val viewModel = viewModel(clock = clock)
+            runCurrent()
+
+            clock.jumpTo(EVENING_IN_NAIROBI)
+            viewModel.onEvent(HomeEvent.Resumed)
+
+            assertEquals(HomeGreeting(TimeOfDay.Evening, Fixtures.me.firstName), viewModel.state.value.greeting)
+            assertEquals(CallForSpeakers.closesAt, viewModel.state.value.callForSpeakersClosesAt)
+
+            clock.jumpTo(AFTER_CALL_CLOSES)
+            viewModel.onEvent(HomeEvent.Resumed)
+
+            assertEquals(TimeOfDay.Morning, viewModel.state.value.greeting.timeOfDay)
+            assertNull(viewModel.state.value.callForSpeakersClosesAt)
+        }
+
+    @Test
+    fun `event-day mode follows a clock that jumps forwards and backwards`() =
+        runTest {
+            val clock = JumpingClock(testScheduler, MORNING_IN_NAIROBI)
+            val viewModel = viewModel(clock = clock, organiser = true)
+            runCurrent()
+            assertNull(viewModel.state.value.eventDay)
+
+            fun resumeAt(at: Instant): HomeUiState {
+                clock.jumpTo(at)
+                viewModel.onEvent(HomeEvent.Resumed)
+                runCurrent()
+                return viewModel.state.value
+            }
+
+            fun assertDay(
+                state: HomeUiState,
+                phase: CheckInPhase,
+                ticket: String?,
+            ) {
+                assertEquals(phase, state.eventDay?.checkIn?.phase)
+                assertEquals(ticket, state.eventDay?.ticket?.qrPayload)
+                assertEquals(phase == CheckInPhase.Closed, state.eventDay?.ended)
+            }
+
+            val qr = Fixtures.meTicket.qrPayload
+            assertDay(resumeAt(eat(23, 8, 0)), CheckInPhase.BeforeDoors, qr)
+            assertDay(resumeAt(eat(23, 9, 20)), CheckInPhase.Open, qr)
+            assertDay(resumeAt(eat(23, 12, 30)), CheckInPhase.Closed, null)
+
+            val rewound = resumeAt(eat(23, 8, 0))
+            assertDay(rewound, CheckInPhase.BeforeDoors, qr)
+            assertEquals(Fixtures.meetup.title, rewound.nextMeetup?.title)
+            assertEquals(Fixtures.openingTalk.title, rewound.openingSession?.title)
+
+            assertDay(resumeAt(eat(23, 12, 30)), CheckInPhase.Closed, null)
+            assertDay(resumeAt(eat(23, 9, 20)), CheckInPhase.Open, qr)
+        }
+
+    @Test
+    fun `a meetup dropped as over returns when the clock moves back`() =
+        runTest {
+            val later =
+                Fixtures.meetup.copy(
+                    id = EventId("evt_later"),
+                    title = "Later meetup",
+                    startsAt = Fixtures.meetup.startsAt + 30.days,
+                    endsAt = Fixtures.meetup.endsAt + 30.days,
+                    doorsOpenAt = Fixtures.meetup.doorsOpenAt + 30.days,
+                )
+            val clock = JumpingClock(testScheduler, MORNING_IN_NAIROBI)
+            val viewModel = viewModel(clock = clock, events = listOf(Fixtures.meetup, later), rsvps = waitlistedRsvps())
+            runCurrent()
+
+            fun titleAt(at: Instant): String? {
+                clock.jumpTo(at)
+                viewModel.onEvent(HomeEvent.Resumed)
+                runCurrent()
+                return viewModel.state.value.nextMeetup
+                    ?.title
+            }
+
+            assertEquals(later.title, titleAt(eat(24, 9, 0)))
+            assertEquals(Fixtures.meetup.title, titleAt(eat(22, 9, 0)))
+            assertEquals(later.title, titleAt(eat(24, 9, 0)))
+        }
+
+    @Test
+    fun `resuming with nothing changed leaves the state as it was`() =
+        runTest {
+            val viewModel = eventDayViewModel(eat(23, 8, 30))
+            runCurrent()
+            val seen = mutableListOf<HomeUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.toList(seen) }
+            val before = viewModel.state.value
+
+            viewModel.onEvent(HomeEvent.Resumed)
+            runCurrent()
+
+            assertEquals(listOf(before), seen)
+        }
+
+    private class JumpingClock(
+        private val scheduler: TestCoroutineScheduler,
+        start: Instant,
+    ) : Clock {
+        private var base = start - scheduler.currentTime.milliseconds
+
+        override fun now(): Instant = base + scheduler.currentTime.milliseconds
+
+        fun jumpTo(at: Instant) {
+            base = at - scheduler.currentTime.milliseconds
+        }
+    }
 
     private fun TestScope.movingClock(start: Instant): Clock {
         val scheduler = testScheduler

@@ -94,15 +94,12 @@ class HomeViewModel(
     private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
     private val isOrganiser = MutableStateFlow(false)
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
-    private val endedMeetup = MutableStateFlow<EventId?>(null)
+    private val meetupQuery = MutableStateFlow(MeetupQuery())
+    private val resumes = MutableStateFlow(0)
+    private var meetupReadAt = Instant.DISTANT_PAST
 
     init {
-        setState {
-            copy(
-                greeting = HomeGreeting(timeOfDay(), firstName = null),
-                callForSpeakersClosesAt = CallForSpeakers.closesAt.takeIf { it > clock.now() },
-            )
-        }
+        refreshClockValues()
         observeGreeting()
         observeOpenRoles()
         observeChapterFeed()
@@ -132,6 +129,24 @@ class HomeViewModel(
             HomeEvent.DirectionsClicked -> openForEventDay { day -> day.venue.mapUrl?.let { sendEffect(HomeEffect.OpenUrl(it)) } }
             HomeEvent.HostClicked -> openForEventDay { openHost(it) }
             HomeEvent.WifiCopyClicked -> copyWifiPassword()
+            HomeEvent.Resumed -> resume()
+        }
+    }
+
+    private fun resume() {
+        refreshClockValues()
+        if (clock.now() < meetupReadAt) {
+            meetupQuery.update { MeetupQuery(rewinds = it.rewinds + 1) }
+        }
+        resumes.value += 1
+    }
+
+    private fun refreshClockValues() {
+        setState {
+            copy(
+                greeting = greeting.copy(timeOfDay = timeOfDay()),
+                callForSpeakersClosesAt = CallForSpeakers.closesAt.takeIf { it > clock.now() },
+            )
         }
     }
 
@@ -325,9 +340,14 @@ class HomeViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeNextMeetup(chapterId: ChapterId) {
-        endedMeetup.flatMapLatest { eventRepository.observeNextEvent(chapterId) }.collectLatest { result ->
+        val results =
+            meetupQuery.flatMapLatest {
+                meetupReadAt = clock.now()
+                eventRepository.observeNextEvent(chapterId)
+            }
+        results.collectLatest { result ->
             result.onFailure {
-                setState { copy(loading = false, failed = true, nextMeetup = nextMeetup?.takeUnless { it.eventId == endedMeetup.value?.value }) }
+                setState { copy(loading = false, failed = true, nextMeetup = nextMeetup?.takeUnless { it.eventId == meetupQuery.value.endedId?.value }) }
             }
             result.onSuccess { event ->
                 setState {
@@ -421,7 +441,7 @@ class HomeViewModel(
 
     private fun observeEventDay() {
         viewModelScope.launch {
-            eventDayInputs.collectLatest { inputs ->
+            combine(eventDayInputs, resumes) { inputs, _ -> inputs }.collectLatest { inputs ->
                 when (inputs) {
                     null -> setState { copy(eventDay = null) }
                     else -> keepEventDayCurrent(inputs)
@@ -434,16 +454,34 @@ class HomeViewModel(
         while (true) {
             val now = clock.now()
             val eventDay = toHomeEventDay(inputs.event, inputs.rsvp, inputs.ticket, inputs.sessions, now, inputs.isOrganiser, inputs.checkedIn)
-            val over = eventDay == null && isOverForHome(inputs.event, now)
             val ended = isOverForHome(inputs.event, now)
-            setState { copy(eventDay = eventDay, openingSession = openingSession?.takeUnless { ended && it.eventId == inputs.event.id.value }) }
-            if (over) {
-                endedMeetup.value = inputs.event.id
+            setState {
+                copy(
+                    eventDay = eventDay,
+                    nextMeetup =
+                        when {
+                            ended -> nextMeetup
+                            else -> inputs.event.toHomeMeetup(inputs.rsvp ?: rsvpFor(inputs.event))
+                        },
+                    openingSession =
+                        when {
+                            ended -> openingSession?.takeUnless { it.eventId == inputs.event.id.value }
+                            else -> inputs.sessions.minByOrNull { it.startsAt }?.toHomeSession() ?: openingSession
+                        },
+                )
+            }
+            if (ended && eventDay == null) {
+                meetupQuery.update { it.copy(endedId = inputs.event.id) }
             }
             val next = nextEventDayChange(inputs.event, inputs.sessions, now) ?: break
             delay(next - now)
         }
     }
+
+    private data class MeetupQuery(
+        val endedId: EventId? = null,
+        val rewinds: Int = 0,
+    )
 
     private data class EventDayInputs(
         val event: Event,

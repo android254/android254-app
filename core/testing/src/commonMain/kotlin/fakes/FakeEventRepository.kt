@@ -19,6 +19,8 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -35,7 +37,8 @@ import kotlin.time.Clock
  * @param sessions the sessions to start with, across all events. Defaults to [Fixtures.meetupSessions].
  * @param chapters the chapters that [refresh] accepts. Defaults to [Fixtures.chapters].
  * @param conditions the conditions the reads and [refresh] honour. Defaults to a fast, healthy, online server.
- * @param clock the clock [observeNextEvent] compares event end times with. Defaults to the system clock.
+ * @param clock the clock [observeNextEvent] compares event end times with, read once when it is collected.
+ * Defaults to the system clock.
  */
 class FakeEventRepository(
     private val events: List<Event> = Fixtures.events,
@@ -94,17 +97,22 @@ class FakeEventRepository(
         )
 
     override fun observeNextEvent(chapterId: ChapterId): Flow<DomainResult<Event?>> =
-        conditions.read(
-            whenFailed = { DomainResult.Failure(it) },
-            source =
-                conditions.state.map {
-                    DomainResult.Success(
-                        eventList.value
-                            .filter { it.chapterId == chapterId && it.status == EventStatus.Scheduled && it.endsAt > clock.now() }
-                            .minByOrNull { it.startsAt },
-                    )
-                },
-        )
+        flow {
+            val now = clock.now()
+            emitAll(
+                conditions.read(
+                    whenFailed = { DomainResult.Failure(it) },
+                    source =
+                        conditions.state.map {
+                            DomainResult.Success(
+                                eventList.value
+                                    .filter { it.chapterId == chapterId && it.status == EventStatus.Scheduled && it.endsAt > now }
+                                    .minByOrNull { it.startsAt },
+                            )
+                        },
+                ),
+            )
+        }
 
     override fun observeSessions(eventId: EventId): Flow<List<Session>> =
         conditions.read(

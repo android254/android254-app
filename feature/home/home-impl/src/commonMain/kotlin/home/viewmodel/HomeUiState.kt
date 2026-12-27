@@ -121,6 +121,8 @@ sealed interface HomeEvent {
     data object HostClicked : HomeEvent
 
     data object WifiCopyClicked : HomeEvent
+
+    data object Resumed : HomeEvent
 }
 
 sealed interface HomeEffect {
