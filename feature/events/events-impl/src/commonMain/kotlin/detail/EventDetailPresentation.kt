@@ -145,7 +145,7 @@ internal fun checkInCardState(
     return when (checkIn?.phase) {
         null -> null
         CheckInPhase.BeforeDoors -> OrganiserCheckInCardState.BeforeDoors(event.doorsOpenAt.formatEatClockTime(), total)
-        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, total)
-        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, total)
+        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, total, checkIn.countFailed)
+        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, total, checkIn.countFailed)
     }
 }

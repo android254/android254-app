@@ -88,11 +88,14 @@ class HomeViewModel(
     private val checkInAvailability: CheckInAvailability,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
-) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
+) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState(roleKnown = !checkInAvailability.isAvailable)) {
     private val attempts = MutableStateFlow(0)
     private val sheetOpen = MutableStateFlow(false)
     private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
-    private val isOrganiser = MutableStateFlow(false)
+    private val isOrganiser = MutableStateFlow(false.takeUnless { checkInAvailability.isAvailable })
+    private val roleAttempts = MutableStateFlow(0)
+    private val countAttempts = MutableStateFlow(0)
+    private var roleFailed = false
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
     private val meetupQuery = MutableStateFlow(MeetupQuery())
     private val resumes = MutableStateFlow(0)
@@ -135,10 +138,20 @@ class HomeViewModel(
 
     private fun resume() {
         refreshClockValues()
+        retryFailed()
         if (clock.now() < meetupReadAt) {
             meetupQuery.update { MeetupQuery(rewinds = it.rewinds + 1) }
         }
         resumes.value += 1
+    }
+
+    private fun retryFailed() {
+        if (roleFailed) {
+            roleAttempts.value += 1
+        }
+        if (eventDayInputs.value?.countFailed == true) {
+            countAttempts.value += 1
+        }
     }
 
     private fun refreshClockValues() {
@@ -277,6 +290,7 @@ class HomeViewModel(
     }
 
     private fun retry() {
+        retryFailed()
         setState { copy(loading = true, failed = false) }
         attempts.value += 1
     }
@@ -290,16 +304,40 @@ class HomeViewModel(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeGreeting() {
         viewModelScope.launch {
-            memberRepository.observeMe().collect { result ->
-                val member = result.getOrNull()
-                val firstName = member?.firstName?.takeIf { it.isNotBlank() }
-                val newMember = member?.let { isNewMember(it.joinedOn, clock.now().toEatDate()) } == true
-                val organiser = member?.isOrganiser == true && checkInAvailability.isAvailable
-                isOrganiser.value = organiser
-                setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember), isOrganiser = organiser) }
-            }
+            roleAttempts
+                .flatMapLatest { memberRepository.observeMe().catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) } }
+                .collect { result ->
+                    result
+                        .onSuccess { member ->
+                            roleFailed = false
+                            val firstName = member.firstName.takeIf { it.isNotBlank() }
+                            val newMember = isNewMember(member.joinedOn, clock.now().toEatDate())
+                            val organiser = member.isOrganiser && checkInAvailability.isAvailable
+                            isOrganiser.value = organiser
+                            setState {
+                                copy(
+                                    greeting = greeting.copy(firstName = firstName, newMember = newMember),
+                                    isOrganiser = organiser,
+                                    roleKnown = true,
+                                )
+                            }
+                        }.onFailure { error ->
+                            val guest = error == DomainError.Unauthorized
+                            roleFailed = !guest && checkInAvailability.isAvailable
+                            val organiser = !guest && isOrganiser.value == true
+                            isOrganiser.value = organiser
+                            setState {
+                                copy(
+                                    greeting = greeting.copy(firstName = null, newMember = false),
+                                    isOrganiser = organiser,
+                                    roleKnown = true,
+                                )
+                            }
+                        }
+                }
         }
     }
 
@@ -365,7 +403,7 @@ class HomeViewModel(
                     when {
                         event == null -> null
                         current?.event?.id == event.id -> current.copy(event = event)
-                        else -> EventDayInputs(event)
+                        else -> EventDayInputs(event, isOrganiser = isOrganiser.value)
                     }
                 }
             }
@@ -424,10 +462,23 @@ class HomeViewModel(
 
     private suspend fun observeCheckIns(event: Event) {
         isOrganiser.collectLatest { organiser ->
-            updateEventDayInputs(event) { copy(isOrganiser = organiser, checkedIn = checkedIn.takeIf { organiser }) }
-            if (organiser) {
-                checkInRepository.observeSummary(event.id).catch { }.collect { summary ->
-                    updateEventDayInputs(event) { copy(checkedIn = summary.getOrNull()?.checkedIn) }
+            updateEventDayInputs(event) {
+                copy(
+                    isOrganiser = organiser,
+                    checkedIn = checkedIn.takeIf { organiser == true },
+                    countFailed = countFailed && organiser == true,
+                )
+            }
+            if (organiser == true) {
+                countAttempts.collectLatest {
+                    checkInRepository
+                        .observeSummary(event.id)
+                        .catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) }
+                        .collect { result ->
+                            result
+                                .onSuccess { updateEventDayInputs(event) { copy(checkedIn = it.checkedIn, countFailed = false) } }
+                                .onFailure { updateEventDayInputs(event) { copy(countFailed = true) } }
+                        }
                 }
             }
         }
@@ -453,7 +504,10 @@ class HomeViewModel(
     private suspend fun keepEventDayCurrent(inputs: EventDayInputs) {
         while (true) {
             val now = clock.now()
-            val eventDay = toHomeEventDay(inputs.event, inputs.rsvp, inputs.ticket, inputs.sessions, now, inputs.isOrganiser, inputs.checkedIn)
+            val eventDay =
+                inputs.isOrganiser?.let {
+                    toHomeEventDay(inputs.event, inputs.rsvp, inputs.ticket, inputs.sessions, now, it, inputs.checkedIn, inputs.countFailed)
+                }
             val ended = isOverForHome(inputs.event, now)
             setState {
                 copy(
@@ -470,7 +524,7 @@ class HomeViewModel(
                         },
                 )
             }
-            if (ended && eventDay == null) {
+            if (ended && eventDay == null && inputs.isOrganiser != null) {
                 meetupQuery.update { it.copy(endedId = inputs.event.id) }
             }
             val next = nextEventDayChange(inputs.event, inputs.sessions, now) ?: break
@@ -488,7 +542,8 @@ class HomeViewModel(
         val rsvp: RsvpStatus? = null,
         val ticket: Ticket? = null,
         val sessions: List<Session> = emptyList(),
-        val isOrganiser: Boolean = false,
+        val isOrganiser: Boolean? = null,
         val checkedIn: Int? = null,
+        val countFailed: Boolean = false,
     )
 }

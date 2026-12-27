@@ -125,8 +125,8 @@ private fun organiserCardState(
 ): OrganiserCheckInCardState =
     when (checkIn.phase) {
         CheckInPhase.BeforeDoors -> OrganiserCheckInCardState.BeforeDoors(doorsOpenAt.formatEatClockTime(), checkIn.expected)
-        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, checkIn.expected)
-        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, checkIn.expected)
+        CheckInPhase.Open -> OrganiserCheckInCardState.Open(checkIn.checkedIn, checkIn.expected, checkIn.countFailed)
+        CheckInPhase.Closed -> OrganiserCheckInCardState.Closed(checkIn.checkedIn, checkIn.expected, checkIn.countFailed)
     }
 
 private val eventDayState =

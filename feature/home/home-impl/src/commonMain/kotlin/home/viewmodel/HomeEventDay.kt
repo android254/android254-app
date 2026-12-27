@@ -22,6 +22,7 @@ data class HomeCheckIn(
     val phase: CheckInPhase,
     val checkedIn: Int?,
     val expected: Int,
+    val countFailed: Boolean = false,
 )
 
 data class HomeTicket(

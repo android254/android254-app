@@ -152,6 +152,7 @@ private fun MeetupOrEmpty(
             NextMeetupSection(
                 meetup = meetup,
                 isOrganiser = state.isOrganiser,
+                roleKnown = state.roleKnown,
                 onMeetupClick = { onEvent(HomeEvent.MeetupClicked) },
                 onAllEventsClick = { onEvent(HomeEvent.AllEventsClicked) },
             )

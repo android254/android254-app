@@ -9,7 +9,10 @@ import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
@@ -23,6 +26,9 @@ import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -650,6 +656,122 @@ class EventsViewModelTest {
             assertEquals(listOf<EventsEffect>(EventsEffect.OpenCheckIn(todayEvent.id)), effects)
         }
 
+    @Test
+    fun `an unknown role shows no ticket or scanner until it is known`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            val viewModel =
+                EventsViewModel(
+                    eventsRepository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+                    rsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = mapOf(todayEvent.id to going(todayEvent))),
+                    chapters = FakeChapterRepository(FakeSession()),
+                    memberRepository = members,
+                    checkInAvailability = FakeCheckInAvailability(true),
+                    clock = FixedClock,
+                )
+            val effects = mutableListOf<EventsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.ShowTicketClicked(todayEvent.id))
+            viewModel.onEvent(EventsEvent.OpenScannerClicked(todayEvent.id))
+            runCurrent()
+
+            val unknown = assertNotNull(viewModel.state.value.featuredEvent)
+            assertFalse(unknown.roleKnown)
+            assertFalse(unknown.going)
+            assertFalse(unknown.opensScanner)
+            assertEquals(emptyList<EventsEffect>(), effects)
+
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = true))
+            runCurrent()
+            members.me.value = DomainResult.Failure(DomainError.Network)
+            runCurrent()
+
+            val known = assertNotNull(viewModel.state.value.featuredEvent)
+            assertTrue(known.organising)
+            assertTrue(known.opensScanner)
+        }
+
+    @Test
+    fun `an unauthorised read shows the member view`() =
+        runTest {
+            val members = SwitchableMemberRepository(FakeMemberRepository(FakeSession()))
+            members.me.value = DomainResult.Success(Fixtures.me.copy(isOrganiser = true))
+            val viewModel = viewModel(members = members)
+            runCurrent()
+            assertTrue(viewModel.state.value.isOrganiser)
+
+            members.me.value = DomainResult.Failure(DomainError.Unauthorized)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isOrganiser)
+            assertTrue(viewModel.state.value.roleKnown)
+        }
+
+    @Test
+    fun `resuming as a guest does not read the profile again`() =
+        runTest {
+            val members = CountingMemberRepository(FakeMemberRepository(FakeSession(AuthDomain.Guest)))
+            val viewModel = viewModel(members = members)
+            runCurrent()
+
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertEquals(1, members.reads)
+        }
+
+    @Test
+    fun `resuming after the end moves the card to the ended state and blocks the scanner`() =
+        runTest {
+            var now = Instant.parse("2027-01-24T07:00:00Z")
+            val viewModel =
+                EventsViewModel(
+                    eventsRepository = FakeEventRepository(events = listOf(todayEvent), sessions = emptyList()),
+                    rsvpRepository = FakeRsvpRepository(FakeSession()),
+                    chapters = FakeChapterRepository(FakeSession()),
+                    memberRepository = FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = true))),
+                    checkInAvailability = FakeCheckInAvailability(true),
+                    clock =
+                        object : Clock {
+                            override fun now(): Instant = now
+                        },
+                )
+            val effects = mutableListOf<EventsEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            assertTrue(assertNotNull(viewModel.state.value.featuredEvent).opensScanner)
+
+            now = todayEvent.endsAt + 1.seconds
+            viewModel.onEvent(EventsEvent.OpenScannerClicked(todayEvent.id))
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertNull(viewModel.state.value.featuredEvent)
+            assertEquals(emptyList<EventsEffect>(), effects)
+        }
+
+    private class SwitchableMemberRepository(
+        private val delegate: MemberRepository,
+    ) : MemberRepository by delegate {
+        val me = MutableStateFlow<DomainResult<Member>?>(null)
+
+        override fun observeMe(): Flow<DomainResult<Member>> = me.filterNotNull()
+    }
+
+    private class CountingMemberRepository(
+        private val delegate: MemberRepository,
+    ) : MemberRepository by delegate {
+        var reads = 0
+
+        override fun observeMe(): Flow<DomainResult<Member>> {
+            reads += 1
+            return delegate.observeMe()
+        }
+    }
+
     private fun viewModel(
         repository: FakeEventRepository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()),
         rsvps: Map<EventId, Rsvp> = emptyMap(),
@@ -659,12 +781,13 @@ class EventsViewModelTest {
         organiser: Boolean = false,
         now: Instant? = null,
         checkInAvailable: Boolean = true,
+        members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser))),
     ): EventsViewModel =
         EventsViewModel(
             eventsRepository = repository,
             rsvpRepository = FakeRsvpRepository(session, rsvps = rsvps),
             chapters = chapterRepository,
-            memberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser))),
+            memberRepository = members,
             checkInAvailability = FakeCheckInAvailability(checkInAvailable),
             clock =
                 now?.let {

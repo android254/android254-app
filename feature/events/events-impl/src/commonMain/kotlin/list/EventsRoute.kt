@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.events.impl.list
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
 import ke.kotlinke.android254.core.navigation.LocalNavigator
@@ -27,6 +28,11 @@ fun EventsRoute() {
             is EventsEffect.OpenCheckIn -> navigator.push(CheckInKey(effect.eventId.value))
             is EventsEffect.OpenTicket -> navigator.push(TicketKey(effect.eventId.value))
         }
+    }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(EventsEvent.Resumed)
+        onPauseOrDispose { }
     }
 
     EventsContent(

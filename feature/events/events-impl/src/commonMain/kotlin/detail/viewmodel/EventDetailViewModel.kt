@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -28,6 +29,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -59,8 +62,13 @@ class EventDetailViewModel(
     private val visibleEvent = MutableStateFlow<Event?>(null)
     private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
-    private val isOrganiser = MutableStateFlow(false)
+    private val isOrganiser = MutableStateFlow(false.takeUnless { checkInAvailability.isAvailable })
     private val checkedIn = MutableStateFlow<Int?>(null)
+    private val roleAttempts = MutableStateFlow(0)
+    private val countAttempts = MutableStateFlow(0)
+    private var roleFailed = false
+    private var countFailed = false
+    private var promotionPending = false
     private var refreshQueued = false
     private var actionSequence = 0L
     private var confirmedWriteSequence = 0L
@@ -114,36 +122,57 @@ class EventDetailViewModel(
                 }
         }
         viewModelScope.launch {
-            memberRepository
-                .observeMe()
-                .catch { }
+            roleAttempts
+                .flatMapLatest { memberRepository.observeMe().catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) } }
                 .collect { result ->
                     result
-                        .onSuccess { isOrganiser.value = it.isOrganiser && checkInAvailability.isAvailable }
-                        .onFailure { isOrganiser.value = false }
-                    val organiser = isOrganiser.value
+                        .onSuccess {
+                            roleFailed = false
+                            isOrganiser.value = it.isOrganiser && checkInAvailability.isAvailable
+                        }.onFailure { error ->
+                            val guest = error == DomainError.Unauthorized
+                            roleFailed = !guest && checkInAvailability.isAvailable
+                            isOrganiser.value = !guest && isOrganiser.value == true
+                        }
+                    val role = isOrganiser.value
+                    val organiser = role == true
                     updateContent {
                         copy(
                             isOrganiser = organiser,
+                            roleKnown = role != null,
                             cancelDialog = cancelDialog && !organiser,
                             confirmationSheet = confirmationSheet && !organiser,
                         ).rechecked()
                     }
+                    announcePendingPromotion()
                 }
         }
         viewModelScope.launch {
-            request
+            combine(request, countAttempts) { current, _ -> current }
                 .flatMapLatest { current ->
-                    isOrganiser.flatMapLatest { organiser ->
-                        if (organiser) {
-                            checkInRepository.observeSummary(current.eventId).map { it.getOrNull()?.checkedIn }
-                        } else {
-                            flowOf(null)
+                    isOrganiser
+                        .map { it == true }
+                        .distinctUntilChanged()
+                        .flatMapLatest { organiser ->
+                            if (organiser) {
+                                checkInRepository
+                                    .observeSummary(current.eventId)
+                                    .catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) }
+                            } else {
+                                flowOf(null)
+                            }
                         }
+                }.collect { result ->
+                    if (result == null) {
+                        checkedIn.value = null
+                        countFailed = false
+                    } else {
+                        result
+                            .onSuccess {
+                                checkedIn.value = it.checkedIn
+                                countFailed = false
+                            }.onFailure { countFailed = true }
                     }
-                }.catch { emit(null) }
-                .collect { count ->
-                    checkedIn.value = count
                     updateContent { rechecked() }
                 }
         }
@@ -173,6 +202,7 @@ class EventDetailViewModel(
     override fun onEvent(event: EventDetailEvent) {
         when (event) {
             EventDetailEvent.Retry -> {
+                retryFailed()
                 request.value = request.value.copy(attempt = request.value.attempt + 1)
             }
 
@@ -183,7 +213,7 @@ class EventDetailViewModel(
             }
 
             EventDetailEvent.CancelClicked -> {
-                if (!closeActionsIfEnded() && !isOrganiser.value) {
+                if (!closeActionsIfEnded() && isOrganiser.value == false) {
                     updateContent { copy(cancelDialog = true) }
                 }
             }
@@ -205,7 +235,13 @@ class EventDetailViewModel(
                 }
             }
 
+            EventDetailEvent.Resumed -> {
+                retryFailed()
+                updateContent { rechecked() }
+            }
+
             EventDetailEvent.RefreshPulled -> {
+                retryFailed()
                 refresh()
             }
 
@@ -222,6 +258,7 @@ class EventDetailViewModel(
             }
 
             EventDetailEvent.CheckInClicked -> {
+                updateContent { rechecked() }
                 val current = state.value as? EventDetailUiState.Content ?: return
                 if (current.canCheckIn) {
                     sendEffect(EventDetailEffect.OpenCheckIn)
@@ -243,6 +280,8 @@ class EventDetailViewModel(
                     visibleRsvp.value = null
                     visibleSessions.value = emptyList()
                     checkedIn.value = null
+                    countFailed = false
+                    promotionPending = false
                     setState { EventDetailUiState.Loading }
                     request.value = Request(event.eventId, request.value.attempt + 1)
                 }
@@ -268,8 +307,9 @@ class EventDetailViewModel(
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
                     checkIn = checkInFor(event),
-                    isOrganiser = isOrganiser.value,
+                    isOrganiser = isOrganiser.value == true,
                     hasEnded = ended,
+                    roleKnown = isOrganiser.value != null,
                 )
             }
 
@@ -300,10 +340,19 @@ class EventDetailViewModel(
     }
 
     private fun checkInFor(event: Event): EventCheckIn? {
-        if (!isOrganiser.value) {
+        if (isOrganiser.value != true) {
             return null
         }
-        return checkInPhase(event, clock.now())?.let { EventCheckIn(it, checkedIn.value) }
+        return checkInPhase(event, clock.now())?.let { EventCheckIn(it, checkedIn.value, countFailed) }
+    }
+
+    private fun retryFailed() {
+        if (roleFailed) {
+            roleAttempts.value += 1
+        }
+        if (countFailed) {
+            countAttempts.value += 1
+        }
     }
 
     private fun updateContent(reduce: EventDetailUiState.Content.() -> EventDetailUiState.Content) {
@@ -312,7 +361,7 @@ class EventDetailViewModel(
 
     private fun writeRsvp(action: PendingAction) {
         val initial = state.value as? EventDetailUiState.Content ?: return
-        if (isOrganiser.value || initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) {
+        if (isOrganiser.value != false || initial.pendingAction != null || initial.checkingStatus || initial.unresolved || initial.event.status == EventStatus.Cancelled) {
             return
         }
         viewModelScope.launch {
@@ -351,7 +400,7 @@ class EventDetailViewModel(
 
     private suspend fun reconcileUnknown() {
         val current = state.value as? EventDetailUiState.Content ?: return
-        if (isOrganiser.value || !current.unresolved || current.checkingStatus || current.pendingAction != null) {
+        if (isOrganiser.value != false || !current.unresolved || current.checkingStatus || current.pendingAction != null) {
             return
         }
         updateContent { copy(checkingStatus = true, unresolved = false) }
@@ -381,7 +430,7 @@ class EventDetailViewModel(
     ) {
         val status = rsvp.status
         val ended = (state.value as? EventDetailUiState.Content)?.let { hasEndedNow(it.event) } == true
-        val newRsvp = action == PendingAction.Rsvp && !isOrganiser.value && !ended
+        val newRsvp = action == PendingAction.Rsvp && isOrganiser.value == false && !ended
         visibleRsvp.value = rsvp
         confirmedWriteSequence += 1
         updateContent {
@@ -413,12 +462,27 @@ class EventDetailViewModel(
     }
 
     private fun notifyIfPromoted(new: Rsvp) {
-        if (isOrganiser.value || visibleEvent.value?.let(::hasEndedNow) == true) {
+        if (isOrganiser.value == true || visibleEvent.value?.let(::hasEndedNow) == true) {
             return
         }
         val content = state.value as? EventDetailUiState.Content
         val writeInFlight = content != null && (content.pendingAction != null || content.checkingStatus)
         if (visibleRsvp.value?.status is RsvpStatus.Waitlisted && new.status == RsvpStatus.Going && !writeInFlight) {
+            if (isOrganiser.value == null) {
+                promotionPending = true
+            } else {
+                sendEffect(EventDetailEffect.WaitlistPromoted)
+            }
+        }
+    }
+
+    private fun announcePendingPromotion() {
+        if (!promotionPending || isOrganiser.value == null) {
+            return
+        }
+        promotionPending = false
+        val stillGoing = visibleRsvp.value?.status == RsvpStatus.Going
+        if (isOrganiser.value == false && stillGoing && visibleEvent.value?.let(::hasEndedNow) != true) {
             sendEffect(EventDetailEffect.WaitlistPromoted)
         }
     }

@@ -19,6 +19,7 @@ data class HomeUiState(
     val eventDay: HomeEventDay? = null,
     val offline: Boolean = false,
     val isOrganiser: Boolean = false,
+    val roleKnown: Boolean = true,
 )
 
 data class HomeChapterSheet(

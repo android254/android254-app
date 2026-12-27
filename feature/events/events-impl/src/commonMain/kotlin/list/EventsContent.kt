@@ -166,6 +166,7 @@ internal fun EventsContent(
                             featuredEvent = state.featuredEvent,
                             rsvpedEventIds = state.rsvpedEventIds,
                             isOrganiser = state.isOrganiser,
+                            roleKnown = state.roleKnown,
                             now = state.now,
                             isEmptyDay = state.isEmptyDay,
                             dayLeadUp = state.dayLeadUp,
@@ -499,6 +500,7 @@ private fun SelectedDayList(
     featuredEvent: FeaturedDayEvent?,
     rsvpedEventIds: Set<EventId>,
     isOrganiser: Boolean,
+    roleKnown: Boolean,
     now: Instant,
     isEmptyDay: Boolean,
     dayLeadUp: DayLeadUp?,
@@ -567,7 +569,7 @@ private fun SelectedDayList(
                     title = event.title,
                     metaLine = event.locationLabel(onlineLabel) + " · " + event.startsAt.formatEatClockTime() + " EAT",
                     rsvpBadge =
-                        compactEventBadge(event, isOrganiser, event.id in rsvpedEventIds, now)?.let { badge ->
+                        compactEventBadge(event, isOrganiser, event.id in rsvpedEventIds, now)?.takeIf { roleKnown }?.let { badge ->
                             val label =
                                 when (badge) {
                                     CompactEventBadge.Organising -> organisingLabel
@@ -630,7 +632,7 @@ private fun FeaturedDayEventCard(
                     showsTicket -> Android254Strings.EventsShowTicket
                     else -> Android254Strings.HomeMeetupAction
                 },
-            ),
+            ).takeIf { event.roleKnown },
         onAction = {
             if (event.opensScanner) {
                 onOpenScanner()

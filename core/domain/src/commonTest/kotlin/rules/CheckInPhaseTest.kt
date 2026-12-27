@@ -56,6 +56,17 @@ class CheckInPhaseTest {
     }
 
     @Test
+    fun `every day of a two-day event has a phase`() {
+        val twoDays = event.copy(endsAt = end + 1.days)
+
+        assertEquals(CheckInPhase.BeforeDoors, checkInPhase(twoDays, doors - 1.seconds))
+        assertEquals(CheckInPhase.Open, checkInPhase(twoDays, start))
+        assertEquals(CheckInPhase.Open, checkInPhase(twoDays, start + 1.days))
+        assertEquals(CheckInPhase.Closed, checkInPhase(twoDays, end + 1.days))
+        assertNull(checkInPhase(twoDays, start + 2.days))
+    }
+
+    @Test
     fun `no phase for online or cancelled events`() {
         assertNull(checkInPhase(event.copy(location = EventLocation.Online("https://example.org")), doors))
         assertNull(checkInPhase(event.copy(status = EventStatus.Cancelled), doors))

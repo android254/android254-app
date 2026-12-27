@@ -84,6 +84,7 @@ data class FeaturedDayEvent(
     val attendeeNames: List<String>,
     val extraAttendees: Int,
     val sessionCount: Int,
+    val roleKnown: Boolean = true,
 )
 
 data class EventsUiState(
@@ -101,6 +102,7 @@ data class EventsUiState(
     val dateChosen: Boolean = false,
     val now: Instant,
     val isOrganiser: Boolean = false,
+    val roleKnown: Boolean = true,
 ) {
     val daySummaries: Map<LocalDate, EventsDaySummary>
         get() = daySummaries(windowEvents, workshopEventIds, timeFilter, now)
@@ -129,12 +131,13 @@ data class EventsUiState(
                 venue = (location as? EventLocation.InPerson)?.venue?.name,
                 doorsOpenAt = event.doorsOpenAt,
                 isOnline = location is EventLocation.Online,
-                going = !isOrganiser && event.id in rsvpedEventIds,
+                going = roleKnown && !isOrganiser && event.id in rsvpedEventIds,
                 organising = isOrganiser && event.status != EventStatus.Cancelled,
                 opensScanner = isOrganiser && checkInPhase(event, now).let { it == CheckInPhase.BeforeDoors || it == CheckInPhase.Open },
                 attendeeNames = event.attendees.items.map { it.displayName },
                 extraAttendees = event.attendees.remaining,
                 sessionCount = event.sessionCount,
+                roleKnown = roleKnown,
             )
         }
 
@@ -184,6 +187,8 @@ sealed interface EventsEvent {
     ) : EventsEvent
 
     data object Retry : EventsEvent
+
+    data object Resumed : EventsEvent
 }
 
 sealed interface EventsEffect {

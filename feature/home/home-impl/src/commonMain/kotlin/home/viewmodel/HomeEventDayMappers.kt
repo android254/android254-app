@@ -29,6 +29,7 @@ internal fun toHomeEventDay(
     now: Instant,
     isOrganiser: Boolean = false,
     checkedIn: Int? = null,
+    countFailed: Boolean = false,
 ): HomeEventDay? {
     val location = event.location as? EventLocation.InPerson ?: return null
     if ((!isOrganiser && rsvp != RsvpStatus.Going) || !isEventDay(event, now)) {
@@ -46,7 +47,7 @@ internal fun toHomeEventDay(
         checkIn =
             checkInPhase(event, now)
                 ?.takeIf { isOrganiser }
-                ?.let { HomeCheckIn(it, checkedIn, event.attendees.totalCount) },
+                ?.let { HomeCheckIn(it, checkedIn, event.attendees.totalCount, countFailed) },
         hall = ticket?.hall,
         floor = ticket?.floor,
         ended = isOverForHome(event, now),

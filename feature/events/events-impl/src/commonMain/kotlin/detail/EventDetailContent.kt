@@ -180,18 +180,20 @@ private fun EventDetailBody(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-                    when (eventBadge(event.status, state.rsvp, state.seatStatus, state.isOrganiser, state.hasEnded)) {
-                        EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
-                        EventDetailBadge.Organised -> StatusBadge(stringResource(Android254Strings.EventOrganised), tone = StatusBadgeTone.Success, showIcon = true)
-                        EventDetailBadge.Attended -> StatusBadge(stringResource(Android254Strings.EventRsvpdPast), tone = StatusBadgeTone.Success, showIcon = true)
-                        EventDetailBadge.WasWaitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWasWaitlisted), tone = StatusBadgeTone.Neutral, showIcon = true)
-                        EventDetailBadge.Ended -> StatusBadge(stringResource(Android254Strings.EventDetailEnded), tone = StatusBadgeTone.Neutral, showIcon = true)
-                        EventDetailBadge.Organising -> StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true)
-                        EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
-                        EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
-                        EventDetailBadge.Full -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFull), tone = StatusBadgeTone.Error, showIcon = true)
-                        EventDetailBadge.FewSeats -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFewSeats), tone = StatusBadgeTone.Warning, showIcon = true)
-                        EventDetailBadge.Open -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
+                    if (state.roleKnown || event.status == EventStatus.Cancelled) {
+                        when (eventBadge(event.status, state.rsvp, state.seatStatus, state.isOrganiser, state.hasEnded)) {
+                            EventDetailBadge.Cancelled -> StatusBadge(stringResource(Android254Strings.EventDetailEventCancelled), tone = StatusBadgeTone.Error, showIcon = true)
+                            EventDetailBadge.Organised -> StatusBadge(stringResource(Android254Strings.EventOrganised), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.Attended -> StatusBadge(stringResource(Android254Strings.EventRsvpdPast), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.WasWaitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWasWaitlisted), tone = StatusBadgeTone.Neutral, showIcon = true)
+                            EventDetailBadge.Ended -> StatusBadge(stringResource(Android254Strings.EventDetailEnded), tone = StatusBadgeTone.Neutral, showIcon = true)
+                            EventDetailBadge.Organising -> StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.Going -> StatusBadge(stringResource(Android254Strings.EventDetailRsvpd), tone = StatusBadgeTone.Success, showIcon = true)
+                            EventDetailBadge.Waitlisted -> StatusBadge(stringResource(Android254Strings.EventDetailWaitlisted), tone = StatusBadgeTone.Warning, showIcon = true)
+                            EventDetailBadge.Full -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFull), tone = StatusBadgeTone.Error, showIcon = true)
+                            EventDetailBadge.FewSeats -> StatusBadge(stringResource(Android254Strings.EventDetailStatusFewSeats), tone = StatusBadgeTone.Warning, showIcon = true)
+                            EventDetailBadge.Open -> StatusBadge(stringResource(Android254Strings.EventDetailStatusOpen), tone = StatusBadgeTone.Success, showIcon = true)
+                        }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
                         Text(stringResource(Android254Strings.EventDetailInPerson), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
@@ -336,7 +338,7 @@ private fun EventRsvpActions(
     onEvent: (EventDetailEvent) -> Unit,
     onShowTicket: () -> Unit,
 ) {
-    if (state.event.status == EventStatus.Cancelled || state.hasEnded) {
+    if (state.event.status == EventStatus.Cancelled || state.hasEnded || !state.roleKnown) {
         return
     }
     if (state.isOrganiser) {

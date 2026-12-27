@@ -13,7 +13,8 @@ import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
-import ke.kotlinke.android254.core.domain.result.getOrNull
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.rules.hasEnded
@@ -49,12 +50,14 @@ class EventsViewModel(
     private val checkInAvailability: CheckInAvailability,
     private val clock: Clock = Clock.System,
 ) : Android254ViewModel<EventsUiState, EventsEvent, EventsEffect>(
-        EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now()),
+        EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now(), roleKnown = !checkInAvailability.isAvailable),
     ) {
     private val homeChapter = MutableStateFlow<Chapter?>(null)
     private var refreshJob: Job? = null
     private var refreshSettled = false
     private var windowSettled = false
+    private val roleAttempts = MutableStateFlow(0)
+    private var roleFailed = false
 
     init {
         observeHomeChapter()
@@ -65,37 +68,85 @@ class EventsViewModel(
 
     override fun onEvent(event: EventsEvent) {
         when (event) {
-            is EventsEvent.SelectDate -> setState { copy(selectedDate = event.date, dateChosen = true) }
-            EventsEvent.Previous -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1), dateChosen = true) }
-            EventsEvent.Next -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1), dateChosen = true) }
-            is EventsEvent.SetCalendarMode -> setState { copy(calendarMode = event.mode) }
-            is EventsEvent.SetTimeFilter -> setState { copy(timeFilter = event.filter) }
-            is EventsEvent.OpenEventClicked -> sendEffect(EventsEffect.OpenEvent(event.eventId))
-            is EventsEvent.ShowTicketClicked -> showTicket(event.eventId)
-            is EventsEvent.OpenScannerClicked -> openScanner(event.eventId)
-            EventsEvent.Retry -> homeChapter.value?.let { refresh(it.id) }
+            is EventsEvent.SelectDate -> {
+                setState { copy(selectedDate = event.date, dateChosen = true) }
+            }
+
+            EventsEvent.Previous -> {
+                setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1), dateChosen = true) }
+            }
+
+            EventsEvent.Next -> {
+                setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1), dateChosen = true) }
+            }
+
+            is EventsEvent.SetCalendarMode -> {
+                setState { copy(calendarMode = event.mode) }
+            }
+
+            is EventsEvent.SetTimeFilter -> {
+                setState { copy(timeFilter = event.filter) }
+            }
+
+            is EventsEvent.OpenEventClicked -> {
+                sendEffect(EventsEffect.OpenEvent(event.eventId))
+            }
+
+            is EventsEvent.ShowTicketClicked -> {
+                showTicket(event.eventId)
+            }
+
+            is EventsEvent.OpenScannerClicked -> {
+                openScanner(event.eventId)
+            }
+
+            EventsEvent.Retry -> {
+                retryRole()
+                homeChapter.value?.let { refresh(it.id) }
+            }
+
+            EventsEvent.Resumed -> {
+                retryRole()
+                setState { copy(now = clock.now()) }
+            }
         }
     }
 
     private fun showTicket(eventId: EventId) {
-        if (!state.value.isOrganiser) {
+        if (state.value.roleKnown && !state.value.isOrganiser) {
             sendEffect(EventsEffect.OpenTicket(eventId))
         }
     }
 
     private fun openScanner(eventId: EventId) {
-        if (state.value.isOrganiser) {
+        setState { copy(now = clock.now()) }
+        val current = state.value
+        val ended = current.windowEvents.any { it.id == eventId && hasEnded(it, current.now) }
+        if (current.isOrganiser && !ended) {
             sendEffect(EventsEffect.OpenCheckIn(eventId))
+        }
+    }
+
+    private fun retryRole() {
+        if (roleFailed) {
+            roleAttempts.value += 1
         }
     }
 
     private fun observeRole() {
         viewModelScope.launch {
-            memberRepository
-                .observeMe()
-                .catch { setState { copy(isOrganiser = false) } }
+            roleAttempts
+                .flatMapLatest { memberRepository.observeMe().catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) } }
                 .collect { result ->
-                    setState { copy(isOrganiser = result.getOrNull()?.isOrganiser == true && checkInAvailability.isAvailable) }
+                    result
+                        .onSuccess { member ->
+                            roleFailed = false
+                            setState { copy(isOrganiser = member.isOrganiser && checkInAvailability.isAvailable, roleKnown = true) }
+                        }.onFailure { error ->
+                            val guest = error == DomainError.Unauthorized
+                            roleFailed = !guest && checkInAvailability.isAvailable
+                            setState { copy(isOrganiser = isOrganiser && !guest, roleKnown = true) }
+                        }
                 }
         }
     }

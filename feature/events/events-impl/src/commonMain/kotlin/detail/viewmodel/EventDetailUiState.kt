@@ -26,6 +26,7 @@ sealed interface EventDetailUiState {
         val checkIn: EventCheckIn? = null,
         val isOrganiser: Boolean = false,
         val hasEnded: Boolean = false,
+        val roleKnown: Boolean = true,
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
@@ -62,6 +63,8 @@ sealed interface EventDetailEvent {
     data object CheckInClicked : EventDetailEvent
 
     data object NotificationPromptShown : EventDetailEvent
+
+    data object Resumed : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
@@ -69,6 +72,7 @@ enum class PendingAction { Rsvp, Cancel }
 data class EventCheckIn(
     val phase: CheckInPhase,
     val checkedIn: Int? = null,
+    val countFailed: Boolean = false,
 )
 
 sealed interface EventDetailEffect {
