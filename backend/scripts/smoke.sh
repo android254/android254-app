@@ -666,6 +666,18 @@ call GET "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN"
 expect "GET another member's talk is not found" 404 '.code == "NOT_FOUND"'
 call PUT "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN" '{"title": "Mine now", "format": "LIGHTNING"}'
 expect "PUT another member's talk ID is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/talk-months "$GUEST_TOKEN"
+expect "GET /me/talk-months as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/talk-months "$TOKEN"
+expect "GET /me/talk-months lists the open months, without November and December" 200 \
+  '(.items | length) == 10 and (.items == (.items | sort)) and all(.items[]; test("^[0-9]{4}-(0[1-9]|10)$"))'
+TALK_MONTH="$(printf '%s' "$BODY" | jq -r '.items[0]')"
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" "{\"preferredMonth\": \"$TALK_MONTH\"}"
+expect "PUT a talk with an open month saves it" 200 ".preferredMonth == \"$TALK_MONTH\" and .title == \"Compose state\""
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"preferredMonth": "2027-12"}'
+expect "PUT a talk with a closed month is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "preferredMonth"'
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"preferredMonth": null}'
+expect "PUT a talk for any month clears it" 200 '.preferredMonth == null'
 call GET /me/talk-submissions/tsb_nope "$TOKEN"
 expect "GET an unknown talk is not found" 404 '.code == "NOT_FOUND"'
 call PUT "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN" '{"format": "NOPE"}'

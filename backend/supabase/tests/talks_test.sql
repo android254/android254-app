@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(82);
+select plan(78);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -34,10 +34,6 @@ select ok(not has_table_privilege('anon', 'public.talk_submissions', 'select'), 
 select ok(has_table_privilege('authenticated', 'public.panel_invites', 'select'), 'a signed-in caller can read invites');
 select ok(not has_function_privilege('anon', 'public.talk_panel_invites(text)', 'execute'), 'a signed-out caller cannot read a panel');
 select ok(has_function_privilege('authenticated', 'public.talk_panel_invites(text)', 'execute'), 'a signed-in caller can read a panel');
-select is(
-  (select closes_at from public.call_for_speakers), '2027-02-10 20:59:00+00'::timestamptz,
-  'the call closes on 10 Feb 2027 at 23:59 EAT'
-);
 
 create function pg_temp.act_as(p_id text, p_anonymous boolean default false) returns void language sql as $$
   select set_config(
@@ -219,21 +215,6 @@ set local role authenticated;
 
 select pg_temp.act_as('cccccccc-0000-0000-0000-000000000005');
 select throws_ok($$select public.respond_to_panel_invite('tsb_panel', true)$$, '23505', null, 'an expired invite cannot be answered');
-
-reset role;
-update public.call_for_speakers set closes_at = now() - interval '1 day';
-set local role authenticated;
-
-select pg_temp.act_as('cccccccc-0000-0000-0000-000000000001');
-select throws_ok(
-  $$select public.save_talk_submission('{"id": "tsb_missing", "title": "Too late"}')$$,
-  '23505', null, 'editing a submitted talk after the close date is a conflict'
-);
-select lives_ok(
-  $$select public.save_talk_submission('{"id": "tsb_one", "title": "Still a draft"}')$$,
-  'a draft can still be saved after the close date'
-);
-select throws_ok($$select public.submit_talk_submission('tsb_one')$$, '23505', null, 'a talk cannot be submitted after the close date');
 
 reset role;
 

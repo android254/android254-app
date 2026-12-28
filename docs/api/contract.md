@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-28):** The call for speakers is open all year, and a talk can have a `preferredMonth`. Added `GET /v1/me/talk-months`, the months a talk can be for. The backend no longer refuses a talk after 10 Feb 2027. The app still has that date until it is updated (#291).
 - **v0.1, draft (2026-12-28):** Added `DELETE /v1/me/talk-submissions/{id}`, which deletes one of the member's own talks with its topics and panel invites. An `ACCEPTED` talk can't be deleted. The website uses it; the app doesn't yet.
 - **v0.1, draft (2026-12-24):** Organisers are always `GOING`. `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser who never RSVP'd, an in-person event gives them a ticket, and they don't count in `goingCount` or against `capacity`. An `ONLINE` event's `capacity` is `null`. The organiser role stays profile-wide, a known issue once there is more than one chapter. No shapes changed; the backend part is Pending.
 - **v0.1, draft (2026-12-23):** Connection requests, blocking and reporting (phase 38). Connect on a member's profile sends a request with an optional note (`POST /v1/me/connection-requests/{memberId}`); if the recipient had already asked the sender, the two connect at once. Withdraw, accept, ignore, undo and the request list are under Community → Connections. `POST /v1/me/connections/{memberId}` is removed; a Quick connect scan (`POST /v1/me/connections`) still connects at once and clears any request between the two. `ConnectionState` gains `REQUEST_SENT` and `REQUEST_RECEIVED`. People gains block, unblock, the blocked list and report, with the hiding rule. Notifications gain `CONNECTION_REQUEST`.
@@ -731,9 +732,10 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
+| `GET /v1/me/talk-months` | **Token.** none | `{ "items": ["2027-01", "2027-02"] }`; the next 12 months in Nairobi without the closed ones, earliest first | `UNAUTHORIZED` | None yet; the website uses it |
 | `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
-| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`, or `SUBMITTED` to edit a submitted talk) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field; for a `SUBMITTED` talk every submit field is checked), `CONFLICT` (already submitted, so not a draft, or the call for speakers has closed for a `SUBMITTED` talk), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)`. The app issues the ID. The backend stores the ID the app sends on the first `PUT`, and returns `NOT_FOUND` when it belongs to another member. `PUT` ignores `panelists` (#171): panelists change only through `POST …/panelists` and `DELETE …/panelists/me`. |
+| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`, or `SUBMITTED` to edit a submitted talk) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field; for a `SUBMITTED` talk every submit field is checked), `CONFLICT` (already submitted, so not a draft, or already decided), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)`. The app issues the ID. The backend stores the ID the app sends on the first `PUT`, and returns `NOT_FOUND` when it belongs to another member. `PUT` ignores `panelists` (#171): panelists change only through `POST …/panelists` and `DELETE …/panelists/me`. |
 | `DELETE /v1/me/talk-submissions/{id}` | **Token.** none | `204`. Its topics and panel invites go with it | `NOT_FOUND`, `CONFLICT` (the talk is `ACCEPTED`) | None yet; the website uses it |
 | `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
 | `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07", "role": "PANELIST" }`; `role` is `MODERATOR` or `PANELIST` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId, role)` |
@@ -820,6 +822,7 @@ A reminder's push expires when its title stops being true: at midnight in Nairob
   "materialLinks": ["https://speakerdeck.com/example/compose-state"],
   "panelists": [],
   "ownRole": "PANELIST",
+  "preferredMonth": "2027-03",
   "status": { "type": "DRAFT", "lastSavedAt": "2027-01-10T09:00:00Z" }
 }
 ```
@@ -830,7 +833,9 @@ A reminder's push expires when its title stops being true: at midnight in Nairob
 
 `editedAt` is null until a submitted talk is edited. `slot` is null until the organisers place the talk in a meetup, then `{ "eventId": "evt_05", "sessionId": "ses_12", "eventTitle": "...", "startsAt": "...", "venueName": "..." }`.
 
-Editing a `SUBMITTED` talk through `PUT` is allowed until the close date (10 Feb 2027, 23:59 EAT). After it, the reply is `CONFLICT`.
+`preferredMonth` is the month the speaker would like, or `null` for any month. A new value must be one of `GET /v1/me/talk-months`, or the reply is `VALIDATION_FAILED` with `field` `preferredMonth`. `PUT` without it keeps the saved month. `submit` checks it again, because the month may have passed since.
+
+Editing a `SUBMITTED` talk through `PUT` is allowed until it is accepted or declined. After that, the reply is `CONFLICT`.
 
 `PanelInvite`:
 
@@ -935,7 +940,8 @@ A `409` reply (invite expired or already answered) uses the error body:
 
 - **Panel rule:** a panel has exactly one moderator and 2 to 4 panelists. Panelists are the active invites (`PENDING` or `ACCEPTED`), not counting the submitter. The moderator is the submitter (`ownRole`) or one invitee with role `MODERATOR`. The app checks this before `submit`; the backend checks it on `submit` and on `panelists`, and a broken rule returns `VALIDATION_FAILED` with `field` `panelists`.
 - **Invite expiry:** a `PanelInvite` expires 7 days after it is sent. The server sets `expiresAt`, and the app never computes it.
-- **Close date:** the call for speakers closes on 10 Feb 2027 at 23:59 EAT. The backend keeps this date in one place and enforces it. The app hard-codes the same date (`CallForSpeakers.closesAt`), and the contract does not send it yet.
+- **Always open:** the call for speakers has no close date. The app still hard-codes one, 10 Feb 2027 (`CallForSpeakers.closesAt`), until #291 removes it.
+- **Months:** a talk can be for one of the next 12 months, starting next month. November and December are closed every year. The backend keeps the closed months in one table, so changing them needs no new version of the app or the website.
 - **Takeaways:** a submission's takeaways are stored in `outline`, one per line. The app joins them with newlines, and the backend stores the string as it is.
 - **Submission ID:** the app issues the ID for a new draft (see the `PUT` row above).
 

@@ -65,6 +65,7 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/suggested-members", handler: listSuggestedMembers },
   { method: "GET", path: "/me/connection-code", handler: getMyConnectionCode },
   { method: "POST", path: "/me/connection-code/reset", handler: resetMyConnectionCode },
+  { method: "GET", path: "/me/talk-months", handler: listTalkMonths },
   { method: "GET", path: "/me/talk-submissions", handler: listMyTalkSubmissions },
   { method: "GET", path: "/me/talk-submissions/:id", handler: getTalkSubmission },
   { method: "PUT", path: "/me/talk-submissions/:id", handler: saveTalkSubmission },
@@ -542,6 +543,13 @@ async function resetMyConnectionCode(req: Request) {
   const { data, error } = await client.rpc("reset_my_connection_code");
   failOnConnection(error);
   return json({ qrPayload: data });
+}
+
+async function listTalkMonths(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("open_talk_months");
+  failOn(error);
+  return json({ items: data ?? [] });
 }
 
 async function listMyTalkSubmissions(req: Request) {
