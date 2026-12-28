@@ -6,7 +6,7 @@ import { failOn } from "./supabase.ts";
 
 export const talkColumns =
   "id, member_id, title, format, abstract, outline, level, prior_speaking, is_first_time_speaker, material_links, " +
-  "own_role, status, last_saved_at, submitted_at, edited_at, " +
+  "own_role, preferred_month, status, last_saved_at, submitted_at, edited_at, " +
   "slot:sessions(id, starts_at, event:events(id, title, venue:venues(name))), " +
   "talk_submission_topics(topic_id), panel_invites(member_id, role, status, expires_at, sent_at)";
 
@@ -24,6 +24,7 @@ export type TalkRow = {
   is_first_time_speaker: boolean;
   material_links: string[];
   own_role: string;
+  preferred_month: string | null;
   status: string;
   last_saved_at: string;
   submitted_at: string | null;
@@ -88,6 +89,7 @@ export function toTalkSubmission(row: TalkRow, members: Map<string, MemberJson>)
       return member ? [toPanelInvite(invite, member)] : [];
     }),
     ownRole: row.own_role,
+    preferredMonth: row.preferred_month?.slice(0, 7) ?? null,
     status: toStatus(row),
   };
 }
