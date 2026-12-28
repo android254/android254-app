@@ -1,10 +1,12 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel
 
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -22,6 +24,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -762,6 +766,32 @@ class CheckInScannerViewModelTest {
         }
 
     @Test
+    fun `a count that could not load is loaded again when the connection returns`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor(initial = false)
+            val repository =
+                object : CheckInRepository by FakeCheckInRepository(session = FakeSession()) {
+                    override fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>> =
+                        connectivity.isOnline.take(1).map { online ->
+                            if (online) {
+                                DomainResult.Success(CheckInSummary(eventId = eventId, checkedIn = 7, capacity = null))
+                            } else {
+                                DomainResult.Failure(DomainError.Network)
+                            }
+                        }
+                }
+            val viewModel = viewModel(checkInRepository = repository, connectivityMonitor = connectivity)
+            runCurrent()
+            assertTrue(viewModel.state.value.countFailed)
+
+            connectivity.set(true)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.countFailed)
+            assertEquals(7, viewModel.state.value.checkedIn)
+        }
+
+    @Test
     fun `a failure stays on screen when it is tried again offline`() =
         runTest {
             val connectivity = FakeConnectivityMonitor()
@@ -838,11 +868,12 @@ class CheckInScannerViewModelTest {
         checkInConditions: FakeConditions = FakeConditions(),
         connectivityMonitor: ConnectivityMonitor = FakeConnectivityMonitor(),
         analytics: Analytics = RecordingAnalytics(),
+        checkInRepository: CheckInRepository = FakeCheckInRepository(session = session, conditions = checkInConditions),
     ): CheckInScannerViewModel =
         CheckInScannerViewModel(
             eventId = Fixtures.meetup.id,
             eventRepository = eventRepository,
-            checkInRepository = FakeCheckInRepository(session = session, conditions = checkInConditions),
+            checkInRepository = checkInRepository,
             clock = clock,
             connectivityMonitor = connectivityMonitor,
             analytics = analytics,

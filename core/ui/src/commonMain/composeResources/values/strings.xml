@@ -785,7 +785,7 @@
     <string name="checkin_failed_body">Check your connection and try again.</string>
     <string name="checkin_failed_server_body">The problem is on our side. Try again in a moment.</string>
     <string name="checkin_failed_not_a_ticket_title">This isn’t an Android254 ticket</string>
-    <string name="checkin_failed_not_a_ticket_body">Scan the QR code on the attendee’s ticket, or enter their code.</string>
+    <string name="checkin_failed_not_a_ticket_body">Scan the QR code on the attendee’s ticket.</string>
     <string name="checkin_failed_signed_out_title">You’re signed out</string>
     <string name="checkin_failed_signed_out_body">Sign in again to check people in.</string>
     <string name="checkin_failed_not_organiser_title">You can’t check people in here</string>

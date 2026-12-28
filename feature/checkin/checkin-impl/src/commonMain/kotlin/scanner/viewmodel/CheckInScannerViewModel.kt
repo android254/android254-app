@@ -38,7 +38,13 @@ class CheckInScannerViewModel(
 
     init {
         viewModelScope.launch {
-            connectivityMonitor.isOnline.collect { online -> setState { copy(isOffline = !online) } }
+            connectivityMonitor.isOnline.collect { online ->
+                val isBackOnline = online && state.value.isOffline
+                setState { copy(isOffline = !online) }
+                if (isBackOnline && state.value.countFailed) {
+                    observeCount()
+                }
+            }
         }
         observeCount()
     }
@@ -118,8 +124,9 @@ class CheckInScannerViewModel(
             CheckInScannerEvent.FailureDismissed -> {
                 if (state.value.failure?.canRetry == false) {
                     ignoreHandledPayload()
+                } else {
+                    ignoredPayloadSeenAt = clock.now()
                 }
-                ignoredPayloadSeenAt = clock.now()
                 setState { copy(failure = null, manualCode = "") }
             }
 

@@ -48,8 +48,8 @@ class NetworkCheckInRepository(
 
     /**
      * Sends the check-in under the Persistent rules, with one idempotency key for every attempt, and gives up with
-     * `Network` after [CHECK_IN_TIMEOUT]. When the server never gave a clear answer, sending the same ticket again, scanned or typed, within
-     * [RETRY_WINDOW] reuses the key, so the backend can tell a retry from a second check-in.
+     * `Network` after [CHECK_IN_TIMEOUT]. When the server never gave a clear answer, sending the same ticket again,
+     * scanned or typed, within [RETRY_WINDOW] reuses the key, so the backend can tell a retry from a second check-in.
      */
     override suspend fun checkIn(
         eventId: EventId,
