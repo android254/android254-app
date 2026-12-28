@@ -104,10 +104,13 @@ internal fun SettingsContent(
                 onThemeClick = { openSheet(SettingsSheet.Theme) },
                 onChapterClick = { openSheet(SettingsSheet.Chapter) },
             )
-            if (!state.failed) {
+            if (!state.failed || state.privacyPolicyUrl != null) {
                 AccountSection(
                     githubHandle = state.profile?.githubHandle,
+                    failed = state.failed,
+                    showPrivacyPolicy = state.privacyPolicyUrl != null,
                     deleting = state.deleting,
+                    onPrivacyPolicyClick = { onEvent(SettingsEvent.PrivacyPolicyClicked) },
                     onDeleteClick = { onEvent(SettingsEvent.DeleteClicked) },
                 )
             }
@@ -223,16 +226,17 @@ private fun AppSection(
 @Composable
 private fun AccountSection(
     githubHandle: String?,
+    failed: Boolean,
+    showPrivacyPolicy: Boolean,
     deleting: Boolean,
+    onPrivacyPolicyClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val rowModifier = Modifier.bleed(Android254Theme.spacing.screenMargin)
     Column(modifier.fillMaxWidth()) {
         SectionHeader(title = stringResource(Android254Strings.SettingsAccount))
-        if (githubHandle == null) {
-            SkeletonListItem()
-        } else {
+        if (githubHandle != null && !failed) {
             SettingsRow(
                 title = stringResource(Android254Strings.SettingsSignedIn),
                 subtitle = githubHandle,
@@ -240,6 +244,19 @@ private fun AccountSection(
                 trailing = SettingsRowTrailing.None,
                 modifier = rowModifier,
             )
+        } else if (!failed) {
+            SkeletonListItem()
+        }
+        if (showPrivacyPolicy) {
+            SettingsRow(
+                title = stringResource(Android254Strings.SettingsPrivacyPolicy),
+                icon = Android254Icons.Lock,
+                trailing = SettingsRowTrailing.External,
+                onClick = onPrivacyPolicyClick,
+                modifier = rowModifier,
+            )
+        }
+        if (githubHandle != null && !failed) {
             SettingsRow(
                 title = stringResource(Android254Strings.SettingsDelete),
                 subtitle =
@@ -289,6 +306,7 @@ private class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> 
             theme = ThemeDomain.System,
             homeChapter = SettingsChapter(ChapterId("chp_nairobi"), "Nairobi"),
             versionName = "2.4.0",
+            privacyPolicyUrl = "https://example.com/privacy",
         )
 
     override val values: Sequence<SettingsUiState> =
@@ -298,7 +316,8 @@ private class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> 
             loaded.copy(confirmDelete = true),
             loaded.copy(deleting = true),
             SettingsUiState(theme = ThemeDomain.Dark, versionName = loaded.versionName),
-            SettingsUiState(loading = false, failed = true, theme = ThemeDomain.Light, versionName = loaded.versionName),
+            loaded.copy(profile = null, homeChapter = null, failed = true),
+            loaded.copy(privacyPolicyUrl = null),
         )
 }
 
@@ -352,7 +371,16 @@ private fun AppSectionPreview() {
 @Android254ComponentPreviews
 @Composable
 private fun AccountSectionPreview() {
-    ComponentPreviewWrapper { AccountSection(githubHandle = "zawadi", deleting = false, onDeleteClick = {}) }
+    ComponentPreviewWrapper {
+        AccountSection(
+            githubHandle = "zawadi",
+            failed = false,
+            showPrivacyPolicy = true,
+            deleting = false,
+            onPrivacyPolicyClick = {},
+            onDeleteClick = {},
+        )
+    }
 }
 
 @Android254ComponentPreviews

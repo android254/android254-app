@@ -305,7 +305,7 @@ These run in parallel with phase 1.
 | Apple Developer account and Google Play Console under the org; signing keys; bundle and application IDs | App team | Beta, about Dec 14 |
 | GitHub OAuth app | Backend team | Sign-in, Nov 23 |
 | Firebase project (FCM) and APNs key | Backend and app teams | Notifications, Dec 21 |
-| Privacy policy and account-deletion web pages (a minimal version on `android254.github.io`) | App team | Store submission, Jan 8 |
+| Privacy policy and account-deletion web pages (drafts online: [privacy policy](https://www.android254.workers.dev/privacy), [account deletion](https://www.android254.workers.dev/delete-account)) | App team | Store submission, Jan 8 |
 | App logo decision: Kotlin-gradient K on `#2F3037`, decided 2026-10-19 (see `docs/decisions.md`) | Organisers | Done |
 | Crash and analytics vendor (e.g. Firebase Crashlytics and Analytics) | App team | About Dec 15 |
 

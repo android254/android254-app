@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.profile.impl.settings.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.account.AccountRepository
+import ke.kotlinke.android254.core.domain.legal.LegalLinksReader
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
@@ -24,8 +25,12 @@ class SettingsViewModel(
     private val themeRepository: ThemeRepository,
     private val accountRepository: AccountRepository,
     appVersionReader: AppVersionReader,
+    legalLinksReader: LegalLinksReader,
 ) : Android254ViewModel<SettingsUiState, SettingsEvent, SettingsEffect>(
-        SettingsUiState(versionName = appVersionReader.readVersionName().getOrNull()),
+        SettingsUiState(
+            versionName = appVersionReader.readVersionName().getOrNull(),
+            privacyPolicyUrl = legalLinksReader.readLegalLinks().getOrNull()?.privacyPolicyUrl,
+        ),
     ) {
     private var loadJob: Job? = null
     private var member: Member? = null
@@ -44,6 +49,7 @@ class SettingsViewModel(
             is SettingsEvent.NetworkPicked -> pickNetwork(event.showInNetwork)
             is SettingsEvent.ThemePicked -> pickTheme(event.theme)
             is SettingsEvent.ChapterPicked -> pickChapter(event.chapter)
+            SettingsEvent.PrivacyPolicyClicked -> openPrivacyPolicy()
             SettingsEvent.DeleteClicked -> setState { copy(confirmDelete = !deleting) }
             SettingsEvent.DeleteConfirmed -> deleteAccount()
             SettingsEvent.DeleteDismissed -> setState { copy(confirmDelete = false) }
@@ -130,6 +136,10 @@ class SettingsViewModel(
                 .onFailure { sendEffect(SettingsEffect.ShowMessage(SettingsMessage.ChapterFailed)) }
             setState { copy(savingChapter = false) }
         }
+    }
+
+    private fun openPrivacyPolicy() {
+        state.value.privacyPolicyUrl?.let { sendEffect(SettingsEffect.OpenUrl(it)) }
     }
 
     private fun deleteAccount() {

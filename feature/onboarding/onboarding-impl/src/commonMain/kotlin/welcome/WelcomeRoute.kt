@@ -16,9 +16,6 @@ import ke.kotlinke.android254.feature.onboarding.impl.welcome.viewmodel.WelcomeV
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private const val CODE_OF_CONDUCT_URL = "https://github.com/android254/.github/blob/main/CODE_OF_CONDUCT.md"
-private const val TERMS_URL = "https://github.com/android254/.github/blob/main/TERMS.md"
-
 @Composable
 fun WelcomeRoute() {
     val viewModel: WelcomeViewModel = koinViewModel()
@@ -53,8 +50,7 @@ fun WelcomeRoute() {
     }
     WelcomeContent(
         busy = state.busy,
-        codeOfConductUrl = CODE_OF_CONDUCT_URL,
-        termsUrl = TERMS_URL,
+        legalLinks = state.legalLinks,
         onEvent = viewModel::onEvent,
     )
 }

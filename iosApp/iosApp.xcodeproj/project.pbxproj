@@ -166,7 +166,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "SUPABASE_PROPERTIES=\"$SRCROOT/iosApp/supabase.properties\"\nif [ -f \"$SUPABASE_PROPERTIES\" ]; then\n  cp \"$SUPABASE_PROPERTIES\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/\"\nfi\n";
+			shellScript = "for NAME in supabase website; do\n  PROPERTIES=\"$SRCROOT/iosApp/$NAME.properties\"\n  if [ -f \"$PROPERTIES\" ]; then\n    cp \"$PROPERTIES\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/\"\n  fi\ndone\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

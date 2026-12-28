@@ -287,5 +287,5 @@ Track 1 is built and works on staging, except for iPhone push (2026-12-17). Thes
 - **Real device:** sign-in and the app have only been checked in the simulator.
 
 **Privacy**
-- **Web pages (#6):** the privacy policy and account deletion pages, due Jan 8. Once the deletion page is live, link it from Settings.
+- **Web pages (#6):** drafts of the [privacy policy](https://www.android254.workers.dev/privacy) and [account deletion](https://www.android254.workers.dev/delete-account) pages are online; the final text is due Jan 8. Settings links to the privacy policy; a link to the deletion page needs a design first.
 - **Rest of the privacy screen (#239):** depends on sponsor sharing. Decide whether it ships in the first release or later.
