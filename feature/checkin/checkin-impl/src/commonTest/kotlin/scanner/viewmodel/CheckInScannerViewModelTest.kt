@@ -186,7 +186,7 @@ class CheckInScannerViewModelTest {
             val viewModel = viewModel()
             runCurrent()
 
-            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked)
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
             assertTrue(viewModel.state.value.isManualEntryOpen)
 
             viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed)
@@ -194,11 +194,107 @@ class CheckInScannerViewModelTest {
         }
 
     @Test
+    fun `enter code opens the quick sheet when the camera works and the full screen when it does not`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
+            assertEquals(ManualEntryMode.Quick, viewModel.state.value.manualEntry)
+
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed)
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = false))
+            assertEquals(ManualEntryMode.Full, viewModel.state.value.manualEntry)
+        }
+
+    @Test
+    fun `growing the quick sheet keeps a half typed code`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("M4X"))
+
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryExpanded)
+
+            assertEquals(ManualEntryMode.Full, viewModel.state.value.manualEntry)
+            assertEquals("M4X", viewModel.state.value.manualCode)
+        }
+
+    @Test
+    fun `entering another code after a quick result starts clean on the full screen`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+            assertTrue(viewModel.state.value.showsManualResult)
+
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryExpanded)
+
+            assertEquals(ManualEntryMode.Full, viewModel.state.value.manualEntry)
+            assertNull(viewModel.state.value.manualResult)
+        }
+
+    @Test
+    fun `growing the quick sheet keeps a rejected code and its message`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            submitCode(viewModel, "ZZ99ZZ")
+
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryExpanded)
+
+            assertEquals(CheckInOutcome.NotOnList, viewModel.state.value.manualResult)
+            assertEquals("ZZ99ZZ", viewModel.state.value.manualCode)
+        }
+
+    @Test
+    fun `growing does not reopen manual entry once it is closed`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryExpanded)
+
+            assertFalse(viewModel.state.value.isManualEntryOpen)
+        }
+
+    @Test
+    fun `typing the next code clears the last person`() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged(""))
+            assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.manualResult)
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("B"))
+            assertNull(viewModel.state.value.manualResult)
+        }
+
+    @Test
+    fun `recent check ins list scanned and typed people once, newest first`() =
+        runTest {
+            val viewModel = viewModel()
+            scanAndDismiss(viewModel, Fixtures.meTicket.qrPayload)
+            submitCode(viewModel, Fixtures.brianTicket.shortCode)
+            typeAndSubmit(viewModel, Fixtures.brianTicket.shortCode)
+            typeAndSubmit(viewModel, "ZZ99ZZ")
+
+            assertEquals(
+                listOf(Fixtures.brianTicket.attendeeName, Fixtures.meTicket.attendeeName),
+                viewModel.state.value.recentCheckIns
+                    .map { it.attendeeName },
+            )
+        }
+
+    @Test
     fun `a ticket in view is not read while a code is being typed`() =
         runTest {
             val viewModel = viewModel()
             runCurrent()
-            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked)
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
 
             viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
             runCurrent()
@@ -270,6 +366,20 @@ class CheckInScannerViewModelTest {
         }
 
     @Test
+    fun `trying a code again clears the old message while it is checked`() =
+        runTest {
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(latency = 1.seconds)))
+            submitCode(viewModel, "ZZ99ZZ")
+            advanceUntilIdle()
+            assertEquals(CheckInOutcome.NotOnList, viewModel.state.value.manualResult)
+
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+
+            assertTrue(viewModel.state.value.isChecking)
+            assertNull(viewModel.state.value.manualResult)
+        }
+
+    @Test
     fun `closing manual entry clears the last person`() =
         runTest {
             val viewModel = viewModel()
@@ -277,7 +387,7 @@ class CheckInScannerViewModelTest {
             submitCode(viewModel, Fixtures.meTicket.shortCode)
 
             viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed)
-            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked)
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
 
             assertNull(viewModel.state.value.manualResult)
             assertEquals("", viewModel.state.value.manualCode)
@@ -294,6 +404,21 @@ class CheckInScannerViewModelTest {
 
             assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
             assertFalse(viewModel.state.value.isManualEntryOpen)
+        }
+
+    @Test
+    fun `a typed check in that fails after manual entry closes leaves no code behind`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds, writeFailure = DomainError.Network))
+            val viewModel = viewModel(checkInConditions = conditions)
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.checkInFailed)
+
+            viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
+
+            assertEquals("", viewModel.state.value.manualCode)
         }
 
     @Test
@@ -472,7 +597,7 @@ class CheckInScannerViewModelTest {
         viewModel: CheckInScannerViewModel,
         code: String,
     ) {
-        viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked)
+        viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
         typeAndSubmit(viewModel, code)
     }
 

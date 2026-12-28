@@ -83,6 +83,7 @@ internal val Android254IconCatalog: List<IconCatalogEntry> =
         IconCatalogEntry("Icon/work", Android254Icons.Work),
         IconCatalogEntry("Icon/qr_code_scanner", Android254Icons.QrCodeScanner),
         IconCatalogEntry("Icon/open_in_new", Android254Icons.OpenInNew),
+        IconCatalogEntry("Icon/open_in_full", Android254Icons.OpenInFull),
         IconCatalogEntry("Icon/lock", Android254Icons.Lock),
         IconCatalogEntry("Icon/menu", Android254Icons.Menu),
         IconCatalogEntry("Icon/apps", Android254Icons.Apps),

@@ -21,6 +21,8 @@ sealed interface CheckInOutcome {
     data object NotOnList : CheckInOutcome
 }
 
+enum class ManualEntryMode { Quick, Full }
+
 data class CheckInScannerUiState(
     val checkedIn: Int? = null,
     val totalAttendees: Int? = null,
@@ -28,11 +30,14 @@ data class CheckInScannerUiState(
     val result: CheckInOutcome? = null,
     val checkInFailed: Boolean = false,
     val countFailed: Boolean = false,
-    val isManualEntryOpen: Boolean = false,
+    val manualEntry: ManualEntryMode? = null,
     val manualCode: String = "",
     val manualResult: CheckInOutcome? = null,
     val manualFailed: Boolean = false,
+    val recentCheckIns: List<CheckInOutcome.CheckedIn> = emptyList(),
 ) {
+    val isManualEntryOpen: Boolean get() = manualEntry != null
+    val showsManualResult: Boolean get() = manualEntry == ManualEntryMode.Quick && manualResult != null && manualResult != CheckInOutcome.NotOnList
     val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking
 }
 
@@ -43,7 +48,11 @@ sealed interface CheckInScannerEvent {
 
     data object ResultDismissed : CheckInScannerEvent
 
-    data object EnterCodeClicked : CheckInScannerEvent
+    data class EnterCodeClicked(
+        val canScan: Boolean,
+    ) : CheckInScannerEvent
+
+    data object ManualEntryExpanded : CheckInScannerEvent
 
     data object ManualEntryDismissed : CheckInScannerEvent
 

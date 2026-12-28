@@ -162,6 +162,7 @@ App resources live in `core/ui/src/resources` (package `ke.kotlinke.android254.c
 
 - Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
 - `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
+- `Icon/open_in_full` isn’t in Figma. It is the Material glyph, for the button that opens a sheet as a full screen.
 - To add an icon, export it from Figma as an Android vector drawable named `ic_<name>.xml` in snake_case after the Figma name, then add an accessor to `Android254Icons` and an entry to the catalog.
 
 ```kotlin

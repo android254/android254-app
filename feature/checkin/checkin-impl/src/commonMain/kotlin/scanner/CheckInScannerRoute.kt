@@ -12,15 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.platform.appearance.LightSystemBarIcons
 import ke.kotlinke.android254.core.platform.permission.CameraPermissionStatus
@@ -28,8 +24,9 @@ import ke.kotlinke.android254.core.platform.permission.rememberCameraPermission
 import ke.kotlinke.android254.core.platform.qr.QrScanner
 import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerEvent
-import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerUiState
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerViewModel
+import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.ManualEntryMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -41,7 +38,8 @@ internal fun CheckInScannerRoute(
     onBack: () -> Unit,
 ) {
     val viewModel: CheckInScannerViewModel = koinViewModel(key = key.eventId) { parametersOf(EventId(key.eventId)) }
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Immediate, so a fast typist's next letter never lands on an older value of the code field.
+    val state by viewModel.state.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
     val permission = rememberCameraPermission()
     var hasRequestedCamera by rememberSaveable { mutableStateOf(false) }
     var torchOn by rememberSaveable { mutableStateOf(false) }
@@ -73,10 +71,6 @@ internal fun CheckInScannerRoute(
         }
     }
     LightSystemBarIcons()
-    if (state.isManualEntryOpen) {
-        ManualCodeEntry(state, viewModel::onEvent)
-        return
-    }
     CheckInScannerContent(
         camera = camera,
         checkedIn = state.checkedIn,
@@ -89,7 +83,10 @@ internal fun CheckInScannerRoute(
         onBack = onBack,
         onToggleTorch = { torchOn = !torchOn },
         onOpenSettings = permission::openSettings,
-        onEnterCode = { viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked) },
+        onEnterCode = {
+            val canScan = camera == CameraPanelState.Starting || camera == CameraPanelState.Ready
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan))
+        },
         onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         onRetryCount = { viewModel.onEvent(CheckInScannerEvent.CountRetried) },
         onRetryCamera = {
@@ -97,8 +94,14 @@ internal fun CheckInScannerRoute(
             hasTorch = null
             cameraAttempt++
         },
+        modifier =
+            if (state.isManualEntryOpen) {
+                Modifier.clearAndSetSemantics {}
+            } else {
+                Modifier
+            },
         viewfinder = {
-            if (permission.status !is CameraPermissionStatus.NotGranted) {
+            if (permission.status !is CameraPermissionStatus.NotGranted && state.manualEntry != ManualEntryMode.Full) {
                 key(cameraAttempt) {
                     DisposableEffect(Unit) {
                         onDispose {
@@ -123,40 +126,13 @@ internal fun CheckInScannerRoute(
             }
         },
     )
+    CodeEntrySheet(state = state, onEvent = viewModel::onEvent)
     state.result?.let { result ->
         CheckInResultSheet(
             result = result,
             onDismiss = { viewModel.onEvent(CheckInScannerEvent.ResultDismissed) },
         )
     }
-}
-
-@Composable
-private fun ManualCodeEntry(
-    state: CheckInScannerUiState,
-    onEvent: (CheckInScannerEvent) -> Unit,
-) {
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = { onEvent(CheckInScannerEvent.ManualEntryDismissed) },
-    )
-    ManualCodeContent(
-        checkedIn = state.checkedIn,
-        totalAttendees = state.totalAttendees,
-        countFailed = state.countFailed,
-        code = state.manualCode,
-        isChecking = state.isChecking,
-        canSubmit = state.canSubmitCode,
-        result = state.manualResult,
-        hasFailed = state.manualFailed,
-        onCodeChange = { onEvent(CheckInScannerEvent.ManualCodeChanged(it)) },
-        onSubmit = { onEvent(CheckInScannerEvent.ManualCodeSubmitted) },
-        onRetryCount = { onEvent(CheckInScannerEvent.CountRetried) },
-        onBack = { onEvent(CheckInScannerEvent.ManualEntryDismissed) },
-        fieldModifier = Modifier.focusRequester(focusRequester),
-    )
 }
 
 private val CAMERA_START_TIMEOUT = 10.seconds

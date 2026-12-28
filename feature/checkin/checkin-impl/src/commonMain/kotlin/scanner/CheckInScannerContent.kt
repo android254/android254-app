@@ -211,7 +211,7 @@ internal fun CheckInScannerContent(
 }
 
 @Composable
-internal fun CheckedInCount(
+private fun CheckedInCount(
     checkedIn: Int?,
     totalAttendees: Int?,
     failed: Boolean,
