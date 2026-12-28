@@ -764,6 +764,19 @@ expect "DELETE /me/talk-submissions/{id}/panelists/me leaves the panel" 204 '. =
 call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
 expect "GET a panel invitation after leaving shows DECLINED" 200 '.myStatus == "DECLINED"'
 
+call DELETE "/me/talk-submissions/$PANEL_ID" "$GUEST_TOKEN"
+expect "DELETE a talk as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/talk-submissions/$PANEL_ID" "$BOLA_TOKEN"
+expect "DELETE another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call DELETE "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN"
+expect "DELETE a draft" 204 '. == null'
+call DELETE "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "DELETE a submitted talk" 204 '. == null'
+call GET "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "GET a deleted talk is not found" 404 '.code == "NOT_FOUND"'
+call DELETE "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "DELETE a talk again is not found" 404 '.code == "NOT_FOUND"'
+
 call GET "/members?q=Bola" "$TOKEN"
 expect "GET /members?q= finds a member before any block" 200 "[.items[].id] | index(\"$BOLA_ID\") != null"
 call POST "/members/$BOLA_ID/reports" "$GUEST_TOKEN" '{"reason": "SPAM"}'

@@ -68,6 +68,7 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/talk-submissions", handler: listMyTalkSubmissions },
   { method: "GET", path: "/me/talk-submissions/:id", handler: getTalkSubmission },
   { method: "PUT", path: "/me/talk-submissions/:id", handler: saveTalkSubmission },
+  { method: "DELETE", path: "/me/talk-submissions/:id", handler: deleteTalkSubmission },
   { method: "POST", path: "/me/talk-submissions/:id/submit", handler: submitTalkSubmission },
   { method: "POST", path: "/me/talk-submissions/:id/panelists", handler: invitePanelist },
   { method: "DELETE", path: "/me/talk-submissions/:id/panelists/me", handler: leavePanel },
@@ -567,6 +568,13 @@ async function saveTalkSubmission(req: Request, { id }: Params) {
   const { error } = await client.rpc("save_talk_submission", { p_submission: { ...body, id } });
   failOnConnection(error);
   return json(await loadTalkSubmission(client, memberId, id));
+}
+
+async function deleteTalkSubmission(req: Request, { id }: Params) {
+  const { client } = await signedInMember(req);
+  const { error } = await client.rpc("delete_talk_submission", { p_id: id });
+  failOnConnection(error);
+  return new Response(null, { status: 204 });
 }
 
 async function submitTalkSubmission(req: Request, { id }: Params) {
