@@ -18,7 +18,7 @@
 
 ## Deviations from spec
 
-- Design follow-up (27 Dec): the scanner and Home follow the 27 Dec Figma frames, which replace R3's permission explanation screen and earlier copy, and R4's no-ticket rule for organisers on Home. "Enter code" and doors are left out.
+- Design follow-up (27 Dec): the scanner and Home follow the 27 Dec Figma frames, which replace R3's permission explanation screen and earlier copy, and R4's no-ticket rule for organisers on Home. Doors are left out. "Enter code" came with #226, on a screen of our own, since Figma has no phone frame for typing the code.
 
 ## Test it yourself
 
@@ -57,10 +57,11 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - #224 (`feat/checkin-scanner`) has every review fix, the Figma scanner, the organiser card and ticket on Home, the ended-event wording, pull to refresh, and the error handling from the pre-merge audit. Main is merged up to #273 (26 Dec).
 - Don answered on Slack (20 Dec): organisers are always Going with a ticket and don't take seats; the role stays profile-wide (known issue for more chapters); online events RSVP with no limit, no ticket, no check-in. The contract records it; the backend part is Pending, and the app needs no change because event detail already shows what the API returns.
 - Review fixes (27 Dec): check-in is offered only in demo mode, and the camera permission is re-read on resume.
-- Next: the maintainer merges #224, then #226 and #227 take these changes. The audit found for them: the keyboard covers "Check in" (`imePadding` lost), Retry compares server and phone clocks, an expired sign-in reads as a connection problem, Retry does nothing offline, and Close should leave the scanner when check-in isn't possible.
+- #224 is merged (28 Dec, squashed as `fe2109f`). Next: #226, then #227, which still needs: Retry compares server and phone clocks, an expired sign-in reads as a connection problem, Retry does nothing offline, and Close should leave the scanner when check-in isn’t possible.
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
 - Checked on a device (27 and 28 Dec): the scanner, results in both themes, Home, past events and pull to refresh. Not checked: the camera and count error states.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
+- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in and follows the 27 Dec frames: "Enter code" in the scanner’s bottom row opens a quick sheet that grows to a full screen for many people; both and the scanned-ticket result share `CheckInPanel`. Reviewed on a phone on 28 Dec: rotating with a half-typed code keeps the code, the cursor and the keyboard layout; failures, slow checks, 200% font and a short screen hold up.
 
 ## Changes by task
 
@@ -120,6 +121,20 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 ### Fix after the PR 2 screenshots: Not on the list text
 - The device screenshots showed Not on the list quoting the raw QR text ("kke254:ticket:unknown-ZZ99ZZ"). R5 now says only the six-character code shows. The ViewModel derives it (a bare code as is, or the part after the last `-` of a ticket payload), `CheckInOutcome.NotOnList.code` is nullable, and a new string "No ticket for this event matches this code." covers no code. Previews cover both cases; 2 tests.
 - Implemented on Sonnet, passed review first time. Reviewer notes: typed codes must be uppercased before checking (Task 9 does this); a bare six-character QR that isn't a ticket shows as a code.
+
+### Task 8: ManualCodeField in core/ui
+- `core/ui/src/commonMain/kotlin/components/ManualCodeField.kt` (new): six monospace slots (titleMedium in the mono family) over a hidden `BasicTextField`; the active slot gets a primary border while focused. Characters keyboard, Done action. Previews: empty, `M4X`, `M4XK7Q`, disabled. README entry added.
+- A public `filterManualCode(input)` (A–Z/0–9, uppercase, six) is kept so Task 9's ViewModel reuses the same rule.
+- Haiku ran out of turns but finished after a restart; a Sonnet run started in parallel was stopped. Review: PASS. Reviewer note: the slots should hold at 200% (56dp slot, one glyph), but the previews haven't been looked at.
+
+### Task 9: Manual code in the ViewModel
+- State gains `isManualEntryOpen`, `manualCode` and a derived `canSubmitCode` (six characters, not checking); events `TypeCodeClicked`, `ManualCodeChanged` (through core/ui's `filterManualCode`) and `ManualCodeSubmitted`, which goes through the same `checkIn()` as a scan. Dismissing a result clears the code; the manual entry stays open. 6 new tests (12 in checkin-impl).
+- Implemented on Sonnet, review PASS. Reviewer notes: `MANUAL_CODE_LENGTH = 6` is defined privately in both the ViewModel's state and `ManualCodeField`, so they could drift; no test for a submit ignored while a result shows (`checkIn()` guards it).
+
+### Task 10: Manual code on the screen
+- When manual entry is open, a section replaces "Type the code instead" under the camera panel in every camera state: `ManualCodeField` ("Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits only when enabled. `imePadding()` keeps it above the keyboard (the camera panel shrinks). New strings `CheckInManualCodeLabel`, `CheckInManualCodeSubmit`; previews for manual entry empty and full.
+- Implemented on Sonnet, review PASS. Reviewer notes: the field doesn't take focus when it opens, so the organiser taps it for the keyboard (R6 doesn't ask for it; a `FocusRequester` would add it); a small preview refactor (`PREVIEW_EVENT_TITLE`).
+- Rework after #224 merged (28 Dec): the section under the camera is replaced by `CodeEntrySheet`, one surface that opens as a quick sheet over the camera and grows to a full screen (`ManualEntryMode.Quick`/`Full`), so the field, keyboard and a half-typed code carry over. The full screen opens directly when the camera is off or failed, and the camera stops behind it. `CheckInPanel` shows the count and every result (photo, badge, colour) and is also used by the scanned-ticket result sheet. `recentCheckIns` holds the last 20 people checked in this session. `ManualCodeField` is now a thin wrapper over `TextField` with the placeholder and help line Don asked for, and `MANUAL_CODE_LENGTH` is public. `TextField` gains `keyboardActions`. Typed codes skip the repeat-scan guard. Torch and "Enter code" stack when their labels don’t fit side by side.
 
 ### Figma copy (#224)
 - Scanner bar title "Check-in" (event-detail button stays "Check people in"); hint "Hold the ticket QR up to the camera"; all three result sheets titled "Ticket scanned".

@@ -45,4 +45,9 @@ class CameraPanelStateTest {
             cameraPanelState(CameraPermissionStatus.Unavailable, hasAnswered = false, isDelivering = false, hasFailed = true),
         )
     }
+
+    @Test
+    fun `only a starting or ready camera can scan`() {
+        assertEquals(listOf(CameraPanelState.Starting, CameraPanelState.Ready), CameraPanelState.entries.filter { it.isLive })
+    }
 }

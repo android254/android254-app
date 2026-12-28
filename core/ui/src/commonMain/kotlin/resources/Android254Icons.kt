@@ -65,6 +65,7 @@ object Android254Icons {
     val Work: DrawableResource get() = Res.drawable.ic_work
     val QrCodeScanner: DrawableResource get() = Res.drawable.ic_qr_code_scanner
     val OpenInNew: DrawableResource get() = Res.drawable.ic_open_in_new
+    val OpenInFull: DrawableResource get() = Res.drawable.ic_open_in_full
     val Lock: DrawableResource get() = Res.drawable.ic_lock
     val Menu: DrawableResource get() = Res.drawable.ic_menu
     val Apps: DrawableResource get() = Res.drawable.ic_apps

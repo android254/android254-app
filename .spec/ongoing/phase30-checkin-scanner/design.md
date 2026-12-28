@@ -26,7 +26,7 @@
 **Tradeoff:** None that matters at the door; "Scan next" is one tap.
 
 ### Manual code field in core/ui
-**Decision:** `ManualCodeField` goes in `core/ui` as a component, since Figma names it one (in the tabletop frame) and no existing field fits.
+**Decision:** `ManualCodeField` goes in `core/ui` as a component, since Figma names it one (in the tabletop frame) and wraps `TextField`, which is how the frame draws it.
 **Why:** The tabletop layout (post-MVP) will reuse it.
 **Tradeoff:** A README entry and component previews in addition to the screen.
 
@@ -46,9 +46,9 @@
 **Tradeoff:** When `NetworkCheckInRepository` is bound, the `CheckInAvailability` binding in `repositoryModule` must be switched too, or check-in stays hidden.
 
 ### Scanner follows the 27 Dec Figma frames; organisers get their ticket on Home
-**Decision:** The scanner is dark in both themes and follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code", the "6-character code" line and the door in the title are left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
-**Why:** Manual code entry belongs to a later PR, doors don't exist yet, and the Home frame shows the ticket.
-**Tradeoff:** The bottom row has one button until "Enter code" arrives. The dimming outside the frame is ours, for legibility; the frames show a plain black camera.
+**Decision:** The camera screen is dark in both themes, while code entry and the scanned-ticket sheet follow the app’s theme, as the light sheet in Figma does. It follows the 27 Dec frames: count, corner frame, hint, torch, and a "Camera access is off" screen with "Open settings". The camera is requested once on opening, with no explanation screen. "Enter code" opens a quick sheet for one person, which grows to a full screen for typing many codes; with no camera the full screen opens at once. This is ours because Figma has no phone frame for it. Results show in place in a coloured panel with the person’s photo, and the scanned-ticket sheet uses the same panel. The door in the title is left out. On the event day an organiser's ticket card shows on Home below the check-in card; the Events list and event page still show none.
+**Why:** Doors don't exist yet, and the Home frame shows the ticket.
+**Tradeoff:** The dimming outside the frame is ours, for legibility; the frames show a plain black camera.
 
 ### Ended events speak in the past tense
 One rule, `hasEnded` (`endsAt < now`), drives the Events badges and event detail with no timer; Home hides the ticket from `endsAt` itself, matching when check-in closes and when Home already recomputes.

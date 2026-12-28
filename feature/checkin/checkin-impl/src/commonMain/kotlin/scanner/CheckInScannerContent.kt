@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,6 +54,7 @@ import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.TopBar
+import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
@@ -79,6 +78,7 @@ internal fun CheckInScannerContent(
     onBack: () -> Unit,
     onToggleTorch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEnterCode: () -> Unit,
     onDismissFailure: () -> Unit,
     onRetryCount: () -> Unit,
     onRetryCamera: () -> Unit,
@@ -98,8 +98,7 @@ internal fun CheckInScannerContent(
                 )
             },
         ) { padding ->
-            val isLive = camera == CameraPanelState.Starting || camera == CameraPanelState.Ready
-            val hasViewfinder = (isLive || camera == CameraPanelState.Failed) && !checkInFailed
+            val hasViewfinder = (camera.isLive || camera == CameraPanelState.Failed) && !checkInFailed
             val count: @Composable () -> Unit = { CheckedInCount(checkedIn, totalAttendees, countFailed, onRetryCount) }
             var frameBounds by remember { mutableStateOf<Rect?>(null) }
             var cameraOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -115,7 +114,7 @@ internal fun CheckInScannerContent(
                     .drawWithContent {
                         drawContent()
                         if (hasViewfinder) {
-                            if (isLive) {
+                            if (camera.isLive) {
                                 drawSurround(surround, frameBounds?.translate(-cameraOrigin))
                             } else {
                                 drawRect(scrim)
@@ -202,6 +201,7 @@ internal fun CheckInScannerContent(
                     torchOn = torchOn,
                     onToggleTorch = onToggleTorch,
                     onOpenSettings = onOpenSettings,
+                    onEnterCode = onEnterCode,
                     onRetryCamera = onRetryCamera,
                 )
             }
@@ -438,44 +438,26 @@ private fun ScannerActions(
     torchOn: Boolean,
     onToggleTorch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEnterCode: () -> Unit,
     onRetryCamera: () -> Unit,
 ) {
+    if (camera == null) {
+        return
+    }
     val spacing = Android254Theme.spacing
+    val hasTorchButton = camera == CameraPanelState.Ready && hasTorch
     Android254Theme(darkTheme = false) {
-        Row(
+        Column(
             Modifier
                 .fillMaxWidth()
-                .padding(start = spacing.space40, end = spacing.space40, bottom = spacing.space24)
-                .defaultMinSize(minHeight = Android254Theme.sizes.touchMin),
-            horizontalArrangement = Arrangement.spacedBy(spacing.space12),
+                .padding(start = spacing.space40, end = spacing.space40, bottom = spacing.space24),
+            verticalArrangement = Arrangement.spacedBy(spacing.space12),
         ) {
-            if (camera == CameraPanelState.Ready && hasTorch) {
-                Button(
-                    text = stringResource(Android254Strings.CheckInScannerTorch),
-                    onClick = onToggleTorch,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .semantics { toggleableState = ToggleableState(torchOn) },
-                    style =
-                        if (torchOn) {
-                            ButtonStyle.Filled
-                        } else {
-                            ButtonStyle.Inverse
-                        },
-                    leadingIcon =
-                        if (torchOn) {
-                            Android254Icons.FlashlightOn
-                        } else {
-                            Android254Icons.FlashlightOff
-                        },
-                )
-            }
             if (camera == CameraPanelState.Off) {
                 Button(
                     text = stringResource(Android254Strings.CheckInDeniedAction),
                     onClick = onOpenSettings,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     leadingIcon = Android254Icons.Settings,
                 )
             }
@@ -483,8 +465,84 @@ private fun ScannerActions(
                 Button(
                     text = stringResource(Android254Strings.CheckInCameraFailedAction),
                     onClick = onRetryCamera,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            SideBySideOrStacked(gap = spacing.space12) {
+                if (hasTorchButton) {
+                    TorchButton(torchOn, onToggleTorch)
+                }
+                Button(
+                    text = stringResource(Android254Strings.CheckInScannerEnterCode),
+                    onClick = onEnterCode,
+                    colors = ButtonStyle.Inverse.colors(MaterialTheme.colorScheme),
+                    horizontalPadding = spacing.space12,
+                    leadingIcon = Android254Icons.Edit,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TorchButton(
+    torchOn: Boolean,
+    onToggleTorch: () -> Unit,
+) {
+    val style =
+        if (torchOn) {
+            ButtonStyle.Filled
+        } else {
+            ButtonStyle.Inverse
+        }
+    Button(
+        text = stringResource(Android254Strings.CheckInScannerTorch),
+        onClick = onToggleTorch,
+        colors = style.colors(MaterialTheme.colorScheme),
+        horizontalPadding = Android254Theme.spacing.space12,
+        modifier = Modifier.semantics { toggleableState = ToggleableState(torchOn) },
+        leadingIcon =
+            if (torchOn) {
+                Android254Icons.FlashlightOn
+            } else {
+                Android254Icons.FlashlightOff
+            },
+    )
+}
+
+@Composable
+private fun SideBySideOrStacked(
+    gap: Dp,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val count = measurables.size.coerceAtLeast(1)
+        val share = (constraints.maxWidth - gapPx * (count - 1)) / count
+        val fits = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= share }
+        val width =
+            if (fits) {
+                share
+            } else {
+                constraints.maxWidth
+            }
+        val placeables = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+        val height =
+            if (fits) {
+                placeables.maxOfOrNull { it.height } ?: 0
+            } else {
+                placeables.sumOf { it.height } + gapPx * (placeables.size - 1)
+            }
+        layout(constraints.maxWidth, height) {
+            var offset = 0
+            placeables.forEach { placeable ->
+                if (fits) {
+                    placeable.placeRelative(offset, 0)
+                    offset += placeable.width + gapPx
+                } else {
+                    placeable.placeRelative(0, offset)
+                    offset += placeable.height + gapPx
+                }
             }
         }
     }
@@ -534,6 +592,7 @@ private fun CheckInScannerContentPreview(
             onBack = {},
             onToggleTorch = {},
             onOpenSettings = {},
+            onEnterCode = {},
             onDismissFailure = {},
             onRetryCount = {},
             onRetryCamera = {},
@@ -567,6 +626,7 @@ private fun CheckInScannerContentShortPreview() {
             onBack = {},
             onToggleTorch = {},
             onOpenSettings = {},
+            onEnterCode = {},
             onDismissFailure = {},
             onRetryCount = {},
             onRetryCamera = {},

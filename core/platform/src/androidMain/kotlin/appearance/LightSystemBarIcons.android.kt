@@ -10,9 +10,9 @@ import kotlinx.coroutines.awaitCancellation
 
 @Suppress("DEPRECATION")
 @Composable
-actual fun LightSystemBarIcons() {
+actual fun LightSystemBarIcons(navigationBar: Boolean) {
     val window = LocalActivity.current?.window
-    LaunchedEffect(window) {
+    LaunchedEffect(window, navigationBar) {
         if (window == null) {
             return@LaunchedEffect
         }
@@ -22,7 +22,9 @@ actual fun LightSystemBarIcons() {
         val navigationBarColor = window.navigationBarColor
         val contrastEnforced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && window.isNavigationBarContrastEnforced
         controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
+        if (navigationBar) {
+            controller.isAppearanceLightNavigationBars = false
+        }
         window.navigationBarColor = Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false

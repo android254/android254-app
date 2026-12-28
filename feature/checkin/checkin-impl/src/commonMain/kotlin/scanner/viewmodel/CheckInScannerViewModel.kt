@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.ui.components.filterManualCode
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
@@ -36,16 +37,70 @@ class CheckInScannerViewModel(
     override fun onEvent(event: CheckInScannerEvent) {
         when (event) {
             is CheckInScannerEvent.QrScanned -> {
-                checkIn(event.payload)
+                onScanned(event.payload)
             }
 
             CheckInScannerEvent.ResultDismissed -> {
                 ignoreHandledPayload()
-                setState { copy(result = null) }
+                setState { copy(result = null, manualCode = "") }
+            }
+
+            is CheckInScannerEvent.EnterCodeClicked -> {
+                val mode =
+                    if (event.canScan) {
+                        ManualEntryMode.Quick
+                    } else {
+                        ManualEntryMode.Full
+                    }
+                setState { copy(manualEntry = mode) }
+            }
+
+            CheckInScannerEvent.ManualEntryExpanded -> {
+                if (state.value.isManualEntryOpen) {
+                    setState {
+                        copy(
+                            manualEntry = ManualEntryMode.Full,
+                            manualResult = manualResult.takeUnless { showsManualResult },
+                        )
+                    }
+                }
+            }
+
+            CheckInScannerEvent.ManualEntryDismissed -> {
+                ignoredPayloadSeenAt = clock.now()
+                setState {
+                    copy(
+                        manualEntry = null,
+                        manualCode = manualCode.takeIf { isChecking }.orEmpty(),
+                        manualResult = null,
+                        manualFailed = false,
+                    )
+                }
+            }
+
+            is CheckInScannerEvent.ManualCodeChanged -> {
+                val code = filterManualCode(event.value)
+                if (!state.value.isChecking && code != state.value.manualCode) {
+                    setState {
+                        copy(
+                            manualCode = code,
+                            manualResult = null,
+                            manualFailed = false,
+                        )
+                    }
+                }
+            }
+
+            CheckInScannerEvent.ManualCodeSubmitted -> {
+                if (state.value.canSubmitCode) {
+                    handledPayload = null
+                    checkIn(state.value.manualCode, isTyped = true)
+                }
             }
 
             CheckInScannerEvent.FailureDismissed -> {
-                setState { copy(checkInFailed = false) }
+                ignoredPayloadSeenAt = clock.now()
+                setState { copy(checkInFailed = false, manualCode = "") }
             }
 
             CheckInScannerEvent.CountRetried -> {
@@ -89,7 +144,7 @@ class CheckInScannerViewModel(
     private fun CheckInScannerUiState.withCountFailure(): CheckInScannerUiState = copy(countFailed = (eventFailed && totalAttendees == null) || (summaryFailed && checkedIn == null))
 
     private fun ignoreHandledPayload() {
-        ignoredPayload = handledPayload
+        ignoredPayload = handledPayload ?: ignoredPayload
         ignoredPayloadSeenAt = clock.now()
     }
 
@@ -103,23 +158,57 @@ class CheckInScannerViewModel(
         return isStillInView
     }
 
-    private fun checkIn(payload: String) {
-        val current = state.value
-        if (current.isChecking || current.result != null || current.checkInFailed) {
-            return
-        }
-        if (isStillInView(payload)) {
+    private fun onScanned(payload: String) {
+        if (isBusy() || state.value.isManualEntryOpen || isStillInView(payload)) {
             return
         }
         handledPayload = payload
         ignoredPayload = null
-        setState { copy(isChecking = true) }
+        checkIn(payload)
+    }
+
+    private fun isBusy(): Boolean = state.value.isChecking || state.value.result != null || state.value.checkInFailed
+
+    private fun checkIn(
+        payload: String,
+        isTyped: Boolean = false,
+    ) {
+        if (isBusy()) {
+            return
+        }
+        setState { copy(isChecking = true, manualResult = null, manualFailed = false) }
         viewModelScope.launch {
             val response = checkInRepository.checkIn(eventId, payload)
-            setState { copy(isChecking = false) }
+            val staysInManualEntry = isTyped && state.value.isManualEntryOpen
+            setState { copy(isChecking = false, manualEntry = manualEntry.takeIf { staysInManualEntry }) }
             response
-                .onSuccess { outcome -> setState { copy(result = outcome.toOutcome()) } }
-                .onFailure { setState { copy(checkInFailed = true) } }
+                .onSuccess { result ->
+                    val outcome = result.toOutcome()
+                    if (outcome is CheckInOutcome.CheckedIn) {
+                        setState { copy(recentCheckIns = (listOf(outcome) + recentCheckIns).take(RECENT_LIMIT)) }
+                    }
+                    if (staysInManualEntry) {
+                        showManualResult(outcome)
+                    } else {
+                        setState { copy(result = outcome) }
+                    }
+                }.onFailure {
+                    if (staysInManualEntry) {
+                        setState { copy(manualResult = null, manualFailed = true) }
+                    } else {
+                        setState { copy(checkInFailed = true) }
+                    }
+                }
+        }
+    }
+
+    private fun showManualResult(outcome: CheckInOutcome) {
+        setState {
+            copy(
+                manualCode = manualCode.takeIf { outcome == CheckInOutcome.NotOnList }.orEmpty(),
+                manualResult = outcome,
+                manualFailed = false,
+            )
         }
     }
 
@@ -132,5 +221,6 @@ class CheckInScannerViewModel(
 
     private companion object {
         val REREAD_GAP = 3.seconds
+        const val RECENT_LIMIT = 20
     }
 }

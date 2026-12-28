@@ -95,13 +95,23 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
 - **iOS:** sets the windows' `overrideUserInterfaceStyle`, or clears it when `followsSystem` is true. Unverified on a device.
 - **Tests:** none in code. Check it on a device: choose the theme the phone isn't using, and read the status bar.
 
-`LightSystemBarIcons()` (`appearance/LightSystemBarIcons.kt`) is for a screen that is dark in both themes, such as the
+`LightSystemBarIcons(navigationBar: Boolean = true)` (`appearance/LightSystemBarIcons.kt`) is for a screen that is dark in both themes, such as the
 check-in scanner. While it is in the composition, the status and navigation bar icons are light and the navigation bar
-has no scrim; leaving restores what was there.
+has no scrim; leaving restores what was there. Pass `navigationBar = false` while a sheet in the app's theme covers the
+bottom of the screen, so the navigation icons keep that theme's colour.
 
 - **Android:** changes the Activity window through `WindowInsetsControllerCompat`. With no Activity it does nothing.
 - **iOS:** overrides the windows' style to dark and restores it. Unverified on a device.
 - **Tests:** none in code. Check it on a device in the light theme.
+
+`ResizeForKeyboard()` (`appearance/ResizeForKeyboard.kt`) is for a screen whose text field sits low, such as the
+check-in code sheet. While it is in the composition, the keyboard only changes the window insets, so the screen must use
+`imePadding()` or `WindowInsets.safeDrawing`. Without it, Android may also slide the whole window up.
+
+- **Android:** sets the Activity window's soft input mode to `ADJUST_RESIZE` and restores the previous mode on
+  leaving. It asks twice, because Android drops a change made while the screen first appears, such as after a rotation.
+- **iOS:** does nothing.
+- **Tests:** none in code. Check it on a device by opening the keyboard for a field near the bottom.
 
 ## Camera permission
 

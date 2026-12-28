@@ -162,6 +162,7 @@ App resources live in `core/ui/src/resources` (package `ke.kotlinke.android254.c
 
 - Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
 - `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
+- `Icon/open_in_full` isn’t in Figma. It is the Material glyph, for the button that opens a sheet as a full screen.
 - To add an icon, export it from Figma as an Android vector drawable named `ic_<name>.xml` in snake_case after the Figma name, then add an accessor to `Android254Icons` and an entry to the catalog.
 
 ```kotlin
@@ -419,8 +420,8 @@ A labelled text field for a form, single-line or multiline, from Figma's TextFie
 
 States, from Figma: Enabled, Focused, Error and Disabled. The field has a 12dp radius and a `surfaceContainerLowest` fill. Enabled draws a 1dp `outline` border, Focused draws 2dp `primary`, and Error draws 2dp `error`, with a trailing error icon and the error text. Disabled draws a `surfaceContainerHighest` fill, an `outlineVariant` border, and the whole field at 60%. Single-line fields are at least 56dp tall, and multiline fields at least 136dp. The field grows with its text.
 
-- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default)`.
-- `keyboardOptions` goes to the underlying text field. Pass `KeyboardType.Uri` with `autoCorrectEnabled = false` and `KeyboardCapitalization.None` for a link field, so Gboard doesn't insert a space after the period. The default is the plain text keyboard.
+- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default)`.
+- `keyboardOptions` and `keyboardActions` go to the underlying text field. Pass `KeyboardType.Uri` with `autoCorrectEnabled = false` and `KeyboardCapitalization.None` for a link field, so Gboard doesn't insert a space after the period. The default is the plain text keyboard.
 - `placeholder` is a hint in `onSurfaceVariant` at `bodyLarge`, drawn only while `value` is empty (`showPlaceholder(value, placeholder)`, unit-tested). Figma's Enabled variant shows one.
 - Semantics, as Material 3 does it: the label and the field are merged into one node (`mergeDescendants`), with the error on that node. TalkBack reads the label, then the value. While the value is empty it reads the placeholder instead, because the placeholder is only composed then. Nothing is announced twice. No `contentDescription` is set on the text field, so the typed value is never replaced.
 - `errorText` puts the field in the Error state, and replaces `supportingText` with the error text. The error is also announced to TalkBack.
@@ -463,6 +464,31 @@ SearchField(
     placeholder = "Search roles, companies, skills",
     onFilters = onOpenFilters,
     appliedFilters = activeFilterCount,
+)
+```
+
+### ManualCodeField
+
+A `TextField` for a six-character code, as in Figma's check-in frames: a label above, a placeholder, and a help line below. It's for typing a short code, such as a ticket code at the door.
+
+- **Use when** a screen needs a short alphanumeric code typed by hand, such as a ticket code the scanner can't read.
+- **Don't use when** the input is free text (use `TextField`), a search (use `SearchField`), or the code can be scanned.
+
+- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, supportingText: String? = null, errorText: String? = null, enabled: Boolean = true, onDone: () -> Unit = {})`.
+- The field keeps only letters and digits, uppercases them and stops at six characters before `onValueChange` is called. `filterManualCode(input)` does that filtering, and `MANUAL_CODE_LENGTH` is the length. Both are public, so a ViewModel can apply the same rule.
+- The keyboard starts in capitals with autocorrect off, and its action is Done. `onDone` runs when Done is pressed, so a caller can submit the code there.
+- Focus, error and disabled states and TalkBack come from `TextField`. A disabled field loses focus, so keep it enabled while a code is being checked if the keyboard should stay up.
+- Previews: empty, partial (`M4X`), full (`M4XK7Q`), error and disabled, in `@Android254ComponentPreviews`.
+
+```kotlin
+var code by remember { mutableStateOf("") }
+
+ManualCodeField(
+    value = code,
+    onValueChange = { code = it },
+    label = "Ticket code",
+    placeholder = "e.g. KK7F3Q",
+    onDone = onCheckIn,
 )
 ```
 

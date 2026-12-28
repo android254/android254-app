@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +25,8 @@ import ke.kotlinke.android254.core.platform.qr.QrScanner
 import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerEvent
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerViewModel
+import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.ManualEntryMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -35,7 +38,8 @@ internal fun CheckInScannerRoute(
     onBack: () -> Unit,
 ) {
     val viewModel: CheckInScannerViewModel = koinViewModel(key = key.eventId) { parametersOf(EventId(key.eventId)) }
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Immediate, so a fast typist's next letter never lands on an older value of the code field.
+    val state by viewModel.state.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
     val permission = rememberCameraPermission()
     var hasRequestedCamera by rememberSaveable { mutableStateOf(false) }
     var torchOn by rememberSaveable { mutableStateOf(false) }
@@ -51,7 +55,7 @@ internal fun CheckInScannerRoute(
         )
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val isAwaitingFrames =
-        camera == CameraPanelState.Starting && permission.status == CameraPermissionStatus.Granted && !state.checkInFailed
+        camera == CameraPanelState.Starting && permission.status == CameraPermissionStatus.Granted && !state.checkInFailed && !state.isManualEntryOpen
     LaunchedEffect(isAwaitingFrames, cameraAttempt, lifecycle) {
         if (isAwaitingFrames) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -66,7 +70,9 @@ internal fun CheckInScannerRoute(
             permission.request()
         }
     }
-    LightSystemBarIcons()
+    if (state.manualEntry != ManualEntryMode.Full) {
+        LightSystemBarIcons(navigationBar = state.manualEntry == null)
+    }
     CheckInScannerContent(
         camera = camera,
         checkedIn = state.checkedIn,
@@ -79,6 +85,7 @@ internal fun CheckInScannerRoute(
         onBack = onBack,
         onToggleTorch = { torchOn = !torchOn },
         onOpenSettings = permission::openSettings,
+        onEnterCode = { viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = camera.isLive)) },
         onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         onRetryCount = { viewModel.onEvent(CheckInScannerEvent.CountRetried) },
         onRetryCamera = {
@@ -86,8 +93,14 @@ internal fun CheckInScannerRoute(
             hasTorch = null
             cameraAttempt++
         },
+        modifier =
+            if (state.isManualEntryOpen) {
+                Modifier.clearAndSetSemantics {}
+            } else {
+                Modifier
+            },
         viewfinder = {
-            if (permission.status !is CameraPermissionStatus.NotGranted) {
+            if (permission.status !is CameraPermissionStatus.NotGranted && state.manualEntry != ManualEntryMode.Full) {
                 key(cameraAttempt) {
                     DisposableEffect(Unit) {
                         onDispose {
@@ -112,6 +125,7 @@ internal fun CheckInScannerRoute(
             }
         },
     )
+    CodeEntrySheet(state = state, onEvent = viewModel::onEvent)
     state.result?.let { result ->
         CheckInResultSheet(
             result = result,
