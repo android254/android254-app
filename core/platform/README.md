@@ -95,9 +95,10 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
 - **iOS:** sets the windows' `overrideUserInterfaceStyle`, or clears it when `followsSystem` is true. Unverified on a device.
 - **Tests:** none in code. Check it on a device: choose the theme the phone isn't using, and read the status bar.
 
-`LightSystemBarIcons()` (`appearance/LightSystemBarIcons.kt`) is for a screen that is dark in both themes, such as the
+`LightSystemBarIcons(navigationBar: Boolean = true)` (`appearance/LightSystemBarIcons.kt`) is for a screen that is dark in both themes, such as the
 check-in scanner. While it is in the composition, the status and navigation bar icons are light and the navigation bar
-has no scrim; leaving restores what was there.
+has no scrim; leaving restores what was there. Pass `navigationBar = false` while a sheet in the app's theme covers the
+bottom of the screen, so the navigation icons keep that theme's colour.
 
 - **Android:** changes the Activity window through `WindowInsetsControllerCompat`. With no Activity it does nothing.
 - **iOS:** overrides the windows' style to dark and restores it. Unverified on a device.

@@ -129,22 +129,20 @@ internal fun CodeEntrySheet(
             focusManager.clearFocus()
         }
     }
-    Android254Theme(darkTheme = true) {
-        val slide = sheetSpec<IntOffset>()
-        val fade = Android254Theme.motion.effects<Float>()
-        AnimatedVisibility(
-            visible = isOpen,
-            modifier = modifier,
-            enter = fadeIn(fade),
-            exit = fadeOut(sheetSpec()),
-        ) {
-            GrowingSheet(
-                state = lastOpen.state,
-                isOpen = isOpen,
-                onEvent = onEvent,
-                sheetModifier = Modifier.animateEnterExit(slideInVertically(slide) { it }, slideOutVertically(slide) { it }),
-            )
-        }
+    val slide = sheetSpec<IntOffset>()
+    val fade = Android254Theme.motion.effects<Float>()
+    AnimatedVisibility(
+        visible = isOpen,
+        modifier = modifier,
+        enter = fadeIn(fade),
+        exit = fadeOut(sheetSpec()),
+    ) {
+        GrowingSheet(
+            state = lastOpen.state,
+            isOpen = isOpen,
+            onEvent = onEvent,
+            sheetModifier = Modifier.animateEnterExit(slideInVertically(slide) { it }, slideOutVertically(slide) { it }),
+        )
     }
 }
 

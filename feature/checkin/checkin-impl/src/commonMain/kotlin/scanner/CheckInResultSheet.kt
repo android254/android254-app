@@ -13,7 +13,6 @@ import ke.kotlinke.android254.core.ui.components.BottomSheetContent
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
-import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInOutcome
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -31,20 +30,18 @@ internal fun CheckInResultSheet(
             is CheckInOutcome.AlreadyCheckedIn -> stringResource(Android254Strings.CheckInResultScanNext)
             CheckInOutcome.NotOnList -> stringResource(Android254Strings.CheckInResultScanAgain)
         }
-    Android254Theme(darkTheme = true) {
-        frame(
-            stringResource(Android254Strings.CheckInResultTitle),
-            stringResource(Android254Strings.SheetClose),
-            BottomSheetAction(actionLabel, onDismiss),
-            onDismiss,
-        ) {
-            CheckInPanel(
-                content = CheckInPanelContent.Result(result),
-                size = CheckInPanelSize.Sheet,
-                modifier = modifier,
-                animatesIn = true,
-            )
-        }
+    frame(
+        stringResource(Android254Strings.CheckInResultTitle),
+        stringResource(Android254Strings.SheetClose),
+        BottomSheetAction(actionLabel, onDismiss),
+        onDismiss,
+    ) {
+        CheckInPanel(
+            content = CheckInPanelContent.Result(result),
+            size = CheckInPanelSize.Sheet,
+            modifier = modifier,
+            animatesIn = true,
+        )
     }
 }
 

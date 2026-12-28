@@ -70,7 +70,9 @@ internal fun CheckInScannerRoute(
             permission.request()
         }
     }
-    LightSystemBarIcons()
+    if (state.manualEntry != ManualEntryMode.Full) {
+        LightSystemBarIcons(navigationBar = state.manualEntry == null)
+    }
     CheckInScannerContent(
         camera = camera,
         checkedIn = state.checkedIn,

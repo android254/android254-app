@@ -8,7 +8,7 @@ import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIWindow
 
 @Composable
-actual fun LightSystemBarIcons() {
+actual fun LightSystemBarIcons(navigationBar: Boolean) {
     LaunchedEffect(Unit) {
         val previous =
             UIApplication.sharedApplication.windows
