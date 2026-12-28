@@ -89,7 +89,7 @@ class CheckInScannerViewModelTest {
             assertEquals(Fixtures.meTicket.attendeeName, result.attendeeName)
             assertEquals(Fixtures.meTicket.entryType, result.entryType)
             assertEquals(Instant.parse("2027-01-23T06:15:00Z"), result.checkedInAt)
-            assertEquals(false, viewModel.state.value.isChecking)
+            assertFalse(viewModel.state.value.isChecking)
         }
 
     @Test
@@ -301,6 +301,20 @@ class CheckInScannerViewModelTest {
 
             assertNull(viewModel.state.value.result)
             assertTrue(viewModel.state.value.isManualEntryOpen)
+        }
+
+    @Test
+    fun `a scan that finishes after manual entry opens shows its result on the scanner`() =
+        runTest {
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(latency = 1.seconds)))
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = true))
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeChanged("M4X"))
+
+            advanceUntilIdle()
+
+            assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+            assertFalse(viewModel.state.value.isManualEntryOpen)
         }
 
     @Test

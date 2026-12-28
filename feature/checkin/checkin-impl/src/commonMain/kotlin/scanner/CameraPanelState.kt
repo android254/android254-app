@@ -2,7 +2,16 @@ package ke.kotlinke.android254.feature.checkin.impl.scanner
 
 import ke.kotlinke.android254.core.platform.permission.CameraPermissionStatus
 
-internal enum class CameraPanelState { Starting, Ready, Off, Failed, Unavailable }
+internal enum class CameraPanelState {
+    Starting,
+    Ready,
+    Off,
+    Failed,
+    Unavailable,
+    ;
+
+    val isLive: Boolean get() = this == Starting || this == Ready
+}
 
 internal fun cameraPanelState(
     status: CameraPermissionStatus,

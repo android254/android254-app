@@ -310,7 +310,7 @@ private fun AnimatedVisibilityScope.NotCheckedPanel(size: CheckInPanelSize) {
     val colors = panelColors(CheckInPanelContent.NotChecked)
     PanelRow(
         chip = stringResource(Android254Strings.CheckInPanelFailedChip),
-        headline = stringResource(Android254Strings.CheckInPanelFailedTitle),
+        headline = stringResource(Android254Strings.CheckInFailedTitle),
         body = stringResource(Android254Strings.CheckInPanelFailedBody),
         colors = colors,
         size = size,

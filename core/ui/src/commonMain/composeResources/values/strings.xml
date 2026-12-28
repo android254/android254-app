@@ -749,14 +749,12 @@
     <string name="checkin_manual_code_not_on_list">Not on the RSVP list. Check the code and try again.</string>
     <string name="checkin_manual_code_failed">Couldn’t check in. Check your connection and try again.</string>
     <string name="checkin_manual_code_submit">Check in</string>
-    <string name="checkin_manual_code_quick_help">Type the 6-character code on the ticket</string>
     <string name="checkin_manual_code_retype">Check the code and try again</string>
     <string name="checkin_manual_code_expand">Open full screen</string>
     <string name="checkin_manual_code_another">Enter another code</string>
     <string name="checkin_panel_still_to_arrive">%1$d still to arrive</string>
     <string name="checkin_panel_not_on_list">Not on the list</string>
     <string name="checkin_panel_failed_chip">Check your connection</string>
-    <string name="checkin_panel_failed_title">Not checked in</string>
     <string name="checkin_panel_failed_body">Your code is kept. Try again</string>
     <string name="checkin_recent_title">Recent check-ins</string>
     <string name="checkin_scanner_starting">Starting camera…</string>

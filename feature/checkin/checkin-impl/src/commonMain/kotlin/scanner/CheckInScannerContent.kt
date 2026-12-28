@@ -98,8 +98,7 @@ internal fun CheckInScannerContent(
                 )
             },
         ) { padding ->
-            val isLive = camera == CameraPanelState.Starting || camera == CameraPanelState.Ready
-            val hasViewfinder = (isLive || camera == CameraPanelState.Failed) && !checkInFailed
+            val hasViewfinder = (camera.isLive || camera == CameraPanelState.Failed) && !checkInFailed
             val count: @Composable () -> Unit = { CheckedInCount(checkedIn, totalAttendees, countFailed, onRetryCount) }
             var frameBounds by remember { mutableStateOf<Rect?>(null) }
             var cameraOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -115,7 +114,7 @@ internal fun CheckInScannerContent(
                     .drawWithContent {
                         drawContent()
                         if (hasViewfinder) {
-                            if (isLive) {
+                            if (camera.isLive) {
                                 drawSurround(surround, frameBounds?.translate(-cameraOrigin))
                             } else {
                                 drawRect(scrim)

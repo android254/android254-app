@@ -61,7 +61,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
 - Checked on a device (27 and 28 Dec): the scanner, results in both themes, Home, past events and pull to refresh. Not checked: the camera and count error states.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
-- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in and follows the 27 Dec frames: "Enter code" in the scanner’s bottom row opens a quick sheet that grows to a full screen for many people; both and the scanned-ticket result share `CheckInPanel`.
+- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in and follows the 27 Dec frames: "Enter code" in the scanner’s bottom row opens a quick sheet that grows to a full screen for many people; both and the scanned-ticket result share `CheckInPanel`. Reviewed on a phone on 28 Dec: rotating with a half-typed code keeps the code, the cursor and the keyboard layout; failures, slow checks, 200% font and a short screen hold up.
 
 ## Changes by task
 

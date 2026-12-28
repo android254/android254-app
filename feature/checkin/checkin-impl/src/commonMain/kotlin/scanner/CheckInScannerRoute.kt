@@ -83,10 +83,7 @@ internal fun CheckInScannerRoute(
         onBack = onBack,
         onToggleTorch = { torchOn = !torchOn },
         onOpenSettings = permission::openSettings,
-        onEnterCode = {
-            val canScan = camera == CameraPanelState.Starting || camera == CameraPanelState.Ready
-            viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan))
-        },
+        onEnterCode = { viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = camera.isLive)) },
         onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         onRetryCount = { viewModel.onEvent(CheckInScannerEvent.CountRetried) },
         onRetryCamera = {

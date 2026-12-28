@@ -425,7 +425,8 @@ private fun CodeForm(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(isOpen) {
-        if (isOpen) {
+        // A field that is recreated with text starts with its cursor before it, so only an empty one is focused.
+        if (isOpen && state.manualCode.isEmpty()) {
             focusRequester.requestFocus()
         }
     }
@@ -435,14 +436,7 @@ private fun CodeForm(
         label = stringResource(Android254Strings.CheckInManualCodeLabel),
         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
         placeholder = stringResource(Android254Strings.CheckInManualCodePlaceholder),
-        supportingText =
-            stringResource(
-                if (isFull) {
-                    Android254Strings.CheckInManualCodeHelp
-                } else {
-                    Android254Strings.CheckInManualCodeQuickHelp
-                },
-            ),
+        supportingText = stringResource(Android254Strings.CheckInManualCodeHelp),
         errorText =
             when {
                 state.manualFailed && !isFull -> stringResource(Android254Strings.CheckInManualCodeFailed)

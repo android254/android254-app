@@ -14,8 +14,12 @@ actual fun ResizeForKeyboard() {
             return@DisposableEffect onDispose {}
         }
         val previous = window.attributes.softInputMode
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        val resize = Runnable { window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
+        resize.run()
+        // Android drops a change made while the window first appears, such as after a rotation, so ask again after it.
+        window.decorView.post(resize)
         onDispose {
+            window.decorView.removeCallbacks(resize)
             // Android ignores a return to "unspecified" and would keep resizing, so ask for its default, pan.
             val isUnspecified = previous and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST == 0
             window.setSoftInputMode(

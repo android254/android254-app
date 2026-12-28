@@ -732,14 +732,12 @@ object Android254Strings {
     val CheckInManualCodeNotOnList: StringResource get() = Res.string.checkin_manual_code_not_on_list
     val CheckInManualCodeFailed: StringResource get() = Res.string.checkin_manual_code_failed
     val CheckInManualCodeSubmit: StringResource get() = Res.string.checkin_manual_code_submit
-    val CheckInManualCodeQuickHelp: StringResource get() = Res.string.checkin_manual_code_quick_help
     val CheckInManualCodeRetype: StringResource get() = Res.string.checkin_manual_code_retype
     val CheckInManualCodeExpand: StringResource get() = Res.string.checkin_manual_code_expand
     val CheckInManualCodeAnother: StringResource get() = Res.string.checkin_manual_code_another
     val CheckInPanelStillToArrive: StringResource get() = Res.string.checkin_panel_still_to_arrive
     val CheckInPanelNotOnList: StringResource get() = Res.string.checkin_panel_not_on_list
     val CheckInPanelFailedChip: StringResource get() = Res.string.checkin_panel_failed_chip
-    val CheckInPanelFailedTitle: StringResource get() = Res.string.checkin_panel_failed_title
     val CheckInPanelFailedBody: StringResource get() = Res.string.checkin_panel_failed_body
     val CheckInRecentTitle: StringResource get() = Res.string.checkin_recent_title
     val CheckInDeniedTitle: StringResource get() = Res.string.checkin_denied_title

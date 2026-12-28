@@ -108,7 +108,7 @@ check-in code sheet. While it is in the composition, the keyboard only changes t
 `imePadding()` or `WindowInsets.safeDrawing`. Without it, Android may also slide the whole window up.
 
 - **Android:** sets the Activity window's soft input mode to `ADJUST_RESIZE` and restores the previous mode on
-  leaving. Call it when the field is about to open, not while the screen first appears: Android drops a change made then.
+  leaving. It asks twice, because Android drops a change made while the screen first appears, such as after a rotation.
 - **iOS:** does nothing.
 - **Tests:** none in code. Check it on a device by opening the keyboard for a field near the bottom.
 
