@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # The demo user, Njeri, has four notifications. The meetup reminder and the accepted talk are unread.
 - runFlow: ../subflows/launch-home.yaml

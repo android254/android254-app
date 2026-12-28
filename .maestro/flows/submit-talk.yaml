@@ -1,5 +1,7 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
+# Home opens My talks first; the subflow opens Njeri's saved draft from there (the "Start a new talk"
+# button is covered by my-talks.yaml, because a new talk starts blank and would change these shots).
 - runFlow: ../subflows/open-call-for-speakers.yaml
 
 # The demo user (Njeri) is a returning speaker. Call for Speakers opens with her saved

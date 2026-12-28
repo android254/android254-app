@@ -14,13 +14,13 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
 
 ## Setup
 
-1. Clone the repo. The Kotlin Toolchain wrapper (`./kotlin`, or `kotlin.bat` on Windows) downloads itself on first use.
+1. Clone the repo. The Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows) downloads Gradle on first use. A fresh checkout needs a `local.properties` file with `sdk.dir`, or `ANDROID_HOME` set.
 2. Install Android Studio or IntelliJ IDEA with the Android SDK. For iOS you also need macOS and Xcode.
 3. Build and test:
    ```bash
-   ./kotlin build
-   ./kotlin test
-   ./kotlin run -m androidApp   # or iosApp
+   ./gradlew :androidApp:assembleStagingDebug
+   ./gradlew testAndroidHostTest
+   ./gradlew :androidApp:installStagingDebug  # the iOS app is iosApp/iosApp.xcodeproj
    ```
 4. If you use Claude Code, install [Donatello](https://github.com/donald-okara/donatello) and read its README:
    ```
@@ -30,7 +30,7 @@ Thanks for helping build the Android254 / Kotlin Kenya community app. This guide
 
 ## Test coverage
 
-Run `scripts/coverage.sh` to run the Android tests under JaCoCo. It needs `curl` and Java 17+ on PATH. It downloads JaCoCo once, writes reports to `build/reports/coverage/` (`html/index.html` and `coverage.xml`), and prints the line coverage as a whole percentage on its last line.
+Run `scripts/coverage.sh` to run the Android tests under Kover. It writes reports to `build/reports/kover/` (`html/index.html` and `report.xml`), and prints the line coverage as a whole percentage on its last line.
 
 - **The figure covers Android tests only.**
 - It leaves out `androidApp`, `iosApp` and `core/ui`, and it skips generated code.

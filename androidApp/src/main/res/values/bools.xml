@@ -1,0 +1,3 @@
+<resources>
+    <bool name="staging_build">false</bool>
+</resources>

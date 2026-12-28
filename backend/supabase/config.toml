@@ -404,6 +404,9 @@ verify_jwt = false
 [functions.sessions]
 verify_jwt = false
 
+[functions.jobs]
+verify_jwt = false
+
 [functions.devices]
 verify_jwt = false
 

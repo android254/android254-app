@@ -30,7 +30,7 @@ complexity:
     thresholdInInterfaces: 30
     thresholdInObjects: 15
     thresholdInEnums: 15
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
 empty-blocks:
   EmptyCatchBlock:
     allowedExceptionNameRegex: "^(_|(ignore|expected).*)"
@@ -73,7 +73,7 @@ exceptions:
     - RuntimeException
     - Throwable
     allowedExceptionNameRegex: "^(_|(ignore|expected).*)"
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   TooGenericExceptionThrown:
     exceptionNames:
     - Error
@@ -83,29 +83,29 @@ exceptions:
 naming:
   ClassNaming:
     classPattern: "[A-Z$][a-zA-Z0-9$]*"
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   ConstructorParameterNaming:
     active: false
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   EnumNaming:
     enumEntryPattern: "^[A-Z][_a-zA-Z0-9]*"
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   FunctionNaming:
     functionPattern: "^([a-zA-Z$][a-zA-Z$0-9]*)|(`.*`)$"
     ignoreAnnotated:
     - Composable
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   InvalidPackageDeclaration:
     active: false
   MemberNameEqualsClassName:
     active: false
   PackageNaming:
     packagePattern: "^[a-z]+(\\.[a-z][A-Za-z0-9]*)*$"
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
 performance:
   SpreadOperator:
     active: false
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
 potential-bugs:
   UnconditionalJumpStatementInLoop:
     active: true
@@ -129,7 +129,7 @@ style:
     ignoreLocalVariableDeclaration: true
     ignoreAnnotated:
     - Preview
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   MaxLineLength:
     active: false
   NewLineAtEndOfFile:
@@ -178,7 +178,7 @@ style:
     excludeImports:
     - java.util.*
     - kotlinx.android.synthetic.*
-    excludes: "**/test/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
+    excludes: "**/test/**,**/commonTest/**,**/androidHostTest/**,**/iosTest/**,**/androidTest/**,**/*.Test.kt,**/*.Spec.kt,**/*.Spek.kt"
   BracesOnIfStatements:
     active: true
     singleLine: always

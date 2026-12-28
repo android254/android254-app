@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Set the RSVP fake through the existing debug menu, then exercise the seeded meetup in the app.
 - runFlow: ../subflows/launch-home.yaml

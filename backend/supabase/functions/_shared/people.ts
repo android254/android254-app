@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { notFound } from "./http.ts";
+import { isMemberId } from "./connections.ts";
 import { failOn } from "./supabase.ts";
 
 export const memberColumns =
   "id, display_name, github_handle, avatar_url, headline, bio, home_chapter_id, links, open_to_work, joined_on, " +
-  "onboarding_completed_at, location, show_in_network, open_to_collaborate, accepts_mentees, " +
+  "onboarding_completed_at, location, show_in_network, open_to_collaborate, accepts_mentees, is_speaker, " +
   "member_followed_chapters(chapter_id), member_topics(topic_id, topics(id, name, category, description, is_custom)), " +
   "organisers(member_id)";
 
@@ -24,6 +25,7 @@ type MemberRow = {
   show_in_network: boolean;
   open_to_collaborate: boolean;
   accepts_mentees: boolean;
+  is_speaker: boolean;
   member_followed_chapters?: { chapter_id: string }[];
   member_topics?: { topic_id: string; topics: TopicRow | null }[];
   organisers: { member_id: string } | null;
@@ -34,6 +36,7 @@ type TopicRow = { id: string; name: string; category: string | null; description
 export function memberJson(row: MemberRow) {
   const customTopics = (row.member_topics ?? []).flatMap((it) => (it.topics?.is_custom ? [topicJson(it.topics)] : []));
   const tags = [
+    ...(row.is_speaker ? [{ id: "speaker", label: "Speaker" }] : []),
     ...(row.accepts_mentees ? [{ id: "mentor", label: "Mentor" }] : []),
     ...(row.open_to_collaborate ? [{ id: "collaborate", label: "Open to collaborate" }] : []),
   ];
@@ -68,6 +71,9 @@ export function topicJson(row: TopicRow) {
 export const topicColumns = "id, name, category, description, is_custom";
 
 export async function loadMember(client: SupabaseClient, id: string) {
+  if (!isMemberId(id)) {
+    throw notFound("No member with that ID.");
+  }
   const { data, error } = await client.from("members").select(memberColumns).eq("id", id).maybeSingle();
   failOn(error);
   if (!data) {

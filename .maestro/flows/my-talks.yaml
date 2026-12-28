@@ -1,0 +1,78 @@
+appId: ${APP_ID}
+---
+# The demo user (Njeri) has a draft, two submitted talks and three decided ones, all from the
+# fixtures. Home's "Submit a talk" opens My talks. The call for speakers is open until 10 Feb 2027,
+# so the device clock must be before that for "Start a new talk" and "Edit talk" to show.
+- runFlow: ../subflows/launch-home.yaml
+- scrollUntilVisible:
+    element: "Submit a talk.*"
+    direction: DOWN
+- tapOn: "Submit a talk.*"
+
+# 01: My talks, with the call note and the Drafts section.
+- extendedWaitUntil:
+    visible: "My talks"
+    timeout: 20000
+- takeScreenshot: 01-my-talks
+
+# 02: a submitted talk opens its Your talk screen with the status timeline.
+- scrollUntilVisible:
+    element: ".*State that survives rotation.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: ".*State that survives rotation.*"
+- extendedWaitUntil:
+    visible: "Your talk"
+    timeout: 20000
+- assertVisible: ".*State that survives rotation.*"
+- takeScreenshot: 02-your-talk
+
+# 03: Edit talk opens the form on step 1, in edit mode.
+- scrollUntilVisible:
+    element: "Edit talk"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Edit talk"
+- extendedWaitUntil:
+    visible: "Update your pitch"
+    timeout: 20000
+- takeScreenshot: 03-edit-talk
+
+# Back with no changes leaves the form without a discard dialog, then Your talk, then My talks.
+- back
+- extendedWaitUntil:
+    visible: "Your talk"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: "My talks"
+    timeout: 20000
+
+# Start a new talk opens a blank form at step 1, and Back returns to My talks.
+- scrollUntilVisible:
+    element: "Start a new talk"
+    direction: UP
+    timeout: 20000
+- tapOn: "Start a new talk"
+- extendedWaitUntil:
+    visible: ".*STEP 1 OF 4.*"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: "My talks"
+    timeout: 20000
+
+# Profile shows a My talks button for the signed-in demo user.
+- back
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 20000
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "My talks"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "My talks"

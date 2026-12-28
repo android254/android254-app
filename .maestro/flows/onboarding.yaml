@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Sign-in uses the phone's browser: it must already be signed in to GitHub with the
 # Android254 app authorised, so GitHub redirects straight back to the app.

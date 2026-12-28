@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 - runFlow: launch-home.yaml
 - tapOn: "Community"

@@ -1,0 +1,15 @@
+plugins {
+    id("android254.feature.impl")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":feature:events:events-api"))
+            implementation(project(":feature:people:people-api"))
+            implementation(project(":feature:checkin:checkin-api"))
+            implementation(libs.coil.compose)
+            implementation(libs.kotlinx.datetime)
+        }
+    }
+}

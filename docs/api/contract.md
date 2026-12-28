@@ -10,12 +10,21 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
-- **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only.
+- **v0.1, draft (2026-12-24):** Organisers are always `GOING`. `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser who never RSVP'd, an in-person event gives them a ticket, and they don't count in `goingCount` or against `capacity`. An `ONLINE` event's `capacity` is `null`. The organiser role stays profile-wide, a known issue once there is more than one chapter. No shapes changed; the backend part is Pending.
+- **v0.1, draft (2026-12-23):** Connection requests, blocking and reporting (phase 38). Connect on a member's profile sends a request with an optional note (`POST /v1/me/connection-requests/{memberId}`); if the recipient had already asked the sender, the two connect at once. Withdraw, accept, ignore, undo and the request list are under Community → Connections. `POST /v1/me/connections/{memberId}` is removed; a Quick connect scan (`POST /v1/me/connections`) still connects at once and clears any request between the two. `ConnectionState` gains `REQUEST_SENT` and `REQUEST_RECEIVED`. People gains block, unblock, the blocked list and report, with the hiding rule. Notifications gain `CONNECTION_REQUEST`.
+- **v0.1, draft (2026-12-23):** Members are settled for the real backend. `GET /v1/members/directory`, `GET /v1/me/suggested-members`, `GET /v1/members/{id}/talks` and `POST /v1/members/{id}/mentorship-requests` are Live, with their parameters, order, errors and the `showInNetwork` rule written down. `Member.tags` gains `speaker` ("Speaker", a member linked to a session speaker), and the tags are listed in order: Speaker, Mentor, Open to collaborate. `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID. The Home "Jobs shortcut meta" row is Live (`GET /v1/jobs?limit=1`). The connect and network rows were settled on 2026-12-21. The Planned areas Mentorship row drops `POST /v1/mentorship/requests`, replaced by the Live People endpoint.
+- **v0.1, draft (2026-12-21):** Jobs, connections and talks are settled for the real backend, and their endpoints are served by the Supabase backend (`backend/supabase/functions/`). Jobs: `GET /v1/jobs` accepts `employmentType`, returns `totalCount`, and every `Job` carries `employmentType`, `seniority`, `responsibilities` and `companyAbout`; a `FEATURED` job without `salaryRange` or a sponsor is rejected. Connections: `POST /v1/me/connections/{memberId}` and `GET /v1/me/network` are no longer Pending, the `GET /v1/me/connections/{memberId}` note is closed, and the connection code is `kke254:member:<code>` (see `GET /v1/me/connection-code`). Talks: the app issues the submission ID, `PUT /v1/me/talk-submissions/{id}` ignores `panelists` (#171), a `SUBMITTED` talk can be edited until the call for speakers closes, and the Call for Speakers open questions are now rules.
+- **v0.1, draft (2026-12-19):** `isOrganiser` is only accurate on the signed-in member's own profile. It is always `false` on another member's. No shapes changed.
+- **v0.1, draft (2026-12-19):** `CheckInResult` `CHECKED_IN` and `ALREADY_CHECKED_IN` gain an optional `attendeeAvatarUrl` (`null` when the member has no picture); `NOT_ON_LIST` does not. The backend fills it from `members.avatar_url` (the GitHub picture copied at sign-in), so the result sheet needs no extra request. The check-in endpoints stay Pending.
+- **v0.1, draft (2026-12-17):** The backend sends `isOrganiser` on `Member`. It is read-only: it comes from a separate, team-managed organisers record, not the member's profile, and `PUT /v1/me` ignores an `isOrganiser` field. All four check-in endpoints return `FORBIDDEN` to a member who isn't an organiser (not built yet).
 - **v0.1, draft (2026-12-17):** `MEETUP_REMINDER` is sent 1 week, 3 days, 1 day and 1 hour before an event, instead of only 3 days before. No shapes changed.
 - **v0.1, draft (2026-12-17):** The two device endpoints and the two notification settings endpoints are Live on staging, and pushes are sent there.
 - **v0.1, draft (2026-12-17):** Defined push devices, the push payload and notification settings, and moved them out of Planned areas. They are Pending.
 - **v0.1, draft (2026-12-16):** The three notification endpoints are Live. `Notification.type` gains `EVENT_CANCELLED`, and the section says which types are sent today. The app shows an unknown `type` as `GENERAL` and an unknown `target` as `NONE`.
 - **v0.1, draft (2026-12-16):** Added `DELETE /v1/me`, which deletes the signed-in member's account and data, and removed account deletion from Planned areas.
+- **v0.1, draft (2026-12-15):** Talk submissions carry more status detail, and an open call takes edits to a submitted talk (**Pending**, backend to confirm):
+  - `PUT /v1/me/talk-submissions/{id}` also accepts a `SUBMITTED` talk while the call is open. The talk stays `SUBMITTED` with `editedAt` set, every submit field is checked, and the reply is `CONFLICT` after the call closes.
+  - `SUBMITTED` gains `editedAt`, `ACCEPTED` carries `submittedAt` and an optional `slot`, and `DECLINED` carries `submittedAt`.
 - **v0.1, draft (2026-12-15):** Members can create topics: `PUT /v1/me/topics` takes an optional `newTopics`, `Topic` gains `isCustom`, and `Member` gains `customTopics`. `GET /v1/topics` and trending topics leave created topics out. `Member` and `ProfileUpdate` gain `location`, `showInNetwork` and `openToCollaborate`, and `ProfileUpdate` gains `acceptsMentees`. Added `GET /v1/me/activity`, with the journey numbers and badges. A member who turns off `showInNetwork` isn't in `GET /v1/members` results for others.
 - **v0.1, draft (2026-12-15):** The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary` and `check-ins/recent`) are confirmed Pending. The app serves them from fakes until the backend adds them, and their shapes are checked against the DTOs with no change. `Member` gains `isOrganiser` (boolean, `false` when omitted), which lets a member check people in at events.
 - **v0.1, draft (2026-12-14):** Attendance and Home mark each endpoint Live or Pending. The three `/rsvp` endpoints are Live; the ticket and check-in endpoints are Pending, as `backend/supabase/functions/events/` serves only the RSVP and session routes. Home lists the event-day mode reads: the ticket card (Pending), now and next from sessions (Live), and venue, Wi-Fi and host from the event (Live). Payload shapes don't change.
@@ -112,7 +121,7 @@ A `401` on an authenticated call triggers one Supabase refresh (`POST /auth/v1/t
 
 Writes that change state on the server send an `Idempotency-Key` header: an app-generated UUID, created once per user action and reused on every retry of that action. The backend returns the first response for a repeated key without applying the write again, so a retry over a bad venue network never checks someone in twice or RSVPs twice.
 
-Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1/events/{eventId}/check-ins/undo`, `POST /v1/events/{eventId}/rsvp`, `DELETE /v1/events/{eventId}/rsvp`, `POST /v1/me/connections`, `POST /v1/me/talk-submissions/{id}/submit` and `POST /v1/me/talk-submissions/{id}/panelists`.
+Endpoints that take the header: `POST /v1/events/{eventId}/check-ins`, `POST /v1/events/{eventId}/check-ins/undo`, `POST /v1/events/{eventId}/rsvp`, `DELETE /v1/events/{eventId}/rsvp`, `POST /v1/me/connections`, `POST /v1/me/connection-requests/{memberId}`, `POST /v1/me/talk-submissions/{id}/submit` and `POST /v1/me/talk-submissions/{id}/panelists`.
 
 **Open:** how long the backend keeps an idempotency key, and what it returns for a key reused after that.
 
@@ -176,12 +185,16 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
 | `GET /v1/me` | **Token.** none | `Member` | `UNAUTHORIZED` | `MemberRepository.observeMe()`, `refresh()` |
-| `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
+| `GET /v1/members/{id}` | **Token.** none | `Member` | `NOT_FOUND` (also an ID that isn't a member ID), `UNAUTHORIZED` | `MemberRepository.observeMember(id)` |
 | `GET /v1/members?q=<query>&cursor=&limit=` | **Token.** none | Paginated `Member`; ordered by `displayName`, A to Z | `VALIDATION_FAILED` (query too short) | `MemberRepository.searchMembers(query)` (a paged `Flow`) |
-| `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=` | **Token.** none | Paginated `Member`, not the viewer; ordered by shared topics with the viewer (most first), then `displayName` | `UNAUTHORIZED` | `MemberRepository.observeDirectory(query, tag, openToWork)` (a paged `Flow`). **Pending.** |
-| `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members the viewer isn't connected to | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Pending.** |
-| `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Pending.** |
-| `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Pending.** |
+| `GET /v1/members/directory?q=&tag=&openToWork=&cursor=&limit=` | **Token.** Query: `q` matches display name, GitHub handle, headline or a topic name, case-insensitively; `tag` is `speaker`, `mentor` or `collaborate`; `openToWork=true` keeps only members open to work; `limit` defaults to 20 | Paginated `Member`, not the viewer and not members with `showInNetwork` off; an unknown `tag` returns an empty page. Ordered by shared topics with the viewer (most first), then `displayName`, then ID | `UNAUTHORIZED`, `VALIDATION_FAILED` (`limit` outside 1 to 100) | `MemberRepository.observeDirectory(query, tag, openToWork)` (a paged `Flow`). **Live.** |
+| `GET /v1/me/suggested-members` | **Token.** none | `{ "items": [ Member ] }`, at most 10 members, leaving out the viewer, members the viewer is connected to and members with `showInNetwork` off; ordered like the directory | `UNAUTHORIZED` | `MemberRepository.observeSuggestions()`. **Live.** |
+| `GET /v1/members/{id}/talks` | **Token.** none | `{ "items": [ MemberTalk ] }`; each session where the member is a speaker, newest `startsAt` first | `NOT_FOUND`, `UNAUTHORIZED` | `MemberRepository.observeTalks(id)`. **Live.** |
+| `POST /v1/members/{id}/mentorship-requests` | **Token.** none | `201` | `NOT_FOUND`, `VALIDATION_FAILED` (member doesn't accept mentees, or is the viewer), `CONFLICT` (already requested), `UNAUTHORIZED` | `MemberRepository.requestMentorship(id)`. **Live.** |
+| `POST /v1/me/blocks/{memberId}` | **Token.** none | `204`. Deletes any connection and request between the two members, in both directions. | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID), `CONFLICT` (already blocked), `UNAUTHORIZED` | `BlockRepository.block(memberId)`. **Live.** |
+| `DELETE /v1/me/blocks/{memberId}` | **Token.** none | `204`. The block is removed; nothing that the block deleted comes back. | `NOT_FOUND` (not blocked), `UNAUTHORIZED` | None yet; no app caller in phase 38. |
+| `GET /v1/me/blocks` | **Token.** none | `{ "items": [ MemberSummary ] }`; newest block first | `UNAUTHORIZED` | None yet; no app caller in phase 38. |
+| `POST /v1/members/{memberId}/reports` | **Token.** `{ "reason": "SPAM" \| "HARASSMENT" \| "OTHER" }` | `201` with `{}` | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID, or an unknown `reason`, `field` `reason`), `UNAUTHORIZED` | `ReportRepository.report(memberId, reason)`. **Live.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
 | `DELETE /v1/me` | **Token.** none | `204`. Deletes the sign-in account, profile, topics, followed chapters, RSVPs and badges, in one step. The member's spot at each upcoming event goes to the first waitlisted member. Speaker entries stay on their event page, without the link to the member. | `UNAUTHORIZED` | `AccountRepository.deleteAccount()` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
@@ -197,7 +210,11 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 `PUT /v1/me` replaces the profile. An omitted or `null` optional field (`headline`, `bio`) clears it. `location`, `showInNetwork`, `openToCollaborate` and `acceptsMentees` are different: an omitted one is left unchanged, and an empty `location` clears it.
 
+An `isOrganiser` field in the `PUT /v1/me` body is ignored.
+
 `newTopics` are names the member typed. The backend trims them, and finds a topic by name without regard to case or repeated spaces before creating one, so members who type the same name share a topic. A name is 2 to 30 characters, has a letter or digit, and can't be a link. A member can have up to 10 created topics. One that no member has any more is deleted.
+
+**Blocking.** A block is one row, and it hides the two members from each other in both directions. Neither sees the other in the directory, suggestions, search, `GET /v1/members/{id}` (`NOT_FOUND`), talks, network, connections, connection requests, or a connect-by-code scan (`NOT_FOUND`), and neither can send the other a request. Blocking also deletes any connection and request between them. Unblocking removes the block and restores nothing. Reports are kept for the organisers; no API role can read them.
 
 `observeHomeChapter()` reads `homeChapterId` from `GET /v1/me`. It has no endpoint of its own.
 
@@ -268,9 +285,11 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 
 `topicCounts`: how many attended sessions covered each topic. `badges` is in display order, and `earnedAt` is `null` while a badge is locked. `description` says how to earn a locked badge, and what was done for an earned one. `icon`: `EVENT`, `BOLT`, `TRENDING_UP`, `MIC`, `SCHOOL`, `GROUPS`, `ROCKET`; the app shows a default for an unknown value. The numbers are 0 and the badges locked until check-ins, talks, connections and mentorship have tables.
 
-`isOrganiser`: whether the member can check people in at events. `false` when omitted. It is read-only: `PUT /v1/me` ignores it, and a maintainer adds organisers in the backend.
+`isOrganiser`: whether the member can check people in at any event. `false` when omitted. It is read-only: it comes from a separate organisers record that a maintainer manages, not the member profile, and `PUT /v1/me` ignores it. Only the signed-in member's own value is accurate: it is always `false` on another member's profile.
 
 `tags` is in display order and its set is defined by the server, so the app shows `label` and never switches on `id`. `acceptsMentees` is `false` when absent. `MemberSummary` (`id`, `displayName`, `githubHandle`, `avatarUrl`) also carries `tags`.
+
+The server's tags are, in this order: `speaker` ("Speaker", a member linked to a session speaker), `mentor` ("Mentor", follows `acceptsMentees`) and `collaborate` ("Open to collaborate", follows `openToCollaborate`). `GET /v1/members/{id}` returns `NOT_FOUND` for an ID that isn't a member ID.
 
 `MemberTalk`:
 
@@ -473,11 +492,22 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 | `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` | Pending |
 | `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` | Pending |
 
+All four check-in endpoints return `FORBIDDEN` when the caller isn't an organiser.
+
 A check-in that is not on the list, or is already checked in, returns `200` with the matching `CheckInResult` case. It is not an error.
 
 **Decided:** `FORBIDDEN` (`403`, not an organiser) maps to `DomainError.Forbidden`. Undo with nothing to undo is `CONFLICT` (`409`), which maps to `DomainError.Conflict`.
 
 **Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
+
+**Decided (2026-12-20):** organisers are always `GOING`, on every event, in person or online. Status: Pending, the backend doesn't do this yet.
+- `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser without a `POST`, and an in-person event gives them a `Ticket`. The app shows organisers "You're organising" with no RSVP or cancel buttons, and shows their ticket on Home only.
+- Organisers don't take up seats: `goingCount` and the seats left against `capacity` count attendees only. A 50-seat event holds 50 attendees plus the organisers.
+- An `ONLINE` event has no attendee limit (`capacity` is `null`), no ticket and no door check-in. RSVP adds it to the member's calendar, as for an in-person event.
+
+**Open:** what `DELETE /v1/events/{eventId}/rsvp` does for an organiser. The app doesn't offer it to organisers.
+
+**Known issue:** the organiser role is profile-wide (one `organisers` table), so an organiser is `GOING` and can check people in at every chapter's events. That is fine while there is one chapter; revisit it before a second chapter is added.
 
 **Decided:** `Rsvp.updatedAt` is always non-null. For `NOT_RESPONDED` (no RSVP yet), the backend sends the event's creation time. The app models no state as `null`.
 
@@ -521,16 +551,18 @@ The app caches the ticket so it stays visible offline. The ticket shows `shortCo
 `CheckInResult` cases:
 
 ```json
-{ "type": "CHECKED_IN", "attendeeName": "Zawadi Otieno", "entryType": "GENERAL", "at": "2027-01-22T14:30:00Z" }
+{ "type": "CHECKED_IN", "attendeeName": "Zawadi Otieno", "attendeeAvatarUrl": "https://avatars.githubusercontent.com/u/1234567", "entryType": "GENERAL", "at": "2027-01-22T14:30:00Z" }
 ```
 
 ```json
-{ "type": "ALREADY_CHECKED_IN", "attendeeName": "Zawadi Otieno", "firstCheckedInAt": "2027-01-22T14:30:00Z" }
+{ "type": "ALREADY_CHECKED_IN", "attendeeName": "Zawadi Otieno", "attendeeAvatarUrl": null, "firstCheckedInAt": "2027-01-22T14:30:00Z" }
 ```
 
 ```json
 { "type": "NOT_ON_LIST", "scannedCode": "AB12CD" }
 ```
+
+`attendeeAvatarUrl` is on `CHECKED_IN` and `ALREADY_CHECKED_IN` only, and is `null` when the member has no picture. The result sheet shows the picture, or the initials when it is `null`.
 
 `CheckInSummary`:
 
@@ -550,7 +582,7 @@ The app caches the ticket so it stays visible offline. The ticket shows `shortCo
 
 ## Community
 
-Covers `JobRepository` and `ConnectionRepository` (R9, R11). Models: `Job`, `JobResponsibility`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `JobFilters`.
+Covers `JobRepository`, `ConnectionRepository` and `ConnectionRequestRepository` (R9, R11). Models: `Job`, `JobResponsibility`, `JobPlacement`, `SalaryRange`, `Connection`, `ConnectionState`, `ConnectionRequest`, `JobFilters`.
 
 Replies that return a `Connection` nest the full `Member` (the shape in People and topics → Models), so the app can store the member for offline profile reads. Requests stay ID-only.
 
@@ -566,24 +598,31 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 
 `JobFilters` in the query: `workMode` takes `ONSITE`, `REMOTE` or `HYBRID`. `employmentType` takes `FULL_TIME`, `PART_TIME`, `CONTRACT` or `INTERNSHIP`. `featuredOnly=true` returns only featured jobs.
 
-**Open:** the backend must accept the `employmentType` query parameter, return `totalCount` on `GET /v1/jobs`, and return `employmentType`, `seniority`, `responsibilities` and `companyAbout` on every `Job`.
+The backend accepts the `employmentType` query parameter, returns `totalCount` on `GET /v1/jobs`, and returns every `Job` field, including `employmentType`, `seniority`, `responsibilities` and `companyAbout`.
 
-**Open:** `Job.placement` `FEATURED` requires `salaryRange`. The app rejects a featured job without one. Confirm the backend enforces the same rule.
+A `Job` with `placement` `FEATURED` requires `salaryRange` and a sponsor. The backend rejects a featured job without either, as `VALIDATION_FAILED`, and the app rejects it too.
 
 ### Connections
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
 | `GET /v1/me/connections?cursor=&limit=` | **Token.** none | Paginated `Connection`; ordered by newest `connectedAt` first | `UNAUTHORIZED` | `ConnectionRepository.observeConnections()` |
-| `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` **Open:** a `Flow` of `ConnectionState`, with `NOT_FOUND` handled as an error. |
+| `GET /v1/me/connections/{memberId}` | **Token.** none | `ConnectionState` | `NOT_FOUND` (member) | `ConnectionRepository.observeConnectionState(memberId)` |
 | `POST /v1/me/connections` | **Token.** `{ "qrPayload": "..." }` | `201` with `Connection` | `NOT_FOUND` (not a member code), `VALIDATION_FAILED` (malformed payload or own code), `CONFLICT` (already connected) | `ConnectionRepository.connectByCode(qrPayload)` |
-| `POST /v1/me/connections/{memberId}` | **Token.** none (sent with an `Idempotency-Key`) | `201` with `Connection` | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID), `CONFLICT` (already connected), `UNAUTHORIZED` | `ConnectionRepository.connect(memberId)`. **Pending.** |
-| `GET /v1/me/network` | **Token.** none | `Network`: `{ "connectionCount", "sharedTopicCount", "members": [ { "member": MemberSummary, "sharedTopics" } ], "links": [ { "a", "b" } ] }`; `members` ordered by `sharedTopics`, most first | `UNAUTHORIZED` | `ConnectionRepository.observeNetwork()`. **Pending.** |
+| `GET /v1/me/connection-requests` | **Token.** none | `{ "received": [ ConnectionRequest ], "sentCount" }`. `received` is pending requests only, newest `sentAt` first. `sentCount` counts the viewer's pending and ignored sent requests. | `UNAUTHORIZED` | `ConnectionRequestRepository.observeRequests()`, `refresh()` |
+| `POST /v1/me/connection-requests/{memberId}` | **Token.** `{ "note": "..." }`, or `{ "note": null }`; `note` is at most 200 characters, and a blank one is stored as `null`. Sent with an `Idempotency-Key`. | `201` with `ConnectionState`: `REQUEST_SENT`, or `CONNECTED` when the recipient already had a pending or ignored request to the viewer (the two connect and the request is gone) | `NOT_FOUND` (member, or blocked either way), `VALIDATION_FAILED` (own ID, or a note over 200 characters), `CONFLICT` (already connected or already requested), `UNAUTHORIZED` | `ConnectionRequestRepository.send(memberId, note)` |
+| `DELETE /v1/me/connection-requests/{memberId}` | **Token.** none | `204`. Withdraws a pending or ignored request sent by the viewer, and deletes its unread `CONNECTION_REQUEST` notification. | `NOT_FOUND` (no such request), `UNAUTHORIZED` | `ConnectionRequestRepository.withdraw(memberId)` |
+| `POST /v1/me/connection-requests/{memberId}/accept` | **Token.** none | `201` with `Connection`. Connects the viewer and the requester, and removes the request. Works on a pending or ignored request. | `NOT_FOUND` (no such request), `UNAUTHORIZED` | `ConnectionRequestRepository.accept(memberId)` |
+| `POST /v1/me/connection-requests/{memberId}/ignore` | **Token.** none | `204`. Moves a pending request to `IGNORED`: it leaves the viewer's list, and the requester still sees `REQUEST_SENT`. | `NOT_FOUND` (no pending request), `UNAUTHORIZED` | `ConnectionRequestRepository.ignore(memberId)` |
+| `POST /v1/me/connection-requests/{memberId}/restore` | **Token.** none | `204`. Undoes an ignore: the request is pending again. | `NOT_FOUND` (no ignored request), `UNAUTHORIZED` | `ConnectionRequestRepository.restore(memberId)` |
+| `GET /v1/me/network` | **Token.** none | `Network`: `{ "connectionCount", "sharedTopicCount", "members": [ { "member": MemberSummary, "sharedTopics" } ], "links": [ { "a", "b" } ] }`; `members` ordered by `sharedTopics`, most first | `UNAUTHORIZED` | `ConnectionRepository.observeNetwork()` |
 | `DELETE /v1/me/connections/{memberId}` | **Token.** none | `204` | `NOT_FOUND` | `ConnectionRepository.removeConnection(memberId)` |
-| `GET /v1/me/connection-code` | **Token.** none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()` **Open:** no model in `core/domain` yet, so this payload shape is proposed here. |
+| `GET /v1/me/connection-code` | **Token.** none | `{ "qrPayload": "..." }` | `UNAUTHORIZED` | `ConnectionRepository.observeMyCode()`. The `qrPayload` is `kke254:member:<code>`, where `<code>` is a random token the server issues; `reset` replaces it. |
 | `POST /v1/me/connection-code/reset` | **Token.** none | `{ "qrPayload": "..." }` (new code; the old one stops working) | `UNAUTHORIZED` | `ConnectionRepository.resetMyCode()` |
 
 **Open:** `connectByCode` with a sponsor booth code is not part of this endpoint. Sponsor booth sharing is a planned area.
+
+There are two ways to connect. On a member's profile, Connect sends a connection request, which the recipient accepts, ignores or lets stand; if the recipient already asked the viewer, it connects at once. A Quick connect scan (`POST /v1/me/connections`) connects at once and deletes any request between the two members. A request's note is shown only to its recipient.
 
 ### Models
 
@@ -646,7 +685,38 @@ Replies that return a `Connection` nest the full `Member` (the shape in People a
 }
 ```
 
-`ConnectionState` cases: `{ "type": "NOT_CONNECTED" }`, `{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }`.
+`ConnectionRequest` and the list reply:
+
+```json
+{
+  "received": [
+    {
+      "member": {
+        "id": "mem_11",
+        "displayName": "Amina Otieno",
+        "githubHandle": "amina",
+        "avatarUrl": null,
+        "headline": "Kotlin developer",
+        "bio": null,
+        "homeChapterId": "chp_nairobi",
+        "followedChapterIds": ["chp_nairobi"],
+        "topicIds": ["top_compose", "top_ktor"],
+        "links": [],
+        "openToWork": true,
+        "joinedOn": "2026-08-14"
+      },
+      "note": "Saw your Ktor talk. Would love to compare notes.",
+      "sentAt": "2027-01-20T09:30:00Z",
+      "sharedTopics": ["Compose", "Ktor"]
+    }
+  ],
+  "sentCount": 2
+}
+```
+
+`ConnectionRequest.note` is `null` when none was given. `sharedTopics` holds the names of the topics both members follow, in name order.
+
+`ConnectionState` cases: `{ "type": "NOT_CONNECTED" }`, `{ "type": "CONNECTED", "since": "2027-01-22T16:05:00Z" }`, `{ "type": "REQUEST_SENT", "sentAt": "2027-01-20T09:30:00Z" }` (the viewer asked the member, and the request is pending or ignored), `{ "type": "REQUEST_RECEIVED", "request": ConnectionRequest }` (the member asked the viewer, and the request is pending). The app treats a `type` it doesn't know as `NOT_CONNECTED`, so the backend can add states without breaking older versions.
 
 ---
 
@@ -662,7 +732,7 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 | --- | --- | --- | --- | --- |
 | `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
-| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field), `CONFLICT` (already submitted, so not a draft), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)` **Open:** who issues the ID for a new draft. The contract assumes the app generates it and the backend stores it. |
+| `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`, or `SUBMITTED` to edit a submitted talk) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field; for a `SUBMITTED` talk every submit field is checked), `CONFLICT` (already submitted, so not a draft, or the call for speakers has closed for a `SUBMITTED` talk), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)`. The app issues the ID. The backend stores the ID the app sends on the first `PUT`, and returns `NOT_FOUND` when it belongs to another member. `PUT` ignores `panelists` (#171): panelists change only through `POST …/panelists` and `DELETE …/panelists/me`. |
 | `POST /v1/me/talk-submissions/{id}/submit` | **Token.** none | `TalkSubmission` (status `SUBMITTED`) | `VALIDATION_FAILED` (`field` is the first missing field), `NOT_FOUND`, `CONFLICT` (already submitted) | `TalkSubmissionRepository.submit(id)` |
 | `POST /v1/me/talk-submissions/{id}/panelists` | **Token.** `{ "memberId": "mem_07", "role": "PANELIST" }`; `role` is `MODERATOR` or `PANELIST` | `201` with `PanelInvite` | `VALIDATION_FAILED` (not a panel, or member not found), `NOT_FOUND`, `CONFLICT` (already invited) | `TalkSubmissionRepository.invitePanelist(id, memberId, role)` |
 | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | **Token.** none | `204` | `NOT_FOUND` | `TalkSubmissionRepository.leavePanel(id)` |
@@ -671,7 +741,7 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 
 On `submit`, `field` uses the same JSON names as the model: `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`. The app checks these before calling, so a `VALIDATION_FAILED` here is a backend check of the same rules.
 
-**Open:** `TalkSubmissionStatus.ACCEPTED` and `DECLINED` are set by the organisers' side. The contract assumes they arrive in `GET` responses and in notifications, not through an app endpoint.
+`TalkSubmissionStatus.ACCEPTED` and `DECLINED` are set by the organisers' side. They arrive only in `GET` responses and in notifications; no app endpoint sets them.
 
 ### Notifications
 
@@ -685,13 +755,14 @@ All three are Live.
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
 
-Three types are sent today, all with an `EVENT` target. Each other type starts with the feature it belongs to.
+Four types are sent today. The first three have an `EVENT` target, and `CONNECTION_REQUEST` has a `MEMBER` target. Each other type starts with the feature it belongs to.
 
 | Type | Sent | To |
 | --- | --- | --- |
 | `MEETUP_REMINDER` | At 9:00 in Nairobi, 1 week, 3 days and 1 day before the event, then 1 hour before it starts. If the event moves to another day, they are sent again for the new date. | Members who are going |
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
+| `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings
 
@@ -753,7 +824,11 @@ A reminder's push expires when its title stops being true: at midnight in Nairob
 
 `TalkSubmission.format`: `LIGHTNING`, `FULL_SESSION`, `WORKSHOP`, `PANEL`. `TalkSubmission.ownRole`: `MODERATOR`, `PANELIST`, the submitter's role on a panel; `PANELIST` by default. `level`: `BEGINNER`, `INTERMEDIATE`, `ADVANCED`. `level` is `null` until the author picks one.
 
-`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "..." }`, `{ "type": "ACCEPTED" }`, `{ "type": "DECLINED" }`.
+`TalkSubmissionStatus` cases: `{ "type": "DRAFT", "lastSavedAt": "..." }`, `{ "type": "SUBMITTED", "at": "...", "editedAt": "..." }`, `{ "type": "ACCEPTED", "submittedAt": "...", "slot": { ... } }`, `{ "type": "DECLINED", "submittedAt": "..." }`.
+
+`editedAt` is null until a submitted talk is edited. `slot` is null until the organisers place the talk in a meetup, then `{ "eventId": "evt_05", "sessionId": "ses_12", "eventTitle": "...", "startsAt": "...", "venueName": "..." }`.
+
+Editing a `SUBMITTED` talk through `PUT` is allowed until the close date (10 Feb 2027, 23:59 EAT). After it, the reply is `CONFLICT`.
 
 `PanelInvite`:
 
@@ -779,7 +854,7 @@ A reminder's push expires when its title stops being true: at midnight in Nairob
 }
 ```
 
-`PanelInvite.status`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`. `PanelInvite.role`: `MODERATOR`, `PANELIST`. `PanelInvite.expiresAt` is an instant, set by the server when the invite is sent (7 days; see the open questions).
+`PanelInvite.status`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`. `PanelInvite.role`: `MODERATOR`, `PANELIST`. `PanelInvite.expiresAt` is an instant, set by the server when the invite is sent (7 days; see Call for Speakers rules).
 
 `PanelInvitation` is the viewer's view of a panel they are invited to. It is the reply to `GET /v1/me/panel-invites/{submissionId}` and to `POST …/response`. `speakers` lists the submitter first, then the invitees; the submitter's entry has status `ACCEPTED`. `myStatus` and `myRole` are the viewer's own invite. `myStatus`: `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`. `myRole` and `speakers[].role`: `MODERATOR`, `PANELIST`.
 
@@ -839,7 +914,7 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
 
@@ -854,13 +929,13 @@ A `409` reply (invite expired or already answered) uses the error body:
 
 `meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED` and `EVENT_CANCELLED`.
 
-### Open questions (Call for Speakers)
+### Call for Speakers rules
 
-- **Panel rule:** a panel has exactly one moderator and 2 to 4 panelists. Panelists are the active invites (`PENDING` or `ACCEPTED`), not counting the submitter. The moderator is the submitter (`ownRole`) or one invitee with role `MODERATOR`. The app checks this before `submit`; the backend checks it on `submit` and on `panelists`. Confirm the counts and the `field` a missing moderator or panelist reports on `submit`.
-- **Invite expiry:** a `PanelInvite` expires 7 days after it is sent. The server sets `expiresAt`, and the app never computes it. Confirm the 7 days.
-- **CFP close date:** the call for speakers closes on 10 Feb 2027 at 23:59 EAT. The app hard-codes this date (`CallForSpeakers.closesAt`) and the contract does not send it. Confirm whether the backend should send it later.
+- **Panel rule:** a panel has exactly one moderator and 2 to 4 panelists. Panelists are the active invites (`PENDING` or `ACCEPTED`), not counting the submitter. The moderator is the submitter (`ownRole`) or one invitee with role `MODERATOR`. The app checks this before `submit`; the backend checks it on `submit` and on `panelists`, and a broken rule returns `VALIDATION_FAILED` with `field` `panelists`.
+- **Invite expiry:** a `PanelInvite` expires 7 days after it is sent. The server sets `expiresAt`, and the app never computes it.
+- **Close date:** the call for speakers closes on 10 Feb 2027 at 23:59 EAT. The backend keeps this date in one place and enforces it. The app hard-codes the same date (`CallForSpeakers.closesAt`), and the contract does not send it yet.
 - **Takeaways:** a submission's takeaways are stored in `outline`, one per line. The app joins them with newlines, and the backend stores the string as it is.
-- **Submission ID:** who issues the ID for a new draft (see the `PUT` row above). The app assumes it generates the ID.
+- **Submission ID:** the app issues the ID for a new draft (see the `PUT` row above).
 
 ---
 
@@ -877,9 +952,9 @@ Home has no endpoints of its own. It reads the endpoints below through the domai
 | Going count and sessions | `Event.goingCount`, `Event.sessionCount` | (from the event) | Live, with the event |
 | Opening session (Expanded width only) | `GET /v1/events/{eventId}/sessions` (the first by `startsAt`) | `EventRepository.observeSessions(eventId)` | Live |
 | Trending topics | `GET /v1/chapters/{chapterId}/trending-topics` | `TopicRepository.observeTrending(chapterId)` | Live |
-| Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Pending |
+| Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Live |
 | People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
-| Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Open questions, Call for Speakers) | none | App-defined |
+| Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Call for Speakers rules) | none | App-defined |
 | Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |
 | Event-day ticket card | `GET /v1/events/{eventId}/ticket` | `RsvpRepository.observeTicket(eventId)` | Pending |
 | Event-day now and next (sessions) | `GET /v1/events/{eventId}/sessions` | `EventRepository.observeSessions(eventId)` | Live |
@@ -904,7 +979,7 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 | Community content | `GET /v1/community/posts`, `POST /v1/community/posts` | Community (7) | Payloads defined in that feature's first sub-issue. |
 | Sponsors directory and booth sharing | `GET /v1/sponsors`, `POST /v1/sponsor-booths/shares` | Community (7) | Payloads defined in that feature's first sub-issue. |
 | Sponsored challenges | `GET /v1/challenges/current`, `POST /v1/challenges/{id}/submissions` | Home (2), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
-| Mentorship | `POST /v1/mentorship/requests`, `GET /v1/me/mentorships`, `PUT /v1/me/mentoring-settings` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
+| Mentorship | `GET /v1/me/mentorships`, `PUT /v1/me/mentoring-settings` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. Sending a request is Live as `POST /v1/members/{id}/mentorship-requests` (People). |
 | Privacy settings | `GET /v1/me/privacy`, `PUT /v1/me/privacy` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Open to work and public profile | `PUT /v1/me/open-to-work`, `GET /v1/public/members/{id}` | Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Job role insights | `GET /v1/jobs/{id}/insights` | Community (7) | Payloads defined in that feature's first sub-issue. |

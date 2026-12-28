@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People search
 ---
 # Relies on: Brian Otieno (Kotlin, Gradle), Amani Kimani (Compose, KMP, Architecture) and Zawadi

@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Capture the real Events screen; no debug state picker or synthetic EventsUiState.
 - runFlow: ../subflows/launch-home.yaml

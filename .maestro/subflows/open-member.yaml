@@ -6,7 +6,7 @@
 #
 # Parameters (env):
 #   HEADLINE  the member's headline, e.g. "Designer who codes Compose".
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 - runFlow:
     file: scroll-list-to.yaml

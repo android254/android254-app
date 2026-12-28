@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Set the "Waitlist promoted" RSVP fake through the debug menu, then shoot each seat state on event detail.
 - runFlow: ../subflows/launch-home.yaml

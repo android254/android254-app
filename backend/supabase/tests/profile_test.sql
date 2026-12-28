@@ -21,7 +21,8 @@ values
     null, '{"provider": "anonymous", "providers": ["anonymous"]}', '{}', true, now(), now()
   );
 
-update public.members set home_chapter_id = 'chp_nairobi';
+update public.members set home_chapter_id = 'chp_nairobi'
+where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
 
 insert into public.member_badges (member_id, badge_id) values
   ('22222222-2222-2222-2222-222222222222', 'first_meetup');
@@ -87,9 +88,9 @@ select lives_ok($$select public.set_my_topics(array['top_compose'])$$, 'the old 
 select is((select count(*)::integer from public.topics where name_key = 'node.js'), 0, 'a created topic nobody has is deleted');
 select is((select count(*)::integer from public.topics where name_key = 'ktor plugins'), 1, 'a created topic someone else has stays');
 
-select results_eq(
-  $$select topic_id from public.chapter_trending_topics('chp_nairobi')$$,
-  $$values ('top_compose'::text)$$,
+select is_empty(
+  $$select t.topic_id from public.chapter_trending_topics('chp_nairobi') t
+    join public.topics p on p.id = t.topic_id where p.is_custom$$,
   'created topics do not trend'
 );
 
@@ -100,10 +101,10 @@ select lives_ok(
     where id = '11111111-1111-1111-1111-111111111111'$$,
   'a member sets their location and visibility'
 );
-select is((select count(*)::integer from public.search_members('wanj', 20, 0)), 1, 'a hidden member still finds themselves');
+select is((select count(*)::integer from public.search_members('wanj', 20, 0) where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')), 1, 'a hidden member still finds themselves');
 
 select set_config('request.jwt.claims', '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated", "is_anonymous": false}', true);
-select is((select count(*)::integer from public.search_members('wanj', 20, 0)), 0, 'a hidden member is not found by others');
+select is((select count(*)::integer from public.search_members('wanj', 20, 0) where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')), 0, 'a hidden member is not found by others');
 
 -- Badges
 

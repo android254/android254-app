@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 ---
 # Open the seeded January meetup through the real Events list. Advancing by visible month name
 # avoids depending on the phone's current month while keeping the journey entirely in the app.

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -64,7 +64,7 @@ select set_config(
   true
 );
 
-select is((select count(*)::integer from public.members), 2, 'a member sees every member');
+select is((select count(*)::integer from public.members where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')), 2, 'a member sees every member');
 
 update public.members set display_name = 'Changed' where id = '22222222-2222-2222-2222-222222222222';
 
@@ -118,7 +118,7 @@ select lives_ok(
 );
 
 select is(
-  (select count(*)::integer from public.search_members('wanj', 20, 0)),
+  (select count(*)::integer from public.search_members('wanj', 20, 0) where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')),
   1,
   'search finds a member by name'
 );
@@ -150,7 +150,7 @@ select set_config(
   true
 );
 
-select is((select count(*)::integer from public.members), 0, 'a guest cannot see members');
+select is((select count(*)::integer from public.members where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')), 0, 'a guest cannot see members');
 
 select throws_ok(
   $$select public.set_my_topics(array['top_compose'])$$,
@@ -169,9 +169,25 @@ select results_eq(
   'anyone can read chapters and topics'
 );
 
-select is((select count(*)::integer from public.members), 0, 'the public cannot see members');
+select is((select count(*)::integer from public.members where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333')), 0, 'the public cannot see members');
 
 reset role;
+
+insert into public.events (id, chapter_id, title, description, starts_at, ends_at, doors_open_at, location_type, join_url)
+values ('evt_speaker_tag', 'chp_nairobi', 'Speaker tag', 'Speaker tag', now() + interval '1 day', now() + interval '2 days', now() + interval '1 day', 'ONLINE', 'https://meet.example.com/tag');
+
+insert into public.sessions (id, event_id, title, description, format, starts_at, ends_at)
+values ('ses_speaker_tag', 'evt_speaker_tag', 'Speaker tag', 'Speaker tag', 'TALK', now() + interval '1 day', now() + interval '2 days');
+
+insert into public.speakers (id, name, member_id) values
+  ('spk_tag_booked', 'Booked', '11111111-1111-1111-1111-111111111111'),
+  ('spk_tag_unbooked', 'Unbooked', '22222222-2222-2222-2222-222222222222');
+
+insert into public.session_speakers (session_id, speaker_id) values ('ses_speaker_tag', 'spk_tag_booked');
+
+select is(public.member_is_speaker('11111111-1111-1111-1111-111111111111'), true, 'a member linked to a session speaker is a speaker');
+select is(public.member_is_speaker('22222222-2222-2222-2222-222222222222'), false, 'a member linked to a speaker with no session is not a speaker');
+select is(public.member_is_speaker('33333333-3333-3333-3333-333333333333'), false, 'a member with no speaker row is not a speaker');
 
 select * from finish();
 

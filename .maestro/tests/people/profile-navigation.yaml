@@ -1,4 +1,4 @@
-appId: ke.kotlinke.android254
+appId: ${APP_ID}
 name: People profile navigation
 ---
 # Works at every width. At single pane a profile opens full screen, and at 600dp and wider it
