@@ -11,6 +11,7 @@ import { idempotent } from "../_shared/idempotency.ts";
 import { jobExists } from "../_shared/jobs.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, loadMe, loadMembers, topicColumns, topicJson } from "../_shared/people.ts";
+import { deletePhotos, restoreGithubPhoto, savePhoto } from "../_shared/photos.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import {
   lastChangedAt,
@@ -38,6 +39,8 @@ serveEndpoints("me", [
   { method: "GET", path: "/me", handler: getMyProfile },
   { method: "PUT", path: "/me", handler: updateMyProfile },
   { method: "DELETE", path: "/me", handler: deleteMyAccount },
+  { method: "PUT", path: "/me/photo", handler: setMyPhoto },
+  { method: "DELETE", path: "/me/photo", handler: removeMyPhoto },
   { method: "PUT", path: "/me/home-chapter", handler: setMyHomeChapter },
   { method: "PUT", path: "/me/chapters/:chapterId/follow", handler: followChapter },
   { method: "DELETE", path: "/me/chapters/:chapterId/follow", handler: unfollowChapter },
@@ -130,10 +133,23 @@ async function updateMyProfile(req: Request) {
 }
 
 async function deleteMyAccount(req: Request) {
-  const { client } = await requireMember(req);
+  const { client, memberId } = await requireMember(req);
+  await deletePhotos(memberId);
   const { error } = await client.rpc("delete_my_account");
   failOn(error);
   return new Response(null, { status: 204 });
+}
+
+async function setMyPhoto(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  await savePhoto(memberId, req);
+  return json(await loadMe(client, memberId));
+}
+
+async function removeMyPhoto(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  await restoreGithubPhoto(memberId);
+  return json(await loadMe(client, memberId));
 }
 
 async function setMyHomeChapter(req: Request) {

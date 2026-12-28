@@ -214,6 +214,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
 - `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
+- `migrations/20261229000000_profile_photos.sql` adds the public `avatars` bucket for members' own photos. Only the `me` function writes to it, and it sets `members.avatar_url`. Files aren't rows with a foreign key, so `DELETE /me` removes them before it deletes the account.
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
 - `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.

@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-29):** Members can use their own profile photo. Added `PUT /v1/me/photo` and `DELETE /v1/me/photo`. `avatarUrl` can now be an address in our own storage as well as GitHub's. The website uses them; the app doesn't yet, but it shows the photo.
 - **v0.1, draft (2026-12-28):** The call for speakers is open all year, and a talk can have a `preferredMonth`. Added `GET /v1/me/talk-months`, the months a talk can be for. The backend no longer refuses a talk after 10 Feb 2027. The app still has that date until it is updated (#291).
 - **v0.1, draft (2026-12-28):** Added `DELETE /v1/me/talk-submissions/{id}`, which deletes one of the member's own talks with its topics and panel invites. An `ACCEPTED` talk can't be deleted. The website uses it; the app doesn't yet.
 - **v0.1, draft (2026-12-24):** Organisers are always `GOING`. `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser who never RSVP'd, an in-person event gives them a ticket, and they don't count in `goingCount` or against `capacity`. An `ONLINE` event's `capacity` is `null`. The organiser role stays profile-wide, a known issue once there is more than one chapter. No shapes changed; the backend part is Pending.
@@ -198,6 +199,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 | `GET /v1/me/blocks` | **Token.** none | `{ "items": [ MemberSummary ] }`; newest block first | `UNAUTHORIZED` | None yet; no app caller in phase 38. |
 | `POST /v1/members/{memberId}/reports` | **Token.** `{ "reason": "SPAM" \| "HARASSMENT" \| "OTHER" }` | `201` with `{}` | `NOT_FOUND` (member), `VALIDATION_FAILED` (own ID, or an unknown `reason`, `field` `reason`), `UNAUTHORIZED` | `ReportRepository.report(memberId, reason)`. **Live.** |
 | `PUT /v1/me` | **Token.** `ProfileUpdate`: `displayName`, `headline`, `bio`, `links`, `openToWork`, `location`, `showInNetwork`, `openToCollaborate`, `acceptsMentees` | `Member` | `VALIDATION_FAILED` (for example a bad link URL, with `field` set to `links`) | `MemberRepository.updateProfile(update)` |
+| `PUT /v1/me/photo` | **Token.** The picture itself, as the body: JPEG, PNG or WebP, up to 1 MB | `Member`, with the new `avatarUrl` | `VALIDATION_FAILED` (too big, or another kind of file, `field` `photo`), `UNAUTHORIZED` | None yet; the website uses it. |
+| `DELETE /v1/me/photo` | **Token.** none | `Member`, with the photo from GitHub, or `null` when there isn't one | `UNAUTHORIZED` | None yet; the website uses it. |
 | `DELETE /v1/me` | **Token.** none | `204`. Deletes the sign-in account, profile, topics, followed chapters, RSVPs and badges, in one step. The member's spot at each upcoming event goes to the first waitlisted member. Speaker entries stay on their event page, without the link to the member. | `UNAUTHORIZED` | `AccountRepository.deleteAccount()` |
 | `PUT /v1/me/home-chapter` | **Token.** `{ "chapterId": "chp_nairobi" }` | `Member` | `NOT_FOUND` (chapter), `VALIDATION_FAILED` (chapter cannot be a home chapter) | `ChapterRepository.setHomeChapter(id)` |
 | `PUT /v1/me/chapters/{chapterId}/follow` | **Token.** none | `Member` | `NOT_FOUND` | `ChapterRepository.followChapter(id)` |
@@ -213,6 +216,8 @@ Covers `MemberRepository`, `ChapterRepository` and `TopicRepository` (R6). Model
 `PUT /v1/me` replaces the profile. An omitted or `null` optional field (`headline`, `bio`) clears it. `location`, `showInNetwork`, `openToCollaborate` and `acceptsMentees` are different: an omitted one is left unchanged, and an empty `location` clears it.
 
 An `isOrganiser` field in the `PUT /v1/me` body is ignored.
+
+`PUT /v1/me/photo`: a client crops the photo to a square and saves it again before sending it. That also removes details a phone adds, such as where it was taken, because anyone with the address can open the photo. The old photo is deleted, and deleting the account deletes it too.
 
 `newTopics` are names the member typed. The backend trims them, and finds a topic by name without regard to case or repeated spaces before creating one, so members who type the same name share a topic. A name is 2 to 30 characters, has a letter or digit, and can't be a link. A member can have up to 10 created topics. One that no member has any more is deleted.
 
