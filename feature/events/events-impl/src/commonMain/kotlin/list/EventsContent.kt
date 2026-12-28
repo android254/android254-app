@@ -376,6 +376,7 @@ private fun CalendarWeekRow(
 ) {
     val todayText = stringResource(Android254Strings.EventsDayToday)
     val selectedText = stringResource(Android254Strings.EventsDaySelected)
+    val cancelledText = stringResource(Android254Strings.EventDetailEventCancelled)
     val rowModifier =
         if (interactive) {
             Modifier
@@ -393,6 +394,7 @@ private fun CalendarWeekRow(
                     date.toString(),
                     todayText.takeIf { isToday },
                     pluralStringResource(Android254Strings.EventsCount, count, count),
+                    cancelledText.takeIf { summary?.allCancelled == true },
                     selectedText.takeIf { isSelected },
                 ).joinToString(", ")
             val stateText =
@@ -459,7 +461,13 @@ private fun CalendarWeekRow(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space2), modifier = Modifier.padding(top = Android254Theme.spacing.space2)) {
                     if (count > 0) {
-                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(MaterialTheme.colorScheme.primary, CircleShape))
+                        val dotColor =
+                            if (summary?.allCancelled == true) {
+                                MaterialTheme.colorScheme.outline
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(dotColor, CircleShape))
                     }
                     if (summary?.hasWorkshop == true) {
                         Box(Modifier.size(Android254Theme.sizes.badgeDot).background(Android254Theme.extendedColors.success, MaterialTheme.shapes.extraSmall))
@@ -511,6 +519,7 @@ private fun SelectedDayList(
 ) {
     val onlineLabel = stringResource(Android254Strings.EventsOnline)
     val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
+    val cancelledLabel = stringResource(Android254Strings.EventDetailEventCancelled)
     val organisingLabel = stringResource(Android254Strings.EventOrganising)
     val organisedLabel = stringResource(Android254Strings.EventOrganised)
     val rsvpdPastLabel = stringResource(Android254Strings.EventRsvpdPast)
@@ -569,15 +578,22 @@ private fun SelectedDayList(
                     title = event.title,
                     metaLine = event.locationLabel(onlineLabel) + " · " + event.startsAt.formatEatClockTime() + " EAT",
                     rsvpBadge =
-                        compactEventBadge(event, isOrganiser, event.id in rsvpedEventIds, now)?.takeIf { roleKnown }?.let { badge ->
+                        compactEventBadge(event, isOrganiser, event.id in rsvpedEventIds, now)?.takeIf { roleKnown || it == CompactEventBadge.Cancelled }?.let { badge ->
                             val label =
                                 when (badge) {
+                                    CompactEventBadge.Cancelled -> cancelledLabel
                                     CompactEventBadge.Organising -> organisingLabel
                                     CompactEventBadge.Organised -> organisedLabel
                                     CompactEventBadge.Rsvpd -> rsvpdLabel
                                     CompactEventBadge.RsvpdPast -> rsvpdPastLabel
                                 }
-                            { StatusBadge(label, tone = StatusBadgeTone.Success, showIcon = true) }
+                            val tone =
+                                if (badge == CompactEventBadge.Cancelled) {
+                                    StatusBadgeTone.Error
+                                } else {
+                                    StatusBadgeTone.Success
+                                }
+                            { StatusBadge(label, tone = tone, showIcon = true, maxLines = Int.MAX_VALUE) }
                         },
                     onClick = { onOpenEvent(event) },
                 )
@@ -620,7 +636,7 @@ private fun FeaturedDayEventCard(
         venueLine = venueLine,
         rsvpBadge =
             badgeLabel?.let { label ->
-                { StatusBadge(label, tone = StatusBadgeTone.Success, showIcon = true) }
+                { StatusBadge(label, tone = StatusBadgeTone.Success, showIcon = true, maxLines = Int.MAX_VALUE) }
             },
         attendees = event.attendeeNames,
         extraAttendees = event.extraAttendees,
@@ -705,6 +721,8 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(now = Instant.parse("2027-01-21T08:00:00Z")),
             previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
             eventTodayPreviewState(),
+            cancelledPreviewState(),
+            cancelledPreviewState().copy(calendarMode = EventsCalendarMode.Month),
             eventTodayPreviewState().copy(isOrganiser = true),
             pastPreviewState(),
             pastPreviewState().copy(isOrganiser = true),
@@ -732,6 +750,17 @@ private fun eventTodayPreviewState(): EventsUiState {
         windowEvents = listOf(meetup, workshop),
         workshopEventIds = setOf(workshop.id),
         rsvpedEventIds = setOf(meetup.id),
+    )
+}
+
+private fun cancelledPreviewState(): EventsUiState {
+    val cancelled = previewEvent(Instant.parse("2027-01-26T06:30:00Z")).copy(id = EventId("preview-cancelled"), title = "Compose Workshop", status = EventStatus.Cancelled)
+    val scheduled = previewEvent(Instant.parse("2027-01-27T06:30:00Z")).copy(id = EventId("preview-scheduled"))
+    return previewState().copy(
+        selectedDate = LocalDate(2027, 1, 26),
+        windowEvents = listOf(cancelled, scheduled),
+        workshopEventIds = emptySet(),
+        rsvpedEventIds = setOf(cancelled.id),
     )
 }
 

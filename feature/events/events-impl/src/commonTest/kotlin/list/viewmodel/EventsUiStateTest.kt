@@ -1,12 +1,14 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -32,12 +34,14 @@ class EventsUiStateTest {
     }
 
     @Test
-    fun `a cancelled event keeps its badges after its end`() {
+    fun `a cancelled event is marked cancelled for everyone before and after its end`() {
         val event = Fixtures.meetup.copy(status = EventStatus.Cancelled)
-        val after = event.endsAt + 1.seconds
 
-        assertEquals(null, compactEventBadge(event, isOrganiser = true, rsvped = false, now = after))
-        assertEquals(CompactEventBadge.Rsvpd, compactEventBadge(event, isOrganiser = false, rsvped = true, now = after))
+        listOf(event.startsAt, event.endsAt + 1.seconds).forEach { now ->
+            assertEquals(CompactEventBadge.Cancelled, compactEventBadge(event, isOrganiser = true, rsvped = false, now = now))
+            assertEquals(CompactEventBadge.Cancelled, compactEventBadge(event, isOrganiser = false, rsvped = true, now = now))
+            assertEquals(CompactEventBadge.Cancelled, compactEventBadge(event, isOrganiser = false, rsvped = false, now = now))
+        }
     }
 
     @Test
@@ -87,5 +91,51 @@ class EventsUiStateTest {
                 now = now,
             )
         assertEquals(DayLeadUp.NextUp, state.dayLeadUp)
+    }
+
+    @Test
+    fun `featured event skips a cancelled event today and features the scheduled one`() {
+        val cancelledFirst =
+            Fixtures.meetup.copy(
+                id = EventId("event-cancelled-today"),
+                status = EventStatus.Cancelled,
+                startsAt = Instant.parse("2027-01-24T06:00:00Z"),
+                endsAt = Instant.parse("2027-01-24T09:00:00Z"),
+            )
+        val scheduledLater =
+            Fixtures.meetup.copy(
+                id = EventId("event-scheduled-today"),
+                startsAt = Instant.parse("2027-01-24T07:00:00Z"),
+                endsAt = Instant.parse("2027-01-24T10:00:00Z"),
+            )
+        val state =
+            EventsUiState(
+                selectedDate = today,
+                timeFilter = EventsTimeFilter.Upcoming,
+                windowEvents = listOf(cancelledFirst, scheduledLater),
+                now = now,
+            )
+
+        assertEquals(EventId("event-scheduled-today"), state.featuredEvent?.eventId)
+    }
+
+    @Test
+    fun `featured event is null when every event today is cancelled`() {
+        val cancelledToday =
+            Fixtures.meetup.copy(
+                id = EventId("event-cancelled-today"),
+                status = EventStatus.Cancelled,
+                startsAt = Instant.parse("2027-01-24T06:00:00Z"),
+                endsAt = Instant.parse("2027-01-24T09:00:00Z"),
+            )
+        val state =
+            EventsUiState(
+                selectedDate = today,
+                timeFilter = EventsTimeFilter.Upcoming,
+                windowEvents = listOf(cancelledToday),
+                now = now,
+            )
+
+        assertNull(state.featuredEvent)
     }
 }

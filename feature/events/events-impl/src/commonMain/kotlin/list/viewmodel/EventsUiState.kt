@@ -47,7 +47,7 @@ internal fun dayLeadUp(
     }
 }
 
-enum class CompactEventBadge { Organising, Organised, Rsvpd, RsvpdPast }
+enum class CompactEventBadge { Cancelled, Organising, Organised, Rsvpd, RsvpdPast }
 
 internal fun compactEventBadge(
     event: Event,
@@ -55,10 +55,9 @@ internal fun compactEventBadge(
     rsvped: Boolean,
     now: Instant,
 ): CompactEventBadge? {
-    val cancelled = event.status == EventStatus.Cancelled
-    val ended = !cancelled && hasEnded(event, now)
+    val ended = hasEnded(event, now)
     return when {
-        isOrganiser && cancelled -> null
+        event.status == EventStatus.Cancelled -> CompactEventBadge.Cancelled
         isOrganiser && ended -> CompactEventBadge.Organised
         isOrganiser -> CompactEventBadge.Organising
         !rsvped -> null
@@ -115,7 +114,7 @@ data class EventsUiState(
             if (selectedDate != now.toEatDate() || timeFilter != EventsTimeFilter.Upcoming) {
                 return null
             }
-            val event = selectedEvents.firstOrNull() ?: return null
+            val event = selectedEvents.firstOrNull { it.status != EventStatus.Cancelled } ?: return null
             val location = event.location
             return FeaturedDayEvent(
                 eventId = event.id,
@@ -132,7 +131,7 @@ data class EventsUiState(
                 doorsOpenAt = event.doorsOpenAt,
                 isOnline = location is EventLocation.Online,
                 going = roleKnown && !isOrganiser && event.id in rsvpedEventIds,
-                organising = isOrganiser && event.status != EventStatus.Cancelled,
+                organising = isOrganiser,
                 opensScanner = isOrganiser && checkInPhase(event, now).let { it == CheckInPhase.BeforeDoors || it == CheckInPhase.Open },
                 attendeeNames = event.attendees.items.map { it.displayName },
                 extraAttendees = event.attendees.remaining,

@@ -361,6 +361,17 @@ class EventsViewModelTest {
         }
 
     @Test
+    fun `a cancelled next event is skipped and the selected date moves to the next scheduled event`() =
+        runTest {
+            val cancelledSoon = fourDaysOutEvent.copy(id = EventId("event-home-cancelled"), status = EventStatus.Cancelled)
+            val viewModel = viewModel(FakeEventRepository(events = listOf(cancelledSoon, laterJanuaryEvent.copy(startsAt = Instant.parse("2027-01-30T06:00:00Z"), endsAt = Instant.parse("2027-01-30T09:00:00Z"))), sessions = emptyList()))
+
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 30), viewModel.state.value.selectedDate)
+        }
+
+    @Test
     fun `with no upcoming event the selected date stays on today and shows the empty day`() =
         runTest {
             val viewModel = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()))
@@ -401,6 +412,35 @@ class EventsViewModelTest {
             runCurrent()
 
             assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `a cached window with only a cancelled event waits for the refresh and then picks the scheduled event`() =
+        runTest {
+            val cancelledSoon = laterJanuaryEvent.copy(id = EventId("event-home-cancelled"), status = EventStatus.Cancelled)
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds))
+            val repository = FakeEventRepository(events = listOf(cancelledSoon), sessions = emptyList(), conditions = conditions)
+            val viewModel = viewModel(repository)
+            runCurrent()
+
+            conditions.set(FakeConditionsState())
+            runCurrent()
+            assertFalse(viewModel.state.value.dateChosen)
+
+            repository.addEvent(fourDaysOutEvent)
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+        }
+
+    @Test
+    fun `a cancelled event today keeps the selected date on today`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(todayEvent.copy(status = EventStatus.Cancelled), laterJanuaryEvent), sessions = emptyList()))
+
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 24), viewModel.state.value.selectedDate)
         }
 
     @Test
@@ -576,7 +616,7 @@ class EventsViewModelTest {
         }
 
     @Test
-    fun `an organiser's cancelled event has no badge, ticket or scanner`() =
+    fun `an organiser's cancelled event is listed but never featured`() =
         runTest {
             val viewModel =
                 viewModel(
@@ -587,10 +627,12 @@ class EventsViewModelTest {
             viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
             runCurrent()
 
-            val featured = assertNotNull(viewModel.state.value.featuredEvent)
-            assertFalse(featured.organising)
-            assertFalse(featured.going)
-            assertFalse(featured.opensScanner)
+            assertNull(viewModel.state.value.featuredEvent)
+            assertEquals(
+                listOf(EventStatus.Cancelled),
+                viewModel.state.value.selectedEvents
+                    .map { it.status },
+            )
         }
 
     @Test

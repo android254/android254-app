@@ -68,10 +68,16 @@ class FakeEventRepository(
         return conditions.read(
             whenFailed = { emptyList() },
             source =
-                combine(conditions.state, eventList) { _, events ->
+                combine(conditions.state, eventList) { conditionsState, events ->
                     events
                         .filter { it.chapterId == chapterId && it.startsAt >= fromInclusive && it.startsAt < toExclusive }
-                        .sortedWith(compareBy({ it.startsAt }, { it.id.value }))
+                        .map { event ->
+                            if (event.id == conditionsState.eventCancelledDuringWrite) {
+                                event.copy(status = EventStatus.Cancelled)
+                            } else {
+                                event
+                            }
+                        }.sortedWith(compareBy({ it.startsAt }, { it.id.value }))
                 },
         )
     }

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -206,7 +207,7 @@ class EventsViewModel(
                     val now = clock.now()
                     setState { copy(windowEvents = events, now = now) }
                     windowSettled = true
-                    if (events.any { !hasEnded(it, now) } || refreshSettled) {
+                    if (events.any { it.status != EventStatus.Cancelled && !hasEnded(it, now) } || refreshSettled) {
                         chooseInitialDate()
                     }
                 }
