@@ -1,13 +1,19 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel
 
+import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -18,6 +24,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -368,13 +376,13 @@ class CheckInScannerViewModelTest {
     @Test
     fun `a failed typed check in keeps the code and manual entry open`() =
         runTest {
-            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network)))
             runCurrent()
 
             submitCode(viewModel, Fixtures.meTicket.shortCode)
 
-            assertTrue(viewModel.state.value.manualFailed)
-            assertFalse(viewModel.state.value.checkInFailed)
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.manualFailure)
+            assertNull(viewModel.state.value.failure)
             assertTrue(viewModel.state.value.isManualEntryOpen)
             assertEquals(Fixtures.meTicket.shortCode, viewModel.state.value.manualCode)
         }
@@ -428,7 +436,7 @@ class CheckInScannerViewModelTest {
             submitCode(viewModel, Fixtures.meTicket.shortCode)
             viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed)
             advanceUntilIdle()
-            assertTrue(viewModel.state.value.checkInFailed)
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.failure)
 
             viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
 
@@ -453,18 +461,18 @@ class CheckInScannerViewModelTest {
     @Test
     fun `a failed check in shows a failure and a dismiss lets the next scan through`() =
         runTest {
-            val viewModel = viewModel(session = FakeSession(AuthDomain.Guest))
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network)))
             runCurrent()
 
             viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
             runCurrent()
 
-            assertTrue(viewModel.state.value.checkInFailed)
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.failure)
             assertNull(viewModel.state.value.result)
             assertFalse(viewModel.state.value.isChecking)
 
             viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
-            assertFalse(viewModel.state.value.checkInFailed)
+            assertNull(viewModel.state.value.failure)
         }
 
     @Test
@@ -522,13 +530,13 @@ class CheckInScannerViewModelTest {
             runCurrent()
             viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
             runCurrent()
-            assertTrue(viewModel.state.value.checkInFailed)
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.failure)
 
             viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
             viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
             runCurrent()
 
-            assertTrue(viewModel.state.value.checkInFailed)
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.failure)
         }
 
     @Test
@@ -592,6 +600,236 @@ class CheckInScannerViewModelTest {
             assertEquals(Fixtures.meetup.attendees.totalCount, viewModel.state.value.totalAttendees)
         }
 
+    @Test
+    fun `each failed scan says what went wrong`() =
+        runTest {
+            val expected =
+                mapOf(
+                    DomainError.Network to CheckInFailure.Connection,
+                    DomainError.Unknown(null) to CheckInFailure.Server,
+                    DomainError.Unauthorized to CheckInFailure.SignedOut,
+                    DomainError.Forbidden to CheckInFailure.NotOrganiser,
+                    DomainError.NotFound to CheckInFailure.EventNotFound,
+                    DomainError.Conflict(null) to CheckInFailure.OnlineEvent,
+                )
+
+            val shown =
+                expected.keys.associateWith { error ->
+                    val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(writeFailure = error)))
+                    viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+                    runCurrent()
+                    viewModel.state.value.failure
+                }
+
+            assertEquals<Map<out DomainError, CheckInFailure?>>(expected, shown)
+        }
+
+    @Test
+    fun `a QR code that is not a ticket says so, and dismissing it lets the next scan through`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned("https://example.com"))
+            runCurrent()
+            assertEquals(CheckInFailure.NotATicket, viewModel.state.value.failure)
+
+            viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+
+            assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+        }
+
+    @Test
+    fun `a QR code that is not a ticket is not read again while it stays in view`() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onEvent(CheckInScannerEvent.QrScanned("https://example.com"))
+            runCurrent()
+            viewModel.onEvent(CheckInScannerEvent.FailureDismissed)
+
+            clock.advance(2.seconds)
+            viewModel.onEvent(CheckInScannerEvent.QrScanned("https://example.com"))
+            runCurrent()
+
+            assertNull(viewModel.state.value.failure)
+        }
+
+    @Test
+    fun `trying a failed scan again checks the same ticket in`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+            val viewModel = viewModel(checkInConditions = conditions)
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+
+            conditions.set(FakeConditionsState())
+            viewModel.onEvent(CheckInScannerEvent.RetryClicked)
+            runCurrent()
+
+            assertNull(viewModel.state.value.failure)
+            val result = assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+            assertEquals(Fixtures.meTicket.attendeeName, result.attendeeName)
+        }
+
+    @Test
+    fun `a typed code that failed after the sheet closed can be tried again`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(latency = 1.seconds, writeFailure = DomainError.Network))
+            val viewModel = viewModel(checkInConditions = conditions)
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+            viewModel.onEvent(CheckInScannerEvent.ManualEntryDismissed)
+            advanceUntilIdle()
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.failure)
+
+            conditions.set(FakeConditionsState())
+            viewModel.onEvent(CheckInScannerEvent.RetryClicked)
+            advanceUntilIdle()
+
+            assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+        }
+
+    @Test
+    fun `a failure that trying again cannot fix ignores a retry`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden))
+            val viewModel = viewModel(checkInConditions = conditions)
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+
+            conditions.set(FakeConditionsState())
+            viewModel.onEvent(CheckInScannerEvent.RetryClicked)
+            runCurrent()
+
+            assertEquals(CheckInFailure.NotOrganiser, viewModel.state.value.failure)
+            assertNull(viewModel.state.value.result)
+        }
+
+    @Test
+    fun `a typed code that ends check in closes the sheet and says why`() =
+        runTest {
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Forbidden)))
+
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+
+            assertFalse(viewModel.state.value.isManualEntryOpen)
+            assertEquals(CheckInFailure.NotOrganiser, viewModel.state.value.failure)
+        }
+
+    @Test
+    fun `a server problem with a typed code stays in the sheet and keeps the code`() =
+        runTest {
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Unknown(null))))
+
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+
+            assertEquals(CheckInFailure.Server, viewModel.state.value.manualFailure)
+            assertEquals(Fixtures.meTicket.shortCode, viewModel.state.value.manualCode)
+            assertTrue(viewModel.state.value.canSubmitCode)
+        }
+
+    @Test
+    fun `a typed code the server cannot read counts as not on the list`() =
+        runTest {
+            val error = DomainError.Validation(field = null, reason = "malformed")
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(checkInConditions = FakeConditions(FakeConditionsState(writeFailure = error)), analytics = analytics)
+
+            submitCode(viewModel, "ZZ99ZZ")
+
+            val call = assertIs<RecordingAnalytics.Call.Track>(analytics.calls.single())
+            assertEquals("not_on_list", call.properties["result"])
+
+            assertEquals(CheckInOutcome.NotOnList, viewModel.state.value.manualResult)
+            assertEquals("ZZ99ZZ", viewModel.state.value.manualCode)
+        }
+
+    @Test
+    fun `offline pauses scanning and typed check ins until the connection is back`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor(initial = false)
+            val viewModel = viewModel(connectivityMonitor = connectivity)
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+            assertTrue(viewModel.state.value.isOffline)
+            assertFalse(viewModel.state.value.canSubmitCode)
+            assertNull(viewModel.state.value.result)
+            assertNull(viewModel.state.value.manualResult)
+
+            connectivity.set(true)
+            viewModel.onEvent(CheckInScannerEvent.ManualCodeSubmitted)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.isOffline)
+            assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.manualResult)
+        }
+
+    @Test
+    fun `a count that could not load is loaded again when the connection returns`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor(initial = false)
+            val repository =
+                object : CheckInRepository by FakeCheckInRepository(session = FakeSession()) {
+                    override fun observeSummary(eventId: EventId): Flow<DomainResult<CheckInSummary>> =
+                        connectivity.isOnline.take(1).map { online ->
+                            if (online) {
+                                DomainResult.Success(CheckInSummary(eventId = eventId, checkedIn = 7, capacity = null))
+                            } else {
+                                DomainResult.Failure(DomainError.Network)
+                            }
+                        }
+                }
+            val viewModel = viewModel(checkInRepository = repository, connectivityMonitor = connectivity)
+            runCurrent()
+            assertTrue(viewModel.state.value.countFailed)
+
+            connectivity.set(true)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.countFailed)
+            assertEquals(7, viewModel.state.value.checkedIn)
+        }
+
+    @Test
+    fun `a failure stays on screen when it is tried again offline`() =
+        runTest {
+            val connectivity = FakeConnectivityMonitor()
+            val viewModel =
+                viewModel(
+                    checkInConditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network)),
+                    connectivityMonitor = connectivity,
+                )
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+            connectivity.set(false)
+
+            viewModel.onEvent(CheckInScannerEvent.RetryClicked)
+            runCurrent()
+
+            assertEquals(CheckInFailure.Connection, viewModel.state.value.failure)
+        }
+
+    @Test
+    fun `each check in reports its method, result and duration, and never the code`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val conditions = FakeConditions()
+            val viewModel = viewModel(checkInConditions = conditions, analytics = analytics)
+
+            scanAndDismiss(viewModel, Fixtures.meTicket.qrPayload)
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+            submitCode(viewModel, Fixtures.meTicket.shortCode)
+
+            assertEquals(
+                listOf<RecordingAnalytics.Call>(
+                    RecordingAnalytics.Call.Track("check_in_completed", mapOf("method" to "scan", "result" to "checked_in", "duration_ms" to 0L)),
+                    RecordingAnalytics.Call.Track("check_in_completed", mapOf("method" to "code", "result" to "failed", "duration_ms" to 0L)),
+                ),
+                analytics.calls,
+            )
+        }
+
     private fun TestScope.scanAndDismiss(
         viewModel: CheckInScannerViewModel,
         payload: String,
@@ -628,12 +866,17 @@ class CheckInScannerViewModelTest {
         session: FakeSession = FakeSession(),
         eventRepository: EventRepository = FakeEventRepository(),
         checkInConditions: FakeConditions = FakeConditions(),
+        connectivityMonitor: ConnectivityMonitor = FakeConnectivityMonitor(),
+        analytics: Analytics = RecordingAnalytics(),
+        checkInRepository: CheckInRepository = FakeCheckInRepository(session = session, conditions = checkInConditions),
     ): CheckInScannerViewModel =
         CheckInScannerViewModel(
             eventId = Fixtures.meetup.id,
             eventRepository = eventRepository,
-            checkInRepository = FakeCheckInRepository(session = session, conditions = checkInConditions),
+            checkInRepository = checkInRepository,
             clock = clock,
+            connectivityMonitor = connectivityMonitor,
+            analytics = analytics,
         )
 
     private class MutableClock : Clock {

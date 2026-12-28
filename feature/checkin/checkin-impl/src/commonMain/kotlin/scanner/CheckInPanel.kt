@@ -64,6 +64,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MotionSpeed
+import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInFailure
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInOutcome
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -83,7 +84,9 @@ internal sealed interface CheckInPanelContent {
         val typedCode: String? = null,
     ) : CheckInPanelContent
 
-    data object NotChecked : CheckInPanelContent
+    data class NotChecked(
+        val failure: CheckInFailure,
+    ) : CheckInPanelContent
 }
 
 internal enum class CheckInPanelSize(
@@ -133,7 +136,7 @@ internal fun CheckInPanel(
             when (target) {
                 is CheckInPanelContent.Count -> CountPanel(target, size, onRetryCount)
                 is CheckInPanelContent.Result -> OutcomePanel(target, size)
-                CheckInPanelContent.NotChecked -> NotCheckedPanel(size)
+                is CheckInPanelContent.NotChecked -> NotCheckedPanel(target, size)
                 null -> Unit
             }
         }
@@ -306,15 +309,24 @@ private fun AnimatedVisibilityScope.OutcomePanel(
 }
 
 @Composable
-private fun AnimatedVisibilityScope.NotCheckedPanel(size: CheckInPanelSize) {
-    val colors = panelColors(CheckInPanelContent.NotChecked)
+private fun AnimatedVisibilityScope.NotCheckedPanel(
+    content: CheckInPanelContent.NotChecked,
+    size: CheckInPanelSize,
+) {
+    val colors = panelColors(content)
+    val (chip, icon) =
+        if (content.failure == CheckInFailure.Server) {
+            Android254Strings.CheckInPanelFailedServerChip to Android254Icons.Warning
+        } else {
+            Android254Strings.CheckInPanelFailedChip to Android254Icons.Wifi
+        }
     PanelRow(
-        chip = stringResource(Android254Strings.CheckInPanelFailedChip),
+        chip = stringResource(chip),
         headline = stringResource(Android254Strings.CheckInFailedTitle),
         body = stringResource(Android254Strings.CheckInPanelFailedBody),
         colors = colors,
         size = size,
-    ) { IconMark(Android254Icons.Wifi, colors, size) }
+    ) { IconMark(icon, colors, size) }
 }
 
 @Composable
@@ -438,7 +450,7 @@ private fun panelColors(content: CheckInPanelContent): PanelColors {
             PanelColors(scheme.surfaceContainer, scheme.onSurface, scheme.primary, scheme.onPrimary)
         }
 
-        CheckInPanelContent.NotChecked -> {
+        is CheckInPanelContent.NotChecked -> {
             PanelColors(scheme.surfaceContainerHighest, scheme.onSurface, scheme.onSurfaceVariant, scheme.surfaceContainer)
         }
 
@@ -480,7 +492,8 @@ private class CheckInPanelProvider : PreviewParameterProvider<CheckInPanelConten
             CheckInPanelContent.Result(CheckInOutcome.CheckedIn("Wanjiru Nyambura Kamau-Otieno", EntryType.Speaker, at)),
             CheckInPanelContent.Result(CheckInOutcome.AlreadyCheckedIn("Njeri Mwangi", at)),
             CheckInPanelContent.Result(CheckInOutcome.NotOnList, typedCode = "ZZ99ZZ"),
-            CheckInPanelContent.NotChecked,
+            CheckInPanelContent.NotChecked(CheckInFailure.Connection),
+            CheckInPanelContent.NotChecked(CheckInFailure.Server),
         )
 }
 

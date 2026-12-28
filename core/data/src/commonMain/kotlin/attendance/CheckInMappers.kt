@@ -48,4 +48,6 @@ internal fun String.toCheckInCodeDto(): CheckInCodeDto =
         CheckInCodeDto.QrPayload(value = this)
     }
 
+internal fun String.toTicketCode(): String = substringAfterLast('-').takeIf { SHORT_CODE.matches(it) } ?: this
+
 private val SHORT_CODE = Regex("[A-Z0-9]{6}")

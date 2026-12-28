@@ -57,7 +57,7 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 - #224 (`feat/checkin-scanner`) has every review fix, the Figma scanner, the organiser card and ticket on Home, the ended-event wording, pull to refresh, and the error handling from the pre-merge audit. Main is merged up to #273 (26 Dec).
 - Don answered on Slack (20 Dec): organisers are always Going with a ticket and don't take seats; the role stays profile-wide (known issue for more chapters); online events RSVP with no limit, no ticket, no check-in. The contract records it; the backend part is Pending, and the app needs no change because event detail already shows what the API returns.
 - Review fixes (27 Dec): check-in is offered only in demo mode, and the camera permission is re-read on resume.
-- #224 is merged (28 Dec, squashed as `fe2109f`). Next: #226, then #227, which still needs: Retry compares server and phone clocks, an expired sign-in reads as a connection problem, Retry does nothing offline, and Close should leave the scanner when check-in isn’t possible.
+- #224 is merged (28 Dec, squashed as `fe2109f`). #226 is merged too (28 Dec, `db8e33f`). #227 (`feat/checkin-reliability`, tasks 11–13) is rebuilt on that `main`: one message per failure, safe retries, an offline state and analytics. Checked on a phone (28 Dec) in both themes at 100% and 200% font: offline, no connection, server problem and not an organiser. Not checked on a phone: a QR code that isn’t a ticket, signed out, online event, missing event, TalkBack. Next: the #106 device checks.
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
 - Checked on a device (27 and 28 Dec): the scanner, results in both themes, Home, past events and pull to refresh. Not checked: the camera and count error states.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
@@ -187,3 +187,10 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 ### Review fixes (27 Dec)
 - Check-in is offered only when it can work: new `CheckInAvailability` (`core/domain`), true only in demo mode. Outside it an organiser sees Home, the Events list and event detail as a member does; the Profile badge is unchanged. Bind it to the live path together with `NetworkCheckInRepository`.
 - The camera permission is re-read on resume, so a grant in system Settings shows on return. It has no automated test: `core/platform` has no Compose UI test dependencies.
+
+### Tasks 11–13: Failures, retry, offline and analytics
+- `CheckInFailure` replaces the two failure flags and covers scans and typed codes. `canRetry` gives "Try again", `endsCheckIn` closes code entry and gives "Close", which leaves check-in.
+- `NetworkCheckInRepository` keeps the `Idempotency-Key` of a check-in that got no clear answer and reuses it for the same ticket for 2 minutes. This replaces the spec's comparison of the server's and the phone's clocks. A scan and a typed code share a key only when the QR payload ends in `-` and the ticket code, as the demo's does.
+- A check-in gives up after 15 seconds, and loading the count afterwards holds the result back for at most 2.
+- `OfflineNote` shows on the scanner and in code entry while `ConnectivityMonitor` reports offline.
+- `check_in_completed` is tracked with `method`, `result` and `duration_ms`.

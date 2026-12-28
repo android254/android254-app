@@ -748,6 +748,7 @@
     <string name="checkin_manual_code_help">If the QR won’t scan, type the 6-character code</string>
     <string name="checkin_manual_code_not_on_list">Not on the RSVP list. Check the code and try again.</string>
     <string name="checkin_manual_code_failed">Couldn’t check in. Check your connection and try again.</string>
+    <string name="checkin_manual_code_failed_server">Couldn’t check in. The problem is on our side. Try again in a moment.</string>
     <string name="checkin_manual_code_submit">Check in</string>
     <string name="checkin_manual_code_retype">Check the code and try again</string>
     <string name="checkin_manual_code_expand">Open full screen</string>
@@ -755,6 +756,7 @@
     <string name="checkin_panel_still_to_arrive">%1$d still to arrive</string>
     <string name="checkin_panel_not_on_list">Not on the list</string>
     <string name="checkin_panel_failed_chip">Check your connection</string>
+    <string name="checkin_panel_failed_server_chip">The problem is on our side</string>
     <string name="checkin_panel_failed_body">Your code is kept. Try again</string>
     <string name="checkin_recent_title">Recent check-ins</string>
     <string name="checkin_scanner_starting">Starting camera…</string>
@@ -780,7 +782,19 @@
     <string name="checkin_result_scan_next">Scan next</string>
     <string name="checkin_result_scan_again">Scan again</string>
     <string name="checkin_failed_title">Couldn’t check in</string>
-    <string name="checkin_failed_body">Check your connection and scan the ticket again.</string>
+    <string name="checkin_failed_body">Check your connection and try again.</string>
+    <string name="checkin_failed_server_body">The problem is on our side. Try again in a moment.</string>
+    <string name="checkin_failed_not_a_ticket_title">This isn’t an Android254 ticket</string>
+    <string name="checkin_failed_not_a_ticket_body">Scan the QR code on the attendee’s ticket.</string>
+    <string name="checkin_failed_signed_out_title">You’re signed out</string>
+    <string name="checkin_failed_signed_out_body">Sign in again to check people in.</string>
+    <string name="checkin_failed_not_organiser_title">You can’t check people in here</string>
+    <string name="checkin_failed_not_organiser_body">Only this event’s organisers can.</string>
+    <string name="checkin_failed_online_event_title">This event is online</string>
+    <string name="checkin_failed_online_event_body">Online events have no door check-in.</string>
+    <string name="checkin_failed_event_not_found_title">Couldn’t find this event</string>
+    <string name="checkin_failed_event_not_found_body">Go back and open it again.</string>
+    <string name="checkin_offline_note">You’re offline. Check-ins need a connection.</string>
     <string name="achievement_earned">%1$s, earned. %2$s</string>
     <string name="achievement_locked">%1$s, locked. %2$s</string>
     <string name="profile_title">Profile</string>

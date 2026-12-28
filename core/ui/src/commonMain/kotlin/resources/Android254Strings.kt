@@ -731,6 +731,7 @@ object Android254Strings {
     val CheckInManualCodeHelp: StringResource get() = Res.string.checkin_manual_code_help
     val CheckInManualCodeNotOnList: StringResource get() = Res.string.checkin_manual_code_not_on_list
     val CheckInManualCodeFailed: StringResource get() = Res.string.checkin_manual_code_failed
+    val CheckInManualCodeFailedServer: StringResource get() = Res.string.checkin_manual_code_failed_server
     val CheckInManualCodeSubmit: StringResource get() = Res.string.checkin_manual_code_submit
     val CheckInManualCodeRetype: StringResource get() = Res.string.checkin_manual_code_retype
     val CheckInManualCodeExpand: StringResource get() = Res.string.checkin_manual_code_expand
@@ -738,6 +739,7 @@ object Android254Strings {
     val CheckInPanelStillToArrive: StringResource get() = Res.string.checkin_panel_still_to_arrive
     val CheckInPanelNotOnList: StringResource get() = Res.string.checkin_panel_not_on_list
     val CheckInPanelFailedChip: StringResource get() = Res.string.checkin_panel_failed_chip
+    val CheckInPanelFailedServerChip: StringResource get() = Res.string.checkin_panel_failed_server_chip
     val CheckInPanelFailedBody: StringResource get() = Res.string.checkin_panel_failed_body
     val CheckInRecentTitle: StringResource get() = Res.string.checkin_recent_title
     val CheckInDeniedTitle: StringResource get() = Res.string.checkin_denied_title
@@ -764,6 +766,18 @@ object Android254Strings {
     val CheckInResultScanAgain: StringResource get() = Res.string.checkin_result_scan_again
     val CheckInFailedTitle: StringResource get() = Res.string.checkin_failed_title
     val CheckInFailedBody: StringResource get() = Res.string.checkin_failed_body
+    val CheckInFailedServerBody: StringResource get() = Res.string.checkin_failed_server_body
+    val CheckInFailedNotATicketTitle: StringResource get() = Res.string.checkin_failed_not_a_ticket_title
+    val CheckInFailedNotATicketBody: StringResource get() = Res.string.checkin_failed_not_a_ticket_body
+    val CheckInFailedSignedOutTitle: StringResource get() = Res.string.checkin_failed_signed_out_title
+    val CheckInFailedSignedOutBody: StringResource get() = Res.string.checkin_failed_signed_out_body
+    val CheckInFailedNotOrganiserTitle: StringResource get() = Res.string.checkin_failed_not_organiser_title
+    val CheckInFailedNotOrganiserBody: StringResource get() = Res.string.checkin_failed_not_organiser_body
+    val CheckInFailedOnlineEventTitle: StringResource get() = Res.string.checkin_failed_online_event_title
+    val CheckInFailedOnlineEventBody: StringResource get() = Res.string.checkin_failed_online_event_body
+    val CheckInFailedEventNotFoundTitle: StringResource get() = Res.string.checkin_failed_event_not_found_title
+    val CheckInFailedEventNotFoundBody: StringResource get() = Res.string.checkin_failed_event_not_found_body
+    val CheckInOfflineNote: StringResource get() = Res.string.checkin_offline_note
     val AchievementEarned: StringResource get() = Res.string.achievement_earned
     val AchievementLocked: StringResource get() = Res.string.achievement_locked
     val ProfileTitle: StringResource get() = Res.string.profile_title
