@@ -25,7 +25,7 @@ backend/supabase/
 | Project | Android254 App, ref `tzrxirfqqifvoglskouh`, region Europe |
 | URL | `https://tzrxirfqqifvoglskouh.supabase.co` |
 | Auth | GitHub (OAuth app owned by the `android254` GitHub org), anonymous sign-ins, manual linking. Email off. |
-| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| Redirect URLs | `android254://auth/callback` (also the Site URL). See "Where sign-in can return to" below. |
 | RLS | Enabled automatically on new `public` tables (`migrations/20261120140000_rls_auto_enable.sql`) |
 
 Release builds read the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored), which the release workflow writes from the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` secrets. The `service_role` key, the database password, access tokens and the GitHub client secret never go in the repo or the app.
@@ -38,7 +38,7 @@ Release builds read the URL and publishable key from `androidApp/assets/supabase
 | Project | ref `rwboreklayxvslsliztx`, region Paris |
 | URL | `https://rwboreklayxvslsliztx.supabase.co` |
 | Auth | Same as production, with its own GitHub OAuth app, `Android254 (staging)`. Changed by hand in the dashboard. |
-| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| Redirect URLs | `android254://auth/callback` (also the Site URL), and the website's two. See "Where sign-in can return to" below. |
 | Data | The sample events from `seed.sql`, and test accounts. No real members. |
 
 Debug builds use staging once its values are loaded: see "Which backend the app uses" in the [README](../README.md).
@@ -61,6 +61,21 @@ backend/scripts/smoke.sh --public-only https://rwboreklayxvslsliztx.supabase.co
 ```
 
 If `db push` fails with "no route to host", add `--dns-resolver https`.
+
+## Where sign-in can return to
+
+After GitHub sign-in, Supabase only sends people back to an address on its list. The app and the [website](https://github.com/android254/android254-web) share the same accounts, so both are listed:
+
+| Address | Used by | Local | Staging | Production |
+|---|---|---|---|---|
+| `android254://auth/callback` | The app (also the Site URL) | Yes | Yes | Yes |
+| `http://localhost:5173/auth/callback` | The website on a developer's computer | Yes | Yes | Never |
+| `https://www.android254.workers.dev/auth/callback` | The deployed website, which uses staging | No | Yes | Not until the website uses production data |
+
+- **Exact addresses only.** No `*`: a wildcard could send someone's sign-in to a site that isn't ours.
+- An address that isn't listed, or has anything added to it such as `?next=/talks`, goes to the Site URL instead, which opens the app. The website has to remember the page to go back to itself, not put it in the address.
+- **Local** addresses are in `supabase/config.toml`. Restart the stack after changing them.
+- **Staging and production** addresses are changed by hand in the dashboard, under Authentication → URL Configuration → Redirect URLs. A deploy doesn't change them. Leave the Site URL as it is.
 
 ## Prerequisites
 
