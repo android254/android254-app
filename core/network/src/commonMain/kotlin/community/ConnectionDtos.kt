@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.network.community
 
+import ke.kotlinke.android254.core.network.connectionrequests.models.ConnectionRequestDto
 import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import kotlinx.serialization.SerialName
@@ -39,6 +40,18 @@ sealed interface ConnectionStateDto {
     @SerialName("CONNECTED")
     data class Connected(
         val since: Instant,
+    ) : ConnectionStateDto
+
+    @Serializable
+    @SerialName("REQUEST_SENT")
+    data class RequestSent(
+        val sentAt: Instant,
+    ) : ConnectionStateDto
+
+    @Serializable
+    @SerialName("REQUEST_RECEIVED")
+    data class RequestReceived(
+        val request: ConnectionRequestDto,
     ) : ConnectionStateDto
 }
 

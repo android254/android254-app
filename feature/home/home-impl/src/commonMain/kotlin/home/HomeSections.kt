@@ -130,6 +130,8 @@ internal fun NextMeetupSection(
     onMeetupClick: () -> Unit,
     onAllEventsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOrganiser: Boolean = false,
+    roleKnown: Boolean = true,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
         SectionHeader(
@@ -142,7 +144,7 @@ internal fun NextMeetupSection(
             overline = stringResource(Android254Strings.HomeMeetupOverline, meetupDateLabel(meetup.startsAt)).uppercase(),
             title = meetup.title,
             venueLine = stringResource(Android254Strings.HomeMeetupVenue, place, meetupTimeLabel(meetup.startsAt)),
-            rsvpBadge = rsvpBadge(meetup.rsvp),
+            rsvpBadge = meetupBadge(meetup.rsvp, isOrganiser, roleKnown),
             attendees = meetup.attendeeNames,
             extraAttendees = meetup.extraAttendees,
             sessionsLabel = pluralStringResource(Android254Strings.HomeMeetupSessions, meetup.sessionCount, meetup.sessionCount).uppercase(),
@@ -153,6 +155,19 @@ internal fun NextMeetupSection(
         )
     }
 }
+
+private fun meetupBadge(
+    rsvp: RsvpStatus,
+    isOrganiser: Boolean,
+    roleKnown: Boolean,
+): (@Composable () -> Unit)? =
+    if (!roleKnown) {
+        null
+    } else if (isOrganiser) {
+        { StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true) }
+    } else {
+        rsvpBadge(rsvp)
+    }
 
 private fun rsvpBadge(rsvp: RsvpStatus): (@Composable () -> Unit)? =
     when (rsvp) {

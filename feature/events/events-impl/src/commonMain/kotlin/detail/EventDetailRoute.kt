@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
@@ -41,6 +42,10 @@ internal fun EventDetailRoute(eventId: String) {
     val viewTicketLabel = stringResource(Android254Strings.EventDetailViewTicket)
 
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(EventDetailEvent.Resumed)
+        onPauseOrDispose { }
+    }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is EventDetailEffect.PlayCelebration -> {

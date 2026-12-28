@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
@@ -35,7 +36,9 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
+import ke.kotlinke.android254.demo.DemoCheckInAvailability
 import ke.kotlinke.android254.demo.DemoModeSwitch
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -52,6 +55,7 @@ val repositoryModule =
         // Lambda: FakeConditions has a defaulted parameter, so no reference resolves it. Every fake shares it.
         single { FakeConditions() }
         singleOf(::DemoModeSwitch)
+        singleOf(::DemoCheckInAvailability) { bind<CheckInAvailability>() }
         single<ChapterRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeChapterRepository(get(), conditions = get())

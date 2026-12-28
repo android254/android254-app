@@ -1,5 +1,5 @@
 import { failOnConnection, isMemberId } from "../_shared/connections.ts";
-import { invalid, json, notFound } from "../_shared/http.ts";
+import { invalid, json, notFound, readJson } from "../_shared/http.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { loadMember, loadMembers } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
@@ -13,6 +13,7 @@ serveEndpoints("members", [
   { method: "GET", path: "/members/:memberId", handler: getMemberProfile },
   { method: "GET", path: "/members/:memberId/talks", handler: listMemberTalks },
   { method: "POST", path: "/members/:memberId/mentorship-requests", handler: requestMentorship },
+  { method: "POST", path: "/members/:memberId/reports", handler: reportMember },
 ]);
 
 async function getMemberProfile(req: Request, { memberId }: Params) {
@@ -100,4 +101,18 @@ async function requestMentorship(req: Request, { memberId: mentorId }: Params) {
   const { error } = await client.rpc("request_mentorship", { p_mentor_id: mentorId });
   failOnConnection(error);
   return new Response(null, { status: 201 });
+}
+
+async function reportMember(req: Request, { memberId: reportedId }: Params) {
+  const { client } = await requireMember(req);
+  if (!isMemberId(reportedId)) {
+    throw notFound("No member with that ID.");
+  }
+  const reason = (await readJson(req)).reason;
+  const { error } = await client.rpc("report_member", {
+    p_member_id: reportedId,
+    p_reason: typeof reason === "string" ? reason : null,
+  });
+  failOnConnection(error);
+  return json({}, 201);
 }

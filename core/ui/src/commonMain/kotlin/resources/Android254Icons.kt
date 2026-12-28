@@ -65,6 +65,7 @@ object Android254Icons {
     val Work: DrawableResource get() = Res.drawable.ic_work
     val QrCodeScanner: DrawableResource get() = Res.drawable.ic_qr_code_scanner
     val OpenInNew: DrawableResource get() = Res.drawable.ic_open_in_new
+    val OpenInFull: DrawableResource get() = Res.drawable.ic_open_in_full
     val Lock: DrawableResource get() = Res.drawable.ic_lock
     val Menu: DrawableResource get() = Res.drawable.ic_menu
     val Apps: DrawableResource get() = Res.drawable.ic_apps
@@ -84,4 +85,6 @@ object Android254Icons {
     val StarFilled: DrawableResource get() = Res.drawable.ic_star_filled
     val FlashlightOn: DrawableResource get() = Res.drawable.ic_flashlight_on
     val Undo: DrawableResource get() = Res.drawable.ic_undo
+    val FlashlightOff: DrawableResource get() = Res.drawable.ic_flashlight_off
+    val NoPhotography: DrawableResource get() = Res.drawable.ic_no_photography
 }

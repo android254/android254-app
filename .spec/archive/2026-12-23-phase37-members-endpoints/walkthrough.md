@@ -2,6 +2,7 @@
 
 ## Summary
 
+- PR: https://github.com/android254/android254-app/pull/270 (merged 2026-12-23, staging deploy passed).
 - The API contract now describes the members endpoints as live: the People directory with search, tag and open-to-work filters, suggested members, a member's talks, and mentorship requests.
 - The local and staging databases now have six sample members (Nairobi chapter) with different topics: one speaker linked to a session, one mentor, one open to work, one open to collaborate and one hidden from the network.
 - A member linked to a session speaker now carries a Speaker tag first on their profile (then Mentor, then Open to collaborate), and a malformed member ID returns "not found" instead of an error.
@@ -11,10 +12,8 @@
 
 ## Needs your decision
 
-1. The contract marks the members endpoints Live before the backend serves them; the rest of this phase builds them, so they land in the same PR.
-   Suggested: keep it, since the contract and backend ship together.
-2. The People device check (task 8's manual step) hasn't run; it needs the PR merged and staging deployed.
-   Suggested: open the PR, then run "Test it yourself" on staging and tick the box.
+1. After a successful mentorship request, the button still reads "Request mentorship"; only a second tap tells you you've already asked.
+   Suggested: show a requested state on the button in a People follow-up.
 
 ## Deviations from spec
 
@@ -37,6 +36,7 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 | Area | Where | What it covers |
 |---|---|---|
+| Device (Pixel Fold, staging debug, demo off) | "Test it yourself" steps 1–6, 2026-12-23 | All pass: People lists the 5 visible sample members plus real user Jeremy, never you or Zawadi; Mentors → Amani, Jeremy; Speakers → Wanjiru; suggestions shown; Wanjiru shows Speaker and "Compose state without tears"; Connect → Connected; mentorship → "Mentorship requested", again → "You've already asked Amani"; no FATAL in logcat |
 | Android: network | `./gradlew :core:network:testAndroidHostTest` | 156 tests pass, incl. MembersApi contract fixtures (no change needed) |
 | Android: People | `./gradlew :feature:people:people-impl:testAndroidHostTest` | 53 tests pass |
 | Lint | `scripts/lint.sh` | ktlint and detekt pass |
@@ -52,10 +52,14 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 
 ## Current state
 
-- All tasks done except task 8's manual People device check, which waits on the PR merge, its staging deploy, and the user's OK.
-- Final counts: pgTAP 351 tests / 14 files, smoke 241 passed, core:network 156, people-impl 53, lint clean.
-- Seeded member UUIDs: `a0000000-0000-4000-8000-00000000000N`; N=1 speaker (Wanjiru Kamau, linked to `spk_wanjiru`), N=2 mentor (Amani Juma), N=3 open to work, N=4 open to collaborate, N=5 hidden (`show_in_network` false), N=6 plain.
-- Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL files through the Supabase db Docker container. `supabase test db` prints `Result: PASS` without a count.
+- Closed 2026-12-23. Shipped: the members endpoints (directory, suggestions, talks, mentorship requests), the speaker tag, the not-found guard for bad member IDs and six sample members. PR #270 merged; the staging deploy passed and the People device check passed on staging.
+- Carried over: none.
+- Deferred: iOS builds and tests (Xcode uninstalled).
+- Open: after a successful mentorship request, the button still reads "Request mentorship" (no requested state).
+- No `/donatello:phase-review` was run; archived on the maintainer's yes.
+- The staging account used for the device check is connected to Wanjiru Kamau and has a mentorship request to Amani Juma.
+- Seeded member UUIDs: `a0000000-0000-4000-8000-00000000000N`; N=1 speaker (Wanjiru Kamau, linked to `spk_wanjiru`), N=2 mentor (Amani Juma), N=3 open to work, N=4 open to collaborate, N=5 hidden, N=6 plain.
+- Known issues: this worktree has no `local.properties`; run Gradle with `ANDROID_HOME=$HOME/Library/Android/sdk`. `psql` isn't on PATH; run SQL through the Supabase db Docker container. The staging env file is `~/AndroidStudioProjects/Android254/staging-app.env`.
 
 ## Changes by task
 
@@ -101,4 +105,4 @@ Full check (backend): from `backend/`, `supabase db reset && supabase test db`, 
 - No fixes needed; no files changed. Gradle first failed with "SDK location not found"; rerun with `ANDROID_HOME` set (Sonnet) passed.
 - Counts: core:network 156, people-impl 53, lint clean, pgTAP 351 / 14 files, smoke 241 passed. `smoke.sh` lives at `backend/scripts/smoke.sh`.
 - Follow-up: the contract's Planned areas Mentorship row now points at the Live `POST /v1/members/{id}/mentorship-requests` instead of `POST /v1/mentorship/requests`.
-- Manual device step not run (needs merge, staging deploy and the user's OK); its box stays open. No reviewer pass, since there was no diff.
+- No reviewer pass, since there was no diff. Manual device check run after merge and staging deploy: all six steps pass (see Evidence).

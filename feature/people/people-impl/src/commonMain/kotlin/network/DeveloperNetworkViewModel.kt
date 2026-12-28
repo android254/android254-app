@@ -7,7 +7,10 @@ import androidx.paging.map
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
+import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
@@ -16,12 +19,14 @@ import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
-import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
 import ke.kotlinke.android254.feature.people.impl.cardOverline
 import ke.kotlinke.android254.feature.people.impl.memberOverline
+import ke.kotlinke.android254.feature.people.impl.profile.ConnectSheetModel
 import ke.kotlinke.android254.feature.people.impl.sharedTopicsLine
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -31,6 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -49,7 +55,8 @@ private val WHITESPACE = Regex("\\s+")
  * and the suggestions stay empty until it does.
  *
  * @param memberRepository reads the directory and the suggestions.
- * @param connections reads the network and connects.
+ * @param connections reads the network.
+ * @param connectionRequests lists the requests the viewer received and sends requests from the suggestion cards.
  * @param topics reads the viewer's topics.
  * @param auth tells whether the viewer is a guest.
  * @param analytics records filter choices and connects.
@@ -59,8 +66,9 @@ private val WHITESPACE = Regex("\\s+")
 class DeveloperNetworkViewModel(
     private val memberRepository: MemberRepository,
     private val connections: ConnectionRepository,
+    private val connectionRequests: ConnectionRequestRepository,
     private val topics: TopicRepository,
-    auth: AuthRepository,
+    private val auth: AuthRepository,
     private val analytics: Analytics,
     connectivity: ConnectivityMonitor,
 ) : Android254ViewModel<DeveloperNetworkUiState, DeveloperNetworkEvent, DeveloperNetworkEffect>(DeveloperNetworkUiState()) {
@@ -74,8 +82,9 @@ class DeveloperNetworkViewModel(
 
     /** The suggestions as the repository sent them, and the ones connected from here, which stay on screen. */
     private val suggested = MutableStateFlow<List<Member>>(emptyList())
-    private val connectedHere = MutableStateFlow<List<Member>>(emptyList())
-    private val connecting = MutableStateFlow<Set<MemberId>>(emptySet())
+    private val requestedHere = MutableStateFlow<List<Member>>(emptyList())
+    private val sheet = MutableStateFlow<ConnectSheetModel?>(null)
+    private val sheetMemberId = MutableStateFlow<MemberId?>(null)
     private var shownOrder = emptyList<MemberId>()
 
     /** The directory, narrowed by the query and the chip. */
@@ -118,15 +127,28 @@ class DeveloperNetworkViewModel(
             retries.flatMapLatest { memberRepository.observeSuggestions() }.collect { suggested.value = it }
         }
         viewModelScope.launch {
-            combine(suggested, connectedHere, connecting, topics.observeMyTopics(), labels.filterNotNull()) { raw, connected, busy, mine, labels ->
+            retries
+                .flatMapLatest { connectionRequests.observeRequests() }
+                .collect { result -> setState { copy(requestsBanner = result.toBanner()) } }
+        }
+        viewModelScope.launch {
+            combine(suggested, requestedHere, topics.observeMyTopics(), labels.filterNotNull()) { raw, requested, mine, labels ->
                 val ordered = raw.toMutableList()
-                connected.filter { member -> raw.none { it.id == member.id } }.forEach { member ->
+                requested.filter { member -> raw.none { it.id == member.id } }.forEach { member ->
                     ordered.add(shownOrder.indexOf(member.id).coerceIn(0, ordered.size), member)
                 }
                 shownOrder = ordered.map { it.id }
-                val connectedIds = connected.mapTo(HashSet()) { it.id }
-                ordered.map { it.toSuggestion(mine, labels, it.id in connectedIds, it.id in busy) }
+                val requestedIds = requested.mapTo(HashSet()) { it.id }
+                ordered.map { it.toSuggestion(mine, labels, it.id in requestedIds) }
             }.collect { cards -> setState { copy(suggestions = cards) } }
+        }
+        viewModelScope.launch {
+            combine(sheet, sheetMemberId, state.map { it.suggestions }.distinctUntilChanged()) { sheet, memberId, cards ->
+                sheet?.let { memberId?.let { id -> cards.firstOrNull { it.id == id } } }
+            }.collect { target -> setState { copy(connectTarget = target) } }
+        }
+        viewModelScope.launch {
+            sheet.collect { sheet -> setState { copy(connectSheet = sheet) } }
         }
     }
 
@@ -151,7 +173,24 @@ class DeveloperNetworkViewModel(
             }
 
             is DeveloperNetworkEvent.Connect -> {
-                connect(event.memberId)
+                openConnectSheet(event.memberId)
+            }
+
+            is DeveloperNetworkEvent.NoteChanged -> {
+                sheet.update { it?.copy(note = event.note, failed = false) }
+            }
+
+            DeveloperNetworkEvent.SendRequest -> {
+                sendRequest()
+            }
+
+            DeveloperNetworkEvent.CancelSheet -> {
+                sheet.value = null
+                sheetMemberId.value = null
+            }
+
+            DeveloperNetworkEvent.RequestsBannerTapped -> {
+                sendEffect(DeveloperNetworkEffect.OpenConnectionRequests)
             }
 
             is DeveloperNetworkEvent.OpenMember -> {
@@ -169,29 +208,51 @@ class DeveloperNetworkViewModel(
         }
     }
 
-    private fun connect(memberId: MemberId) {
-        if (memberId in connecting.value || connectedHere.value.any { it.id == memberId }) {
+    private fun openConnectSheet(memberId: MemberId) {
+        if (requestedHere.value.any { it.id == memberId }) {
             return
         }
         viewModelScope.launch {
-            connecting.update { it + memberId }
-            when (val result = connections.connect(memberId)) {
-                is DomainResult.Success -> {
-                    suggested.value.firstOrNull { it.id == memberId }?.let { member -> connectedHere.update { it + member } }
-                    analytics.track(EVENT_MEMBER_CONNECTED, mapOf("member_id" to memberId.value, "source" to SOURCE_SUGGESTION))
-                }
-
-                is DomainResult.Failure -> {
-                    val effect =
-                        if (result.error == DomainError.Unauthorized) {
-                            DeveloperNetworkEffect.SignInToConnect
-                        } else {
-                            DeveloperNetworkEffect.ConnectFailed
-                        }
-                    sendEffect(effect)
-                }
+            if (auth.auth.first() !is AuthDomain.SignedIn) {
+                sendEffect(DeveloperNetworkEffect.SignInToConnect)
+            } else {
+                sheetMemberId.value = memberId
+                sheet.value = ConnectSheetModel(note = "", sending = false, failed = false)
             }
-            connecting.update { it - memberId }
+        }
+    }
+
+    private fun sendRequest() {
+        val current = sheet.value ?: return
+        val memberId = sheetMemberId.value ?: return
+        val targetName =
+            suggested.value
+                .firstOrNull { it.id == memberId }
+                ?.displayName
+                .orEmpty()
+        if (current.sending) {
+            return
+        }
+        viewModelScope.launch {
+            sheet.value = current.copy(sending = true, failed = false)
+            connectionRequests
+                .send(memberId, current.note.trim().ifBlank { null })
+                .onSuccess { state ->
+                    suggested.value.firstOrNull { it.id == memberId }?.let { member -> requestedHere.update { it + member } }
+                    sheet.value = null
+                    sheetMemberId.value = null
+                    analytics.track(EVENT_REQUEST_SENT, mapOf("member_id" to memberId.value, "source" to SOURCE_SUGGESTION))
+                    val firstName = targetName.firstWord()
+                    sendEffect(
+                        if (state is ConnectionState.Connected) {
+                            DeveloperNetworkEffect.NowConnected(firstName)
+                        } else {
+                            DeveloperNetworkEffect.RequestSent(firstName)
+                        },
+                    )
+                }.onFailure {
+                    sheet.value = current.copy(sending = false, failed = true)
+                }
         }
     }
 
@@ -204,7 +265,7 @@ class DeveloperNetworkViewModel(
 
     private companion object {
         const val EVENT_FILTER_SELECTED = "people_filter_selected"
-        const val EVENT_MEMBER_CONNECTED = "member_connected"
+        const val EVENT_REQUEST_SENT = "connection_request_sent"
         const val SOURCE_SUGGESTION = "suggestion"
     }
 }
@@ -231,8 +292,7 @@ private fun Member.toRow(
 private fun Member.toSuggestion(
     mine: List<Topic>,
     labels: PeopleLabels,
-    connected: Boolean,
-    connecting: Boolean,
+    requested: Boolean,
 ): SuggestionModel {
     val shared = sharedTopics(this, mine)
     return SuggestionModel(
@@ -241,8 +301,7 @@ private fun Member.toSuggestion(
         avatarUrl = avatarUrl,
         overline = cardOverline(tags),
         sharedTopicsLine = shared.takeIf { it.isNotEmpty() }?.let { sharedTopicsLine(it, labels) },
-        connected = connected,
-        connecting = connecting,
+        requested = requested,
     )
 }
 
@@ -288,3 +347,13 @@ private fun NetworkSection.withViewerAvatar(url: String?): NetworkSection =
     }
 
 private fun String.firstWord(): String = trim().split(WHITESPACE).first()
+
+private fun DomainResult<ConnectionRequestsDomain>.toBanner(): RequestsBannerModel? {
+    val received = (this as? DomainResult.Success)?.value?.received.orEmpty()
+    val first = received.firstOrNull() ?: return null
+    return RequestsBannerModel(
+        count = received.size,
+        firstName = first.member.displayName.firstWord(),
+        avatarUrl = first.member.avatarUrl,
+    )
+}

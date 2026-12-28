@@ -39,11 +39,13 @@ sealed interface OrganiserCheckInCardState {
     data class Open(
         val checkedIn: Int?,
         val total: Int,
+        val countFailed: Boolean = false,
     ) : OrganiserCheckInCardState
 
     data class Closed(
         val checkedIn: Int?,
         val total: Int,
+        val countFailed: Boolean = false,
     ) : OrganiserCheckInCardState
 }
 
@@ -66,8 +68,8 @@ fun OrganiserCheckInCard(
     val body =
         when (state) {
             is OrganiserCheckInCardState.BeforeDoors -> stringResource(Android254Strings.OrganiserCheckInExpected, state.expected)
-            is OrganiserCheckInCardState.Open -> state.checkedIn?.let { stringResource(Android254Strings.OrganiserCheckInProgress, it, state.total) }
-            is OrganiserCheckInCardState.Closed -> state.checkedIn?.let { stringResource(Android254Strings.OrganiserCheckInProgress, it, state.total) }
+            is OrganiserCheckInCardState.Open -> countLine(state.checkedIn, state.total, state.countFailed)
+            is OrganiserCheckInCardState.Closed -> countLine(state.checkedIn, state.total, state.countFailed)
         }
     val progress =
         when (state) {
@@ -147,6 +149,18 @@ fun OrganiserCheckInCard(
     }
 }
 
+@Composable
+private fun countLine(
+    checkedIn: Int?,
+    total: Int,
+    failed: Boolean,
+): String? =
+    when {
+        checkedIn != null -> stringResource(Android254Strings.OrganiserCheckInProgress, checkedIn, total)
+        failed -> stringResource(Android254Strings.OrganiserCheckInCountFailed)
+        else -> null
+    }
+
 private fun fractionOf(
     checkedIn: Int,
     total: Int,
@@ -163,6 +177,7 @@ class OrganiserCheckInCardPreviewProvider : PreviewParameterProvider<OrganiserCh
             OrganiserCheckInCardState.BeforeDoors(opensAt = "9:15 AM", expected = 141),
             OrganiserCheckInCardState.Open(checkedIn = 12, total = 141),
             OrganiserCheckInCardState.Open(checkedIn = null, total = 141),
+            OrganiserCheckInCardState.Open(checkedIn = null, total = 141, countFailed = true),
             OrganiserCheckInCardState.Closed(checkedIn = 128, total = 141),
         )
 }

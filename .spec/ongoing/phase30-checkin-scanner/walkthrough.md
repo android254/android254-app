@@ -2,71 +2,38 @@
 
 ## Summary
 
-- The check-in part of the API contract is confirmed, with the four check-in endpoints still Pending; the app runs check-in on fake data until the backend serves them.
-- Members carry an organiser flag (`isOrganiser`). Organisers see "Check people in" on an in-person event that hasn't ended; the demo member is an organiser, real members read `false` until the backend sends it.
-- The scanner asks for the camera, scans a ticket's QR code and shows Checked in, Already checked in or Not on the list (with only the six-character code) in a bottom sheet with "Scan next".
-- "Type the code instead" opens a six-box ticket code field that keeps letters and digits, uppercases them and enables "Check in" at six; it gives the same three results.
-- Failures have their own messages: a QR that isn't an Android254 ticket, a network failure with Retry (which never double-checks someone in), not an organiser, an online event and an event that can't be found. An offline note shows while there's no connection, and scans wait for it to return.
-- Each finished check-in is tracked as `check_in_completed` with its method, result and time, and no name or code.
+- The check-in part of the API contract is confirmed: the four check-in endpoints stay Pending, and the app will run on fake data until the backend serves them.
+- Members now carry an organiser flag (`isOrganiser`) from the API through the offline cache to the app. It decides who will see "Check people in". The demo member is an organiser.
+- Real members read `false` until the backend sends the field.
+- A new check-in feature module is set up, with its screen key saved across process death and reported to analytics as `CheckIn`. Its scanner logic is in place: a scan checks the ticket in and gives Checked in, Already checked in or Not on the list, and further scans are ignored while a result is showing. The scanner screen and the three result sheets are drawn, with previews for each camera state (camera permission needed, denied, ready) and each result. The screen now runs for real: it asks for the camera, scans with the phone's camera, and shows each result in a bottom sheet with "Scan next". Organisers reach it from an in-person event's detail screen with "Check people in"; members who aren't organisers, online events and events that have ended don't show it.
 
 ## Needs your decision
 
 1. The backend team hasn't agreed the check-in section yet (#103).
-   Suggested: PR 1 said `Part of #103`; close the issue once they agree.
-2. The Figma frames couldn't be read, so the layout and copy were drafted from the issues. #224 and #226 list what isn't in the issues or Figma.
-   Suggested: compare the device screenshots in #224, #226 and PR 4 with the Figma frames before they merge.
-3. The ticket code field doesn't take focus when it opens, so the organiser taps it for the keyboard.
-   Suggested: add focus on open if the door team finds the extra tap slow.
-4. The #106 checks need a phone: scan-to-result time on a low-end phone in dim light (under 1.5 s), Wi-Fi off mid-scan then Retry, TalkBack, and 200% font on the error and offline states.
-   Suggested: run "Test it yourself" steps 11–14 on a device and post the findings on #106 before it closes.
-5. PRs 2–4 are stacked. Main squash-merges, so after each merge the next PR still carries the merged commits.
-   Suggested: after each merge, rebase the next branch onto main and force-push it, in order (#224 → #226 → PR 4).
+   Suggested: open PR 1 with `Part of #103` and close the issue once they agree.
+2. Nobody has looked at the new scanner and result-sheet previews yet.
+   Suggested: open them in light, dark and 200% font before PR 2.
+3. A QR code that isn't a ticket shows the general "Couldn’t check in" message. Decided: it gets its own message in #227 (see design.md).
+   Suggested: test it again after Task 12.
 
 ## Deviations from spec
 
-- A Retryable failure also has a text "Scan next" under Retry, so the organiser can move on without retrying (the task gives Retryable only Retry).
-- Manual entry hides while a failure shows, and returns with the typed code once the failure is dismissed.
+- Design follow-up (27 Dec): the scanner and Home follow the 27 Dec Figma frames, which replace R3's permission explanation screen and earlier copy, and R4's no-ticket rule for organisers on Home. Doors are left out. "Enter code" came with #226, on a screen of our own, since Figma has no phone frame for typing the code.
 
 ## Test it yourself
 
-Use a phone with a camera. Launch demo mode: `adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true`. Have the demo QR codes ready on a second phone or printed: `kke254:ticket:njeri-meetup-M4XK7Q` (registered), `kke254:ticket:unknown-ZZ99ZZ` (not registered) and `https://example.com` (not a ticket).
-
-**Entry point**
-1. Open Events → 23 January 2027 → the meetup. An outlined "Check people in" button shows below the RSVP actions. It doesn't show on an online event or one that has ended (the demo member is an organiser).
-2. Tap it. Press Back on the scanner: you return to the meetup.
-
-**Camera permission**
-3. On a fresh install, the scanner asks for the camera. Deny it: the screen says the camera is off and suggests typing the code. Allow it: the camera view shows with "Point the camera at the ticket’s QR code".
-
-**Scanning, the three results**
-4. Scan `kke254:ticket:njeri-meetup-M4XK7Q`. A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in.
-5. Scan `kke254:ticket:unknown-ZZ99ZZ`: "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
-6. While a sheet is open, point the camera at another QR code. Nothing changes until you tap Scan next.
-7. Scan `https://example.com`: "This isn’t an Android254 ticket" with "Scan next". Tap it and the camera comes back.
-
-**Manual code**
-8. Tap "Type the code instead". Six slots and a "Check in" button show, and the button is off until all six are filled. Type `m4x-k7q`: the dash is dropped, letters turn uppercase and the slots read M4XK7Q. Check in: "Checked in" (or "Already checked in" if step 4 ran).
-9. Dismiss the sheet, type `ZZ99ZZ` and check in: "Not on the list" with ZZ99ZZ. Special characters and spaces never show in the slots.
-
-**Offline and Retry**
-10. Turn on airplane mode. A "You’re offline. Check-ins need a connection." note shows, scans are ignored and "Check in" is off. Turn it off and the note goes away.
-11. Turn airplane mode on just after a scan so the check-in fails: "Couldn’t check them in" with Retry and "Scan next". Turn it off and tap Retry: a result sheet shows. If the first try had reached the server, the retry shows "Checked in" and doesn’t create a second check-in.
-
-**Manual checks for #106 (post the results on the issue)**
-12. Speed: on a low-end phone in dim venue-like light, scan the demo ticket several times. The result should show in under 1.5 s each time. Note the phone model.
-13. TalkBack: go through the permission screen, the scanner, the code field (it is read as "Ticket code") and each result sheet. A sheet announces its result when it opens, and the offline note is announced.
-14. 200% font: set the font to the largest size and check the permission screen, scanner, manual code slots, each sheet, and the error and offline states. Everything scrolls and nothing is cut off.
-
-**Also in #224**
 1. Open `docs/api/contract.md` → Attendance. The four check-in endpoints (`check-ins`, `check-ins/undo`, `check-in-summary`, `check-ins/recent`) are marked Pending.
 2. In the same file, open People. The `Member` example ends with `"isOrganiser": false`, with a line explaining it.
 3. Update the app over an earlier build and sign in. The app opens normally: the local cache is cleared once because its database version went up.
-4. Launch demo mode (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true` (the staging debug build is `ke.kotlinke.android254.staging`, so use `-n ke.kotlinke.android254.staging/ke.kotlinke.android254.MainActivity`)) and open Events → 23 January 2027 → the meetup. An outlined "Check people in" button shows below the RSVP actions.
-5. Tap it on a fresh install. The scanner asks for the camera. Deny it: the screen says the camera is off and suggests typing the code. Allow it: the camera view shows with "Point the camera at the ticket’s QR code".
-6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the list" with "No ticket for this event matches ZZ99ZZ." The raw QR text never shows.
+4. Launch demo mode (`adb shell am start -S -n ke.kotlinke.android254/.MainActivity --ez demo true` (the staging debug build is `ke.kotlinke.android254.staging`, so use `-n ke.kotlinke.android254.staging/ke.kotlinke.android254.MainActivity`)) and open Events → 23 January 2027 → the meetup. With Debug menu -> "Event day" set to "Check-in open", the organiser card with "Open check-in scanner" shows below the date and venue.
+5. Tap it on a fresh install. The scanner is dark, shows "Starting camera…" and asks for the camera. Deny it: "Camera access is off" with "Open settings". Allow the camera there and return: the camera view shows the checked-in count, four corners, "Scan an attendee’s ticket" and, on a phone with a flash, a Torch button that turns the torch on and off.
+6. Scan the demo ticket's QR (`kke254:ticket:njeri-meetup-M4XK7Q`, shown on a second phone or printed). A sheet shows "Checked in" with the name and entry type. Tap Scan next and scan it again: "Already checked in" with the time of the first check-in. Scan a ticket that isn't registered (`kke254:ticket:unknown-ZZ99ZZ`): "Not on the RSVP list" with "This code isn’t for today’s meetup". The raw QR text never shows. Leave a ticket in view after closing its sheet: it isn't read again until it has been out of view for 3 seconds.
 7. While a sheet is open, point the camera at a QR code. Nothing changes until you tap Scan next.
 8. Press Back on the scanner. You return to the meetup.
-9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. Pick "Off" (or Reset) to go back to the real time.
+9. To see the organiser check-in card in demo mode: Profile -> Debug menu -> "Event day", which sets the app's clock to the January meetup (Sat 23 Jan 2027). Pick "Before doors · 8:00 AM", "Check-in open · 9:20 AM" or "Check-in closed · 12:30 PM", then open Events → 23 January 2027 → the meetup. The card shows in that state, as the demo member is an organiser. The clock keeps ticking from the time you picked. Scan the demo ticket to see the count rise. On Home, the organiser sees their ticket card below the check-in card. Pick "Off" (or Reset) to go back to the real time.
+10. Still in demo mode, pick Debug menu -> "Event day" -> "Check-in closed · 12:30 PM". On Home the ticket card is gone and the check-in card stays. Open Events -> Past -> 23 January 2027: the card reads "You organised". Open it: the badge is "You organised", there are no action buttons, the tiles read "RSVP’d" and "Sessions" (no "Seats left"), and Getting there says "Doors opened at". With "View as" set to Member, the same pages read "You RSVP’d" if the member had RSVP’d, otherwise "Event ended".
+11. Open any event and pull the page down: the content follows your finger, stiffer the further you go, with a spinner in the gap above it. Release past the spinner and it rests there while it refreshes, then springs back; release early and it springs back at once. A short page pulls the same way.
+12. In demo mode, open Home, then pick Debug menu -> "Event day" -> "Before doors", "Check-in open", "Check-in closed" and "Before doors" again, going back to Home after each. Home follows every time: the check-in card changes state, the ticket goes when closed (header "TODAY · MEETUP ENDED") and returns on going back, and the greeting matches the picked time.
 
 ## Evidence
 
@@ -79,10 +46,6 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 | Scanner logic | `checkin-impl` → `CheckInScannerViewModelTest` | Event title, the three results, a second scan after dismissing, and scans ignored while a result shows |
 | Scanner UI | `checkin-impl` → `CheckInScannerContent.kt`, `CheckInResultSheet.kt` previews | Each camera state and each result, light, dark and 200% font |
 | Entry point | `events-impl` → `EventDetailViewModelTest` | "Check people in" only for an organiser, an in-person event, and one that hasn't ended; tapping it opens check-in |
-| Manual code | `checkin-impl` → `CheckInScannerViewModelTest`; `core/ui` → `ManualCodeField` previews | Code filtered to six uppercase characters, submit only when full, same check as a scan |
-| Retry and offline | `checkin-impl` → `CheckInScannerViewModelTest` | Failure kinds, Retry without a double check-in (lost reply lands, genuine earlier check-in stays), scans ignored offline |
-| Error and offline UI | `checkin-impl` previews | Every failure and the offline note, light, dark and 200% font |
-| Analytics | `checkin-impl` → `CheckInScannerViewModelTest` | `check_in_completed` with `method`, `result` and `duration_ms` only |
 | Organiser flag | `network` → `MembersApiContractTest`; `data` → `PeopleMappersTest` | A payload without `isOrganiser` reads `false`, with `true` reads `true`, and `true` survives the Room cache |
 
 ---
@@ -91,13 +54,14 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 
 ## Current state
 
-- #224 (`feat/checkin-scanner`) has every review fix, the Figma copy and layout, the organiser card, the attendee avatar, the Event day clock and the Gradle move, all committed locally and not pushed. Main is merged up to #270 (24 Dec).
+- #224 (`feat/checkin-scanner`) has every review fix, the Figma scanner, the organiser card and ticket on Home, the ended-event wording, pull to refresh, and the error handling from the pre-merge audit. Main is merged up to #273 (26 Dec).
 - Don answered on Slack (20 Dec): organisers are always Going with a ticket and don't take seats; the role stays profile-wide (known issue for more chapters); online events RSVP with no limit, no ticket, no check-in. The contract records it; the backend part is Pending, and the app needs no change because event detail already shows what the API returns.
-- Next: push #224 (needs the maintainer's OK), update its description, then move #226 and #227 to Gradle and merge #224 into them.
+- Review fixes (27 Dec): check-in is offered only in demo mode, and the camera permission is re-read on resume.
+- #224 is merged (28 Dec, squashed as `fe2109f`). Next: #226, then #227, which still needs: Retry compares server and phone clocks, an expired sign-in reads as a connection problem, Retry does nothing offline, and Close should leave the scanner when check-in isn’t possible.
 - Not in #224: the online event detail screen (still "Online event details aren't available yet"), and what Cancel RSVP does for an organiser (open in the contract).
+- Checked on a device (27 and 28 Dec): the scanner, results in both themes, Home, past events and pull to refresh. Not checked: the camera and count error states.
 - Known issues: iOS can't be built here. Gradle builds are slow and noisy: send `./gradlew` output to a log and grep it for `e:` and `FAILED`. Needs `local.properties` with `sdk.dir`. ViewModel tests with a fixed clock can hang once a screen waits on the clock: use `movingClock`. Demo mode's `Fixtures.me` is an organiser, so the demo doesn't make organisers Going; that would hide the RSVP scenarios.
-- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in: manual code entry now sits on the reworked scanner screen (hidden while the failure message shows), with its Gradle paths. Its Not-on-list test follows #224, where `NotOnList` carries no code.
-- #227 (`feat/checkin-reliability`, tasks 11–14) has #226 merged in: retry, offline and failure kinds sit on the reworked scanner (the generic `checkInFailed` flag is replaced by `failure`), with its Gradle paths. Its Not-on-list handling follows #224 (`NotOnList` carries no code).
+- #226 (`feat/checkin-manual-code`, tasks 8–10) has #224 merged in and follows the 27 Dec frames: "Enter code" in the scanner’s bottom row opens a quick sheet that grows to a full screen for many people; both and the scanned-ticket result share `CheckInPanel`. Reviewed on a phone on 28 Dec: rotating with a half-typed code keeps the code, the cursor and the keyboard layout; failures, slow checks, 200% font and a short screen hold up.
 
 ## Changes by task
 
@@ -170,27 +134,12 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 ### Task 10: Manual code on the screen
 - When manual entry is open, a section replaces "Type the code instead" under the camera panel in every camera state: `ManualCodeField` ("Ticket code") and a filled "Check in" button enabled by `canSubmitCode`; IME Done submits only when enabled. `imePadding()` keeps it above the keyboard (the camera panel shrinks). New strings `CheckInManualCodeLabel`, `CheckInManualCodeSubmit`; previews for manual entry empty and full.
 - Implemented on Sonnet, review PASS. Reviewer notes: the field doesn't take focus when it opens, so the organiser taps it for the keyboard (R6 doesn't ask for it; a `FocusRequester` would add it); a small preview refactor (`PREVIEW_EVENT_TITLE`).
-
-### Task 11: Retry, no double check-ins, offline
-- State gains `failure: CheckInFailure?` (Retryable, NotATicket, NotOrganiser, OnlineEvent, EventNotFound) and `isOffline`; `DomainError` maps Forbidden → NotOrganiser, Conflict → OnlineEvent, NotFound → EventNotFound, Validation → NotATicket, else Retryable. `RetryClicked` resends the last payload; `FailureDismissed` clears the failure and keeps a typed code.
-- The earliest Retryable attempt time is kept per payload and cleared on success or any other failure. A retry answered with AlreadyCheckedIn stamped at or after it shows `CheckedIn(entryType = null)`.
-- The ViewModel now takes `Clock` and `ConnectivityMonitor`. Offline ignores scans and turns `canSubmitCode` off. Scans and submits are blocked while a failure shows, until it is dismissed or retried (Task 12's UI must give every failure a way out).
-- 7 new tests (19 in checkin-impl), including a lost reply that lands (CheckedIn) and a genuine earlier check-in that fails and is retried (stays AlreadyCheckedIn).
-- Implemented on Sonnet. The first review flagged the missing earlier check-in test and a stale attempt time; a fix round added both, and the re-review passed.
-
-### Task 12: Error and offline UI
-- A failure replaces the camera panel with a `StateMessage` (Error): Retryable "Couldn’t check them in" with Retry and a text "Scan next"; NotATicket "This isn’t an Android254 ticket" with "Scan next"; NotOrganiser, OnlineEvent and EventNotFound with Close. Manual entry hides while a failure shows and comes back with the typed code kept; `canSubmitCode` is false meanwhile.
-- Offline: an `InlineNote` (Warning) above the camera panel, "You’re offline. Check-ins need a connection.", announced through a polite live region. 13 new strings; previews for every failure and offline.
-- Implemented on Sonnet. The first review found the manual field stayed visible and did nothing during a failure, and a Retryable failure had no way to move on; a fix round hid it and added "Scan next" under Retry. Re-review passed.
-
-### Task 13: Analytics
-- `Analytics` injected (last constructor parameter; one more `get()` in the commented Koin lambda). Each finished attempt tracks `check_in_completed` with only `method` (`scan`/`code`, kept on Retry), `result` (`checked_in`, `already_checked_in`, `not_on_list`, `failed`) and `duration_ms` from that scan, submit or Retry tap to its result. A lost reply resolved on Retry records `checked_in`, as shown. 3 new tests (22 in checkin-impl).
-- Implemented on Sonnet, review PASS. Reviewer notes: `failed` mixes network errors with not-a-ticket, not-organiser and the rest (R9's closed set); `duration_ms` is 0 in tests (fixed clock), so the arithmetic is untested.
+- Rework after #224 merged (28 Dec): the section under the camera is replaced by `CodeEntrySheet`, one surface that opens as a quick sheet over the camera and grows to a full screen (`ManualEntryMode.Quick`/`Full`), so the field, keyboard and a half-typed code carry over. The full screen opens directly when the camera is off or failed, and the camera stops behind it. `CheckInPanel` shows the count and every result (photo, badge, colour) and is also used by the scanned-ticket result sheet. `recentCheckIns` holds the last 20 people checked in this session. `ManualCodeField` is now a thin wrapper over `TextField` with the placeholder and help line Don asked for, and `MANUAL_CODE_LENGTH` is public. `TextField` gains `keyboardActions`. Typed codes skip the repeat-scan guard. Torch and "Enter code" stack when their labels don’t fit side by side.
 
 ### Figma copy (#224)
 - Scanner bar title "Check-in" (event-detail button stays "Check people in"); hint "Hold the ticket QR up to the camera"; all three result sheets titled "Ticket scanned".
 - Each sheet leads with a `StatusBadge`: "Checked in · 9:21 AM" (Success, from the check-in instant), "Already checked in · 9:05 AM" (Warning, plus "Check their ID if this looks wrong"), "Not on the RSVP list" (Error, "Unknown ticket", "This code isn't for today's meetup"). Buttons: Next attendee, Scan next, Scan again.
-- `CheckInOutcome.CheckedIn` carries `checkedInAt`; `CheckInOutcome.NotOnList` is now a data object, so the ticket code is no longer shown. Unused strings removed. `CheckInResult.NotOnList.displayCode` stays in the domain (only its own tests use it now).
+- `CheckInOutcome.CheckedIn` carries `checkedInAt`; `CheckInOutcome.NotOnList` is now a data object, so the ticket code is no longer shown. Unused strings removed.
 
 ### Organiser check-in card (#224)
 - New `OrganiserCheckInCard` and `OrganiserCheckInCardState` (`BeforeDoors`, `Open`, `Closed`) in `core/ui`, free of domain types so Home's event day can reuse it. Documented in `core/ui/README.md`; `organiser_check_in_*` strings replace `event_detail_check_in`.
@@ -224,5 +173,17 @@ Full check, before each code PR: `./gradlew testAndroidHostTest && ./gradlew :an
 ### Main merged and Don's answers (#224)
 
 - Merged main up to #270 (8b5686c). Conflicts: the contract changelog and `docs/requirements.md` kept both sides; `RepositoryModule` keeps main's demo switch for connections and passes the clock to `FakeCheckInRepository`.
+- The debug menu has "View as" (Organiser or Member), so testers can see whose view they're in. It drives the demo profile's organiser badge, the check-in card and the fake scanner's permission; Event day still only moves the clock.
+- Merged main up to #273. The contract changelog kept both sides; `AppModuleTest` now expects 24 entry installers, since both sides added one.
 - `DebugClock.kt`: removed the KDoc the review flagged.
 - `docs/api/contract.md`: Attendance records Don's 20 Dec decisions (organisers always `GOING` with a ticket, not counted in `goingCount` or against `capacity`; online events have no limit), the open question about an organiser cancelling, and the profile-wide known issue.
+
+### Organisers see the event as organisers (#224)
+
+- An organiser runs the event, so the app never asks them to RSVP or shows them a ticket. The backend contract is unchanged and members see no change.
+- `checkInPhase` in `core/domain/rules` is shared by event detail, the Events list and Home.
+- Event detail, the Events list and Home show "You're organising"; on the event day the list and Home open the scanner directly. The debug menu says "Check-in closed" moves the meetup to Past.
+
+### Review fixes (27 Dec)
+- Check-in is offered only when it can work: new `CheckInAvailability` (`core/domain`), true only in demo mode. Outside it an organiser sees Home, the Events list and event detail as a member does; the Profile badge is unchanged. Bind it to the live path together with `NetworkCheckInRepository`.
+- The camera permission is re-read on resume, so a grant in system Settings shows on return. It has no automated test: `core/platform` has no Compose UI test dependencies.

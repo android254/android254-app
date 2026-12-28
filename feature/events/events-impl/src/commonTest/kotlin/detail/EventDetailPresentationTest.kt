@@ -103,4 +103,22 @@ class EventDetailPresentationTest {
         assertEquals(StatTileTone.Neutral, seatsLeftTone(SeatStatus.Available(50)))
         assertEquals(StatTileTone.Neutral, seatsLeftTone(SeatStatus.Unlimited))
     }
+
+    @Test
+    fun `an ended event speaks in the past tense`() {
+        val scheduled = EventStatus.Scheduled
+        val full = SeatStatus.Full
+
+        assertEquals(EventDetailBadge.Organised, eventBadge(scheduled, RsvpStatus.Going, full, isOrganiser = true, hasEnded = true))
+        assertEquals(EventDetailBadge.Attended, eventBadge(scheduled, RsvpStatus.Going, full, hasEnded = true))
+        assertEquals(EventDetailBadge.WasWaitlisted, eventBadge(scheduled, RsvpStatus.Waitlisted(1), full, hasEnded = true))
+        assertEquals(EventDetailBadge.Ended, eventBadge(scheduled, RsvpStatus.NotResponded, full, hasEnded = true))
+        assertEquals(EventDetailBadge.Ended, eventBadge(scheduled, RsvpStatus.Cancelled, SeatStatus.FewLeft(2), hasEnded = true))
+        assertEquals(EventDetailBadge.Ended, eventBadge(scheduled, RsvpStatus.NotResponded, SeatStatus.Available(50), hasEnded = true))
+    }
+
+    @Test
+    fun `a cancelled event stays cancelled after its end`() {
+        assertEquals(EventDetailBadge.Cancelled, eventBadge(EventStatus.Cancelled, RsvpStatus.Going, SeatStatus.Full, isOrganiser = true, hasEnded = true))
+    }
 }

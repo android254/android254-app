@@ -4,6 +4,7 @@ import androidx.paging.LoadState
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TagId
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
+import ke.kotlinke.android254.feature.people.impl.profile.ConnectSheetModel
 
 /** What the directory is narrowed to. The chip row shows [chips], one chip each. */
 sealed interface PeopleFilter {
@@ -71,8 +72,13 @@ data class SuggestionModel(
     val avatarUrl: String?,
     val overline: String?,
     val sharedTopicsLine: String?,
-    val connected: Boolean,
-    val connecting: Boolean,
+    val requested: Boolean,
+)
+
+data class RequestsBannerModel(
+    val count: Int,
+    val firstName: String,
+    val avatarUrl: String?,
 )
 
 /** A row in the members list. */
@@ -103,6 +109,9 @@ data class DeveloperNetworkUiState(
     val offline: Boolean = false,
     val guest: Boolean = false,
     val selectedMemberId: String? = null,
+    val requestsBanner: RequestsBannerModel? = null,
+    val connectSheet: ConnectSheetModel? = null,
+    val connectTarget: SuggestionModel? = null,
 ) {
     /** The network card and the suggestions show only with an empty query and Everyone. */
     val showDefaultSections: Boolean = query.isBlank() && filter == PeopleFilter.Everyone
@@ -131,6 +140,16 @@ sealed interface DeveloperNetworkEvent {
         val memberId: MemberId,
     ) : DeveloperNetworkEvent
 
+    data class NoteChanged(
+        val note: String,
+    ) : DeveloperNetworkEvent
+
+    data object SendRequest : DeveloperNetworkEvent
+
+    data object CancelSheet : DeveloperNetworkEvent
+
+    data object RequestsBannerTapped : DeveloperNetworkEvent
+
     data class OpenMember(
         val memberId: MemberId,
     ) : DeveloperNetworkEvent
@@ -153,8 +172,15 @@ sealed interface DeveloperNetworkEffect {
     /** Toast: Sign in to connect. */
     data object SignInToConnect : DeveloperNetworkEffect
 
-    /** Toast: Couldn't connect. Try again. */
-    data object ConnectFailed : DeveloperNetworkEffect
+    data object OpenConnectionRequests : DeveloperNetworkEffect
+
+    data class RequestSent(
+        val firstName: String,
+    ) : DeveloperNetworkEffect
+
+    data class NowConnected(
+        val firstName: String,
+    ) : DeveloperNetworkEffect
 }
 
 /** What takes the member list's place. */

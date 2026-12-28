@@ -12,7 +12,9 @@ import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.pager
 import ke.kotlinke.android254.core.testing.conditions.read
@@ -49,9 +51,9 @@ class FakeMemberRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, memberList) { state, all ->
+                combine(session.state, memberList, conditions.state) { state, all, current ->
                     when (state) {
-                        is AuthDomain.SignedIn -> findMember(all, state.memberId)
+                        is AuthDomain.SignedIn -> findMember(all, state.memberId).map { it.viewedAs(current.viewerRole) }
                         else -> DomainResult.Failure(DomainError.Unauthorized)
                     }
                 },
@@ -218,6 +220,8 @@ class FakeMemberRepository(
             true -> filterNot { it.id == tag.id } + tag
             false -> filterNot { it.id == tag.id }
         }
+
+    private fun Member.viewedAs(role: ViewerRole): Member = copy(isOrganiser = isOrganiser && role == ViewerRole.Organiser)
 
     private fun findMember(
         all: List<Member>,

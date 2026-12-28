@@ -1,21 +1,20 @@
 package ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.attendance.CheckInResult
-import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
-import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.components.filterManualCode
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class CheckInScannerViewModel(
@@ -23,155 +22,205 @@ class CheckInScannerViewModel(
     private val eventRepository: EventRepository,
     private val checkInRepository: CheckInRepository,
     private val clock: Clock,
-    private val connectivityMonitor: ConnectivityMonitor,
-    private val analytics: Analytics,
 ) : Android254ViewModel<CheckInScannerUiState, CheckInScannerEvent, CheckInScannerEffect>(CheckInScannerUiState()) {
-    private val failedAttemptStartedAt = mutableMapOf<String, Instant>()
-    private var lastPayload: String? = null
-    private var lastMethod = METHOD_SCAN
+    private var countJob: Job? = null
+    private var eventFailed = false
+    private var summaryFailed = false
+    private var handledPayload: String? = null
+    private var ignoredPayload: String? = null
+    private var ignoredPayloadSeenAt = Instant.DISTANT_PAST
 
     init {
-        viewModelScope.launch {
-            connectivityMonitor.isOnline.collect { online -> setState { copy(isOffline = !online) } }
-        }
-        viewModelScope.launch {
-            eventRepository
-                .observeEvent(eventId)
-                .catch { setState { copy(eventFailed = true) } }
-                .collect { result ->
-                    val event = result.getOrNull()
-                    if (event != null) {
-                        setState { copy(eventTitle = event.title, eventFailed = false) }
-                    } else {
-                        setState { copy(eventFailed = true) }
-                    }
-                }
-        }
+        observeCount()
     }
 
     override fun onEvent(event: CheckInScannerEvent) {
         when (event) {
             is CheckInScannerEvent.QrScanned -> {
-                checkIn(event.payload, METHOD_SCAN)
-            }
-
-            CheckInScannerEvent.RetryClicked -> {
-                lastPayload?.let { payload -> checkIn(payload, lastMethod, isRetry = true) }
-            }
-
-            CheckInScannerEvent.FailureDismissed -> {
-                setState { copy(failure = null) }
+                onScanned(event.payload)
             }
 
             CheckInScannerEvent.ResultDismissed -> {
+                ignoreHandledPayload()
                 setState { copy(result = null, manualCode = "") }
             }
 
-            CheckInScannerEvent.TypeCodeClicked -> {
-                setState { copy(isManualEntryOpen = true) }
+            is CheckInScannerEvent.EnterCodeClicked -> {
+                val mode =
+                    if (event.canScan) {
+                        ManualEntryMode.Quick
+                    } else {
+                        ManualEntryMode.Full
+                    }
+                setState { copy(manualEntry = mode) }
+            }
+
+            CheckInScannerEvent.ManualEntryExpanded -> {
+                if (state.value.isManualEntryOpen) {
+                    setState {
+                        copy(
+                            manualEntry = ManualEntryMode.Full,
+                            manualResult = manualResult.takeUnless { showsManualResult },
+                        )
+                    }
+                }
+            }
+
+            CheckInScannerEvent.ManualEntryDismissed -> {
+                ignoredPayloadSeenAt = clock.now()
+                setState {
+                    copy(
+                        manualEntry = null,
+                        manualCode = manualCode.takeIf { isChecking }.orEmpty(),
+                        manualResult = null,
+                        manualFailed = false,
+                    )
+                }
             }
 
             is CheckInScannerEvent.ManualCodeChanged -> {
-                setState { copy(manualCode = filterManualCode(event.value)) }
+                val code = filterManualCode(event.value)
+                if (!state.value.isChecking && code != state.value.manualCode) {
+                    setState {
+                        copy(
+                            manualCode = code,
+                            manualResult = null,
+                            manualFailed = false,
+                        )
+                    }
+                }
             }
 
             CheckInScannerEvent.ManualCodeSubmitted -> {
                 if (state.value.canSubmitCode) {
-                    checkIn(state.value.manualCode, METHOD_CODE)
+                    handledPayload = null
+                    checkIn(state.value.manualCode, isTyped = true)
                 }
+            }
+
+            CheckInScannerEvent.FailureDismissed -> {
+                ignoredPayloadSeenAt = clock.now()
+                setState { copy(checkInFailed = false, manualCode = "") }
+            }
+
+            CheckInScannerEvent.CountRetried -> {
+                observeCount()
             }
         }
     }
+
+    private fun observeCount() {
+        countJob?.cancel()
+        eventFailed = false
+        summaryFailed = false
+        setState { copy(countFailed = false) }
+        countJob =
+            viewModelScope.launch {
+                launch {
+                    eventRepository
+                        .observeEvent(eventId)
+                        .catch { onTotalLoaded(null) }
+                        .collect { result -> onTotalLoaded(result.getOrNull()?.attendees?.totalCount) }
+                }
+                launch {
+                    checkInRepository
+                        .observeSummary(eventId)
+                        .catch { onCheckedInLoaded(null) }
+                        .collect { result -> onCheckedInLoaded(result.getOrNull()?.checkedIn) }
+                }
+            }
+    }
+
+    private fun onTotalLoaded(total: Int?) {
+        eventFailed = total == null
+        setState { copy(totalAttendees = total ?: totalAttendees).withCountFailure() }
+    }
+
+    private fun onCheckedInLoaded(count: Int?) {
+        summaryFailed = count == null
+        setState { copy(checkedIn = count ?: checkedIn).withCountFailure() }
+    }
+
+    private fun CheckInScannerUiState.withCountFailure(): CheckInScannerUiState = copy(countFailed = (eventFailed && totalAttendees == null) || (summaryFailed && checkedIn == null))
+
+    private fun ignoreHandledPayload() {
+        ignoredPayload = handledPayload ?: ignoredPayload
+        ignoredPayloadSeenAt = clock.now()
+    }
+
+    private fun isStillInView(payload: String): Boolean {
+        if (payload != ignoredPayload) {
+            return false
+        }
+        val now = clock.now()
+        val isStillInView = now - ignoredPayloadSeenAt < REREAD_GAP
+        ignoredPayloadSeenAt = now
+        return isStillInView
+    }
+
+    private fun onScanned(payload: String) {
+        if (isBusy() || state.value.isManualEntryOpen || isStillInView(payload)) {
+            return
+        }
+        handledPayload = payload
+        ignoredPayload = null
+        checkIn(payload)
+    }
+
+    private fun isBusy(): Boolean = state.value.isChecking || state.value.result != null || state.value.checkInFailed
 
     private fun checkIn(
         payload: String,
-        method: String,
-        isRetry: Boolean = false,
+        isTyped: Boolean = false,
     ) {
-        val current = state.value
-        val blocked = current.isChecking || current.result != null || current.isOffline || (current.failure != null && !isRetry)
-        if (blocked) {
+        if (isBusy()) {
             return
         }
-        lastPayload = payload
-        lastMethod = method
-        val startedAt = clock.now()
-        setState { copy(isChecking = true, failure = null) }
+        setState { copy(isChecking = true, manualResult = null, manualFailed = false) }
         viewModelScope.launch {
             val response = checkInRepository.checkIn(eventId, payload)
-            setState { copy(isChecking = false) }
+            val staysInManualEntry = isTyped && state.value.isManualEntryOpen
+            setState { copy(isChecking = false, manualEntry = manualEntry.takeIf { staysInManualEntry }) }
             response
-                .onSuccess { outcome ->
-                    val earlierAttempt = failedAttemptStartedAt.remove(payload)
-                    val shown = outcome.toOutcome(earlierAttempt)
-                    setState { copy(result = shown) }
-                    trackCompleted(method, shown.analyticsResult(), startedAt)
-                }.onFailure { error ->
-                    val failure = error.toFailure()
-                    if (failure == CheckInFailure.Retryable) {
-                        failedAttemptStartedAt.getOrPut(payload) { startedAt }
-                    } else {
-                        failedAttemptStartedAt.remove(payload)
+                .onSuccess { result ->
+                    val outcome = result.toOutcome()
+                    if (outcome is CheckInOutcome.CheckedIn) {
+                        setState { copy(recentCheckIns = (listOf(outcome) + recentCheckIns).take(RECENT_LIMIT)) }
                     }
-                    setState { copy(failure = failure) }
-                    trackCompleted(method, RESULT_FAILED, startedAt)
+                    if (staysInManualEntry) {
+                        showManualResult(outcome)
+                    } else {
+                        setState { copy(result = outcome) }
+                    }
+                }.onFailure {
+                    if (staysInManualEntry) {
+                        setState { copy(manualResult = null, manualFailed = true) }
+                    } else {
+                        setState { copy(checkInFailed = true) }
+                    }
                 }
         }
     }
 
-    private fun trackCompleted(
-        method: String,
-        result: String,
-        startedAt: Instant,
-    ) {
-        analytics.track(
-            "check_in_completed",
-            mapOf(
-                "method" to method,
-                "result" to result,
-                "duration_ms" to (clock.now() - startedAt).inWholeMilliseconds,
-            ),
-        )
+    private fun showManualResult(outcome: CheckInOutcome) {
+        setState {
+            copy(
+                manualCode = manualCode.takeIf { outcome == CheckInOutcome.NotOnList }.orEmpty(),
+                manualResult = outcome,
+                manualFailed = false,
+            )
+        }
     }
 
-    private fun CheckInOutcome.analyticsResult(): String =
+    private fun CheckInResult.toOutcome(): CheckInOutcome =
         when (this) {
-            is CheckInOutcome.CheckedIn -> "checked_in"
-            is CheckInOutcome.AlreadyCheckedIn -> "already_checked_in"
-            CheckInOutcome.NotOnList -> "not_on_list"
-        }
-
-    private fun DomainError.toFailure(): CheckInFailure =
-        when (this) {
-            DomainError.Forbidden -> CheckInFailure.NotOrganiser
-            is DomainError.Conflict -> CheckInFailure.OnlineEvent
-            DomainError.NotFound -> CheckInFailure.EventNotFound
-            is DomainError.Validation -> CheckInFailure.NotATicket
-            else -> CheckInFailure.Retryable
-        }
-
-    private fun CheckInResult.toOutcome(retryStartedAt: Instant?): CheckInOutcome =
-        when (this) {
-            is CheckInResult.CheckedIn -> {
-                CheckInOutcome.CheckedIn(attendeeName, entryType, at, attendeeAvatarUrl)
-            }
-
-            is CheckInResult.AlreadyCheckedIn -> {
-                if (retryStartedAt != null && firstCheckedInAt >= retryStartedAt) {
-                    CheckInOutcome.CheckedIn(attendeeName, entryType = null, checkedInAt = firstCheckedInAt, attendeeAvatarUrl = attendeeAvatarUrl)
-                } else {
-                    CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt, attendeeAvatarUrl)
-                }
-            }
-
-            is CheckInResult.NotOnList -> {
-                CheckInOutcome.NotOnList
-            }
+            is CheckInResult.CheckedIn -> CheckInOutcome.CheckedIn(attendeeName, entryType, at, attendeeAvatarUrl)
+            is CheckInResult.AlreadyCheckedIn -> CheckInOutcome.AlreadyCheckedIn(attendeeName, firstCheckedInAt, attendeeAvatarUrl)
+            is CheckInResult.NotOnList -> CheckInOutcome.NotOnList
         }
 
     private companion object {
-        const val METHOD_SCAN = "scan"
-        const val METHOD_CODE = "code"
-        const val RESULT_FAILED = "failed"
+        val REREAD_GAP = 3.seconds
+        const val RECENT_LIMIT = 20
     }
 }

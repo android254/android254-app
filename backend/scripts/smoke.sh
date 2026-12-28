@@ -407,8 +407,18 @@ call GET /me/network "$GUEST_TOKEN"
 expect "GET /me/network as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call GET /me/connection-code "$GUEST_TOKEN"
 expect "GET /me/connection-code as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
-call POST "/me/connections/$MEMBER_ID" "$GUEST_TOKEN"
-expect "POST a connection as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/connection-requests/$MEMBER_ID" "$GUEST_TOKEN" '{}'
+expect "POST a connection request as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/connection-requests "$GUEST_TOKEN"
+expect "GET /me/connection-requests as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/connection-requests ""
+expect "GET /me/connection-requests without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/connection-requests/$MEMBER_ID" "$GUEST_TOKEN"
+expect "DELETE a connection request as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+for action in accept ignore restore; do
+  call POST "/me/connection-requests/$MEMBER_ID/$action" "$GUEST_TOKEN"
+  expect "POST a connection request $action as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+done
 
 BOLA_ID="$(create_member bola "Bola Smoke")"
 CHIDI_ID="$(create_member chidi "Chidi Smoke")"
@@ -461,21 +471,91 @@ call GET /me/connections/00000000-0000-0000-0000-000000000000 "$TOKEN"
 expect "GET a connection state for an unknown member is not found" 404 '.code == "NOT_FOUND"'
 call GET /me/connections/nope "$TOKEN"
 expect "GET a connection state for a malformed ID is not found" 404 '.code == "NOT_FOUND"'
-call POST "/me/connections/$MEMBER_ID" "$TOKEN"
-expect "POST a connection to yourself is rejected" 422 '.field == "memberId"'
-call POST /me/connections/00000000-0000-0000-0000-000000000000 "$TOKEN"
-expect "POST a connection to an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/connections/$BOLA_ID" "$TOKEN" '{}'
+expect "POST /me/connections/{memberId} is gone" 404 '.code == "NOT_FOUND"'
+call POST "/me/connection-requests/$MEMBER_ID" "$TOKEN" '{}'
+expect "POST a connection request to yourself is rejected" 422 '.field == "memberId"'
+call POST /me/connection-requests/00000000-0000-0000-0000-000000000000 "$TOKEN" '{}'
+expect "POST a connection request to an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/connection-requests/nope "$TOKEN" '{}'
+expect "POST a connection request to a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{"note": 5}'
+expect "POST a connection request with a non-text note is rejected" 422 '.field == "note"'
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" "{\"note\": \"$(printf 'x%.0s' $(seq 201))\"}"
+expect "POST a connection request with a note over 200 characters is rejected" 422 '.field == "note"'
+call DELETE "/me/connection-requests/$BOLA_ID" "$TOKEN"
+expect "DELETE a connection request that does not exist is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /me/connection-requests/nope "$TOKEN"
+expect "DELETE a connection request with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+for action in accept ignore restore; do
+  call POST "/me/connection-requests/$BOLA_ID/$action" "$TOKEN"
+  expect "POST a connection request $action with no request is not found" 404 '.code == "NOT_FOUND"'
+  call POST "/me/connection-requests/nope/$action" "$TOKEN"
+  expect "POST a connection request $action with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+done
 
-call POST "/me/connections/$BOLA_ID" "$TOKEN" "" "connect-$SUFFIX"
-expect "POST /me/connections/{memberId} connects and returns the full member" 201 \
-  ".member.id == \"$BOLA_ID\" and .member.githubHandle == \"smoke-bola-$SUFFIX\" and (.member.topicIds | length) == 2 and .connectedAt != null"
-FIRST_CONNECTION="$BODY"
-call POST "/me/connections/$BOLA_ID" "$TOKEN" "" "connect-$SUFFIX"
-expect "POST again with the same Idempotency-Key replays the first reply" 201 ". == $FIRST_CONNECTION"
-call POST "/me/connections/$BOLA_ID" "$TOKEN"
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{"note": "  Met you at the meetup  "}' "request-$SUFFIX"
+expect "POST /me/connection-requests/{memberId} sends a request" 201 '.type == "REQUEST_SENT" and (.sentAt | length) > 0'
+FIRST_REQUEST="$BODY"
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{"note": "  Met you at the meetup  "}' "request-$SUFFIX"
+expect "POST again with the same Idempotency-Key replays the first reply" 201 ". == $FIRST_REQUEST"
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{}'
 expect "POST again with no key is a conflict" 409 '.code == "CONFLICT"'
-call POST "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
-expect "POST from the other side is a conflict too" 409 '.code == "CONFLICT"'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after asking is REQUEST_SENT" 200 '.type == "REQUEST_SENT" and (.sentAt | length) > 0'
+call GET "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET a connection state for the recipient is REQUEST_RECEIVED with the note and shared topics" 200 \
+  ".type == \"REQUEST_RECEIVED\" and .request.member.id == \"$MEMBER_ID\" and .request.note == \"Met you at the meetup\" and (.request.sharedTopics | type == \"array\") and (.request.sentAt | length) > 0"
+call GET /me/connection-requests "$BOLA_TOKEN"
+expect "GET /me/connection-requests lists the received request with the full member" 200 \
+  ".sentCount == 0 and ([.received[].member.id] == [\"$MEMBER_ID\"]) and (.received[0].member | has(\"topicIds\")) and .received[0].note == \"Met you at the meetup\""
+call GET /me/connection-requests "$TOKEN"
+expect "GET /me/connection-requests counts the sent request and lists none received" 200 '.sentCount == 1 and .received == []'
+call POST "/me/connection-requests/$MEMBER_ID/accept" "$TOKEN"
+expect "POST accept by the sender is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/connection-requests/$MEMBER_ID/restore" "$BOLA_TOKEN"
+expect "POST restore on a pending request is not found" 404 '.code == "NOT_FOUND"'
+
+call POST "/me/connection-requests/$MEMBER_ID/ignore" "$BOLA_TOKEN"
+expect "POST ignore moves the request out of the list" 204 '. == null'
+call GET /me/connection-requests "$BOLA_TOKEN"
+expect "GET /me/connection-requests no longer lists an ignored request" 200 '.received == []'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after an ignore is still REQUEST_SENT for the sender" 200 '.type == "REQUEST_SENT"'
+call GET "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET a connection state after an ignore is NOT_CONNECTED for the recipient" 200 '. == {"type": "NOT_CONNECTED"}'
+call POST "/me/connection-requests/$MEMBER_ID/ignore" "$BOLA_TOKEN"
+expect "POST ignore twice is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/connection-requests/$MEMBER_ID/restore" "$BOLA_TOKEN"
+expect "POST restore brings the request back" 204 '. == null'
+call GET "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET a connection state after a restore is REQUEST_RECEIVED" 200 '.type == "REQUEST_RECEIVED"'
+
+call DELETE "/me/connection-requests/$BOLA_ID" "$TOKEN"
+expect "DELETE /me/connection-requests/{memberId} withdraws the request" 204 '. == null'
+call GET "/me/connections/$BOLA_ID" "$TOKEN"
+expect "GET a connection state after a withdrawal is NOT_CONNECTED" 200 '. == {"type": "NOT_CONNECTED"}'
+call GET /me/connection-requests "$BOLA_TOKEN"
+expect "GET /me/connection-requests is empty after a withdrawal" 200 '.received == [] and .sentCount == 0'
+
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{"note": null}'
+expect "POST a connection request again after a withdrawal sends it" 201 '.type == "REQUEST_SENT"'
+call POST "/me/connection-requests/$MEMBER_ID" "$BOLA_TOKEN" '{}' "answer-$SUFFIX"
+expect "POST a request back to a member who asked connects the two at once" 201 '.type == "CONNECTED" and (.since | length) > 0'
+call GET /me/connection-requests "$TOKEN"
+expect "GET /me/connection-requests is empty once the two connect" 200 '.received == [] and .sentCount == 0'
+call DELETE "/me/connections/$BOLA_ID" "$TOKEN"
+expect "DELETE removes the connection made by answering a request" 204 '. == null'
+
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{}'
+expect "POST a connection request after the removal sends it" 201 '.type == "REQUEST_SENT"'
+call POST "/me/connection-requests/$MEMBER_ID/accept" "$BOLA_TOKEN"
+expect "POST accept connects and returns the full member" 201 \
+  ".member.id == \"$MEMBER_ID\" and (.member.topicIds | length) > 0 and .connectedAt != null"
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{}'
+expect "POST a connection request when connected is a conflict" 409 '.code == "CONFLICT"'
+call POST "/me/connection-requests/$MEMBER_ID" "$BOLA_TOKEN" '{}'
+expect "POST from the other side when connected is a conflict too" 409 '.code == "CONFLICT"'
 call GET "/me/connections/$BOLA_ID" "$TOKEN"
 expect "GET a connection state after connecting is CONNECTED" 200 '.type == "CONNECTED" and (.since | length) > 0'
 call GET "/me/connections/$MEMBER_ID" "$BOLA_TOKEN"
@@ -490,8 +570,10 @@ call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}" "code-$SUF
 expect "POST /me/connections by code replays the first reply for the same key" 201 ". == $FIRST_CODE_CONNECTION"
 call POST /me/connections "$TOKEN" "{\"qrPayload\": \"$CHIDI_CODE\"}"
 expect "POST /me/connections by code when connected is a conflict" 409 '.code == "CONFLICT"'
-call POST "/me/connections/$DARA_ID" "$TOKEN"
-expect "POST /me/connections/{memberId} connects a member who shares no topics" 201 ".member.id == \"$DARA_ID\""
+call POST "/me/connection-requests/$DARA_ID" "$TOKEN" '{}'
+expect "POST a connection request to a member who shares no topics" 201 '.type == "REQUEST_SENT"'
+call POST "/me/connection-requests/$MEMBER_ID/accept" "$DARA_TOKEN"
+expect "POST accept connects a member who shares no topics" 201 ".member.id == \"$MEMBER_ID\""
 
 call GET /me/connections "$TOKEN"
 expect "GET /me/connections lists the newest first, with full members" 200 \
@@ -503,8 +585,10 @@ expect "GET /me/connections follows the cursor" 200 ".items[0].member.id == \"$B
 call GET /me/connections "$BOLA_TOKEN"
 expect "GET /me/connections shows the connection to the other member too" 200 ".items[0].member.id == \"$MEMBER_ID\" and (.items | length) == 1"
 
-call POST "/me/connections/$CHIDI_ID" "$BOLA_TOKEN"
-expect "POST a connection between two other members" 201 ".member.id == \"$CHIDI_ID\""
+call POST "/me/connection-requests/$CHIDI_ID" "$BOLA_TOKEN" '{}'
+expect "POST a connection request between two other members" 201 '.type == "REQUEST_SENT"'
+call POST "/me/connection-requests/$BOLA_ID/accept" "$CHIDI_TOKEN"
+expect "POST accept connects two other members" 201 ".member.id == \"$BOLA_ID\""
 call GET /me/network "$TOKEN"
 expect "GET /me/network counts connections and shared topics" 200 \
   '.connectionCount == 3 and .sharedTopicCount == 2'
@@ -550,8 +634,10 @@ expect "DELETE a connection with a malformed ID is not found" 404 '.code == "NOT
 call GET /me/network "$TOKEN"
 expect "GET /me/network drops the removed member and their link" 200 \
   ".connectionCount == 2 and .sharedTopicCount == 1 and ([.members[].member.id] == [\"$CHIDI_ID\", \"$DARA_ID\"]) and .links == []"
-call POST "/me/connections/$BOLA_ID" "$TOKEN"
-expect "POST /me/connections/{memberId} reconnects after a removal" 201 ".member.id == \"$BOLA_ID\""
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{}'
+expect "POST a connection request after a removal sends it" 201 '.type == "REQUEST_SENT"'
+call POST "/me/connection-requests/$MEMBER_ID/accept" "$BOLA_TOKEN"
+expect "POST accept reconnects after a removal" 201 ".member.id == \"$MEMBER_ID\""
 call DELETE "/me/connections/$BOLA_ID" "$TOKEN"
 expect "DELETE removes the reconnection" 204 '. == null'
 call DELETE "/me/connections/$CHIDI_ID" "$TOKEN"
@@ -677,6 +763,77 @@ call DELETE "/me/talk-submissions/$PANEL_ID/panelists/me" "$BOLA_TOKEN"
 expect "DELETE /me/talk-submissions/{id}/panelists/me leaves the panel" 204 '. == null'
 call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
 expect "GET a panel invitation after leaving shows DECLINED" 200 '.myStatus == "DECLINED"'
+
+call GET "/members?q=Bola" "$TOKEN"
+expect "GET /members?q= finds a member before any block" 200 "[.items[].id] | index(\"$BOLA_ID\") != null"
+call POST "/members/$BOLA_ID/reports" "$GUEST_TOKEN" '{"reason": "SPAM"}'
+expect "POST a report as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/members/$BOLA_ID/reports" "" '{"reason": "SPAM"}'
+expect "POST a report without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/members/$BOLA_ID/reports" "$TOKEN" '{"reason": "SPAM"}'
+expect "POST /members/{memberId}/reports files the report" 201 '. == {}'
+call POST "/members/$BOLA_ID/reports" "$TOKEN" '{"reason": "RUDE"}'
+expect "POST a report with an unknown reason is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "reason"'
+call POST "/members/$BOLA_ID/reports" "$TOKEN" '{}'
+expect "POST a report with no reason is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "reason"'
+call POST "/members/$MEMBER_ID/reports" "$TOKEN" '{"reason": "SPAM"}'
+expect "POST a report about yourself is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "memberId"'
+call POST /members/00000000-0000-0000-0000-000000000000/reports "$TOKEN" '{"reason": "SPAM"}'
+expect "POST a report about an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /members/nope/reports "$TOKEN" '{"reason": "SPAM"}'
+expect "POST a report with a malformed member ID is not found" 404 '.code == "NOT_FOUND"'
+
+call POST "/me/connection-requests/$BOLA_ID" "$TOKEN" '{}'
+expect "POST a request before blocking sends it" 201 '.type == "REQUEST_SENT"'
+call POST "/me/blocks/$BOLA_ID" "$GUEST_TOKEN"
+expect "POST a block as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/blocks/$BOLA_ID" ""
+expect "POST a block without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/me/blocks/$MEMBER_ID" "$TOKEN"
+expect "POST a block of yourself is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "memberId"'
+call POST /me/blocks/00000000-0000-0000-0000-000000000000 "$TOKEN"
+expect "POST a block of an unknown member is not found" 404 '.code == "NOT_FOUND"'
+call POST /me/blocks/nope "$TOKEN"
+expect "POST a block with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call POST "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "POST /me/blocks/{memberId} blocks the member" 204 '. == null'
+call POST "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "POST a block twice is a conflict" 409 '.code == "CONFLICT"'
+call GET /me/connection-requests "$TOKEN"
+expect "A block deletes the request between the two" 200 '.sentCount == 0 and .received == []'
+call POST "/me/connection-requests/$MEMBER_ID" "$BOLA_TOKEN" '{}'
+expect "POST a request to a member who blocked you is not found" 404 '.code == "NOT_FOUND"'
+call GET "/members/$BOLA_ID" "$TOKEN"
+expect "GET /members/{id} hides a member you blocked" 404 '.code == "NOT_FOUND"'
+call GET "/members/$MEMBER_ID" "$BOLA_TOKEN"
+expect "GET /members/{id} hides you from a member who blocked you" 404 '.code == "NOT_FOUND"'
+call GET "/members?q=Bola" "$TOKEN"
+expect "GET /members?q= leaves out a member you blocked" 200 "[.items[].id] | index(\"$BOLA_ID\") == null"
+call GET "/members/directory?limit=100" "$TOKEN"
+expect "GET /members/directory leaves out a member you blocked" 200 "[.items[].id] | index(\"$BOLA_ID\") == null"
+call GET /me/suggested-members "$TOKEN"
+expect "GET /me/suggested-members leaves out a member you blocked" 200 "[.items[].id] | index(\"$BOLA_ID\") == null"
+call GET "/members/$BOLA_ID/talks" "$TOKEN"
+expect "GET a blocked member's talks is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/blocks "$GUEST_TOKEN"
+expect "GET /me/blocks as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/blocks "$TOKEN"
+expect "GET /me/blocks lists the blocked member with a summary" 200 \
+  "([.items[].id] == [\"$BOLA_ID\"]) and (.items[0] | keys == [\"avatarUrl\", \"displayName\", \"githubHandle\", \"id\"])"
+call DELETE "/me/blocks/$BOLA_ID" "$GUEST_TOKEN"
+expect "DELETE /me/blocks/{memberId} as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "DELETE /me/blocks/{memberId} unblocks the member" 204 '. == null'
+call DELETE "/me/blocks/$BOLA_ID" "$TOKEN"
+expect "DELETE a block that is gone is not found" 404 '.code == "NOT_FOUND"'
+call DELETE /me/blocks/nope "$TOKEN"
+expect "DELETE a block with a malformed ID is not found" 404 '.code == "NOT_FOUND"'
+call GET "/members/$BOLA_ID" "$TOKEN"
+expect "GET /members/{id} shows the member again after unblocking" 200 "$(printf '.id == \"%s\"' "$BOLA_ID")"
+call GET /me/blocks "$TOKEN"
+expect "GET /me/blocks is empty after unblocking" 200 '.items == []'
+call GET /me/connection-requests "$TOKEN"
+expect "Unblocking restores no request" 200 '.sentCount == 0 and .received == []'
 
 call DELETE /me ""
 expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'

@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.pager
 import ke.kotlinke.android254.core.testing.conditions.read
@@ -65,7 +66,7 @@ class FakeCheckInRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, checkIns) { state, all ->
+                combine(session.state, checkIns, conditions.state) { state, all, current ->
                     val event = findEvent(eventId)
                     val viewerId = viewerId(state)
                     when {
@@ -73,7 +74,7 @@ class FakeCheckInRepository(
                             DomainResult.Failure(DomainError.Unauthorized)
                         }
 
-                        viewerId !in organiserIds -> {
+                        !isOrganiser(viewerId, current.viewerRole) -> {
                             DomainResult.Failure(DomainError.Forbidden)
                         }
 
@@ -121,7 +122,7 @@ class FakeCheckInRepository(
         val viewerId =
             viewerId(session.state.value)
                 ?: return DomainResult.Failure(DomainError.Unauthorized)
-        if (viewerId !in organiserIds) {
+        if (!isOrganiser(viewerId, conditions.state.value.viewerRole)) {
             return DomainResult.Failure(DomainError.Forbidden)
         }
         val event = findEvent(eventId) ?: return DomainResult.Failure(DomainError.NotFound)
@@ -164,7 +165,7 @@ class FakeCheckInRepository(
         val viewerId =
             viewerId(session.state.value)
                 ?: return DomainResult.Failure(DomainError.Unauthorized)
-        if (viewerId !in organiserIds) {
+        if (!isOrganiser(viewerId, conditions.state.value.viewerRole)) {
             return DomainResult.Failure(DomainError.Forbidden)
         }
         if (findEvent(eventId) == null) {
@@ -189,12 +190,17 @@ class FakeCheckInRepository(
         val viewerId = viewerId(state)
         return when {
             viewerId == null -> DomainError.Unauthorized
-            viewerId !in organiserIds -> DomainError.Forbidden
+            !isOrganiser(viewerId, conditions.state.value.viewerRole) -> DomainError.Forbidden
             else -> null
         }
     }
 
     private fun avatarUrlOf(ticket: Ticket): String? = Fixtures.members.firstOrNull { it.displayName == ticket.attendeeName }?.avatarUrl
+
+    private fun isOrganiser(
+        viewerId: MemberId,
+        role: ViewerRole,
+    ): Boolean = role == ViewerRole.Organiser && viewerId in organiserIds
 
     private fun viewerId(state: AuthDomain): MemberId? = (state as? AuthDomain.SignedIn)?.memberId
 

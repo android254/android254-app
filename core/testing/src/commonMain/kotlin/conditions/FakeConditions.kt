@@ -37,6 +37,7 @@ data class FakeConditionsState(
     val rsvpScenario: RsvpScenario? = null,
     val eventCancelledDuringWrite: EventId? = null,
     val eventDay: EventDayScenario? = null,
+    val viewerRole: ViewerRole = ViewerRole.Organiser,
 )
 
 enum class RsvpScenario {
@@ -48,6 +49,11 @@ enum class RsvpScenario {
     TimeoutWithoutSuccess,
     UnresolvedStatus,
     CancelledEventRace,
+}
+
+enum class ViewerRole {
+    Organiser,
+    Member,
 }
 
 enum class EventDayScenario {
