@@ -97,6 +97,7 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInFailure
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInOutcome
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerEvent
 import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInScannerUiState
@@ -361,7 +362,7 @@ private fun ColumnScope.FullPanel(
 
 private fun panelContent(state: CheckInScannerUiState): CheckInPanelContent =
     when {
-        state.manualFailed -> CheckInPanelContent.NotChecked
+        state.manualFailure != null -> CheckInPanelContent.NotChecked(state.manualFailure)
         state.manualResult != null -> CheckInPanelContent.Result(state.manualResult, state.manualCode)
         else -> CheckInPanelContent.Count(state.checkedIn, state.totalAttendees, state.countFailed)
     }
@@ -385,8 +386,8 @@ private fun SheetBody(
     ) { showsResult ->
         val scrollState = rememberScrollState()
         val spacing = Android254Theme.spacing
-        LaunchedEffect(state.manualResult, state.manualFailed) {
-            if (state.manualResult != null || state.manualFailed) {
+        LaunchedEffect(state.manualResult, state.manualFailure) {
+            if (state.manualResult != null || state.manualFailure != null) {
                 scrollState.animateScrollTo(0)
             }
         }
@@ -428,6 +429,9 @@ private fun CodeForm(
             focusRequester.requestFocus()
         }
     }
+    if (state.isOffline) {
+        OfflineNote()
+    }
     ManualCodeField(
         value = state.manualCode,
         onValueChange = { onEvent(CheckInScannerEvent.ManualCodeChanged(it)) },
@@ -437,7 +441,8 @@ private fun CodeForm(
         supportingText = stringResource(Android254Strings.CheckInManualCodeHelp),
         errorText =
             when {
-                state.manualFailed && !isFull -> stringResource(Android254Strings.CheckInManualCodeFailed)
+                state.manualFailure == CheckInFailure.Server && !isFull -> stringResource(Android254Strings.CheckInManualCodeFailedServer)
+                state.manualFailure != null && !isFull -> stringResource(Android254Strings.CheckInManualCodeFailed)
                 state.manualResult != CheckInOutcome.NotOnList -> null
                 isFull -> stringResource(Android254Strings.CheckInManualCodeRetype)
                 else -> stringResource(Android254Strings.CheckInManualCodeNotOnList)
@@ -449,7 +454,7 @@ private fun CodeForm(
             stringResource(
                 when {
                     state.isChecking -> Android254Strings.CheckInScannerChecking
-                    state.manualFailed -> Android254Strings.CheckInScannerCountRetry
+                    state.manualFailure != null -> Android254Strings.CheckInScannerCountRetry
                     else -> Android254Strings.CheckInManualCodeSubmit
                 },
             ),
@@ -550,14 +555,18 @@ private class CodeEntryStateProvider : PreviewParameterProvider<CheckInScannerUi
         sequenceOf(
             quick.copy(manualCode = "M4X"),
             quick.copy(manualCode = rejected, manualResult = CheckInOutcome.NotOnList),
-            quick.copy(manualCode = rejected, manualFailed = true),
+            quick.copy(manualCode = rejected, manualFailure = CheckInFailure.Connection),
+            quick.copy(manualCode = rejected, manualFailure = CheckInFailure.Server),
+            quick.copy(manualCode = rejected, isOffline = true),
             quick.copy(manualResult = person),
             quick.copy(manualResult = again),
             full,
             full.copy(manualResult = person),
             full.copy(manualResult = again),
             full.copy(manualCode = rejected, manualResult = CheckInOutcome.NotOnList),
-            full.copy(manualCode = rejected, manualFailed = true),
+            full.copy(manualCode = rejected, manualFailure = CheckInFailure.Connection),
+            full.copy(manualCode = rejected, manualFailure = CheckInFailure.Server),
+            full.copy(manualCode = rejected, isOffline = true),
             full.copy(manualCode = rejected, isChecking = true),
             full.copy(checkedIn = null, countFailed = true),
         )

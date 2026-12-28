@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.attendance.CheckInResult
 import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.map
@@ -26,6 +27,11 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
 /**
@@ -34,28 +40,48 @@ import kotlin.uuid.Uuid
  */
 class NetworkCheckInRepository(
     private val checkInApi: CheckInApi,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : CheckInRepository {
+    private val unansweredCheckIns = mutableMapOf<Pair<EventId, String>, SentCheckIn>()
     private val summaries = MutableStateFlow<Map<EventId, CheckInSummary>>(emptyMap())
     private val recentSources = MutableStateFlow<Map<EventId, PagingSource<String, CheckInResult>>>(emptyMap())
 
-    /** Sends the check-in under the Persistent rules, with one idempotency key for every attempt. */
+    /**
+     * Sends the check-in under the Persistent rules, with one idempotency key for every attempt, and gives up with
+     * `Network` after [CHECK_IN_TIMEOUT]. When the server never gave a clear answer, sending the same ticket again, scanned or typed, within
+     * [RETRY_WINDOW] reuses the key, so the backend can tell a retry from a second check-in.
+     */
     override suspend fun checkIn(
         eventId: EventId,
         qrPayloadOrCode: String,
     ): DomainResult<CheckInResult> {
-        val idempotencyKey = Uuid.random().toString()
-        return write(
-            strategy = WriteStrategy.Persistent,
-            remotePush = {
-                checkInApi.checkIn(
-                    eventId = eventId.value,
-                    code = qrPayloadOrCode.toCheckInCodeDto(),
-                    idempotencyKey = idempotencyKey,
-                )
-            },
-            onSynced = { refreshAfterWrite(eventId) },
-            onNeedsAttention = {},
-        ).toDomainResult().map { it.toDomain() }
+        val attempt = eventId to qrPayloadOrCode.toTicketCode()
+        val sent =
+            unansweredCheckIns[attempt]?.takeIf { it.firstSentAt.elapsedNow() < RETRY_WINDOW }
+                ?: SentCheckIn(idempotencyKey = Uuid.random().toString(), firstSentAt = timeSource.markNow())
+        unansweredCheckIns[attempt] = sent
+        val result =
+            withTimeoutOrNull(CHECK_IN_TIMEOUT) {
+                write(
+                    strategy = WriteStrategy.Persistent,
+                    remotePush = {
+                        checkInApi.checkIn(
+                            eventId = eventId.value,
+                            code = qrPayloadOrCode.toCheckInCodeDto(),
+                            idempotencyKey = sent.idempotencyKey,
+                        )
+                    },
+                    onSynced = {},
+                    onNeedsAttention = {},
+                ).toDomainResult().map { it.toDomain() }
+            } ?: DomainResult.Failure(DomainError.Network)
+        if (result.isAnswered()) {
+            unansweredCheckIns.remove(attempt)
+        }
+        if (result is DomainResult.Success) {
+            withTimeoutOrNull(REFRESH_TIMEOUT) { refreshAfterWrite(eventId) }
+        }
+        return result
     }
 
     /** Sends the undo under the Persistent rules, with one idempotency key for every attempt. */
@@ -117,8 +143,8 @@ class NetworkCheckInRepository(
 
     /** Runs once a write is confirmed: refetches the summary and invalidates the recent list. */
     private suspend fun refreshAfterWrite(eventId: EventId) {
-        refreshSummary(eventId)
         recentSources.value[eventId]?.invalidate()
+        refreshSummary(eventId)
     }
 
     /** Fetches the summary and stores it. A failed fetch leaves the cache as it is. */
@@ -129,8 +155,22 @@ class NetworkCheckInRepository(
         }
     }
 
+    private fun DomainResult<CheckInResult>.isAnswered(): Boolean =
+        when (this) {
+            is DomainResult.Success -> true
+            is DomainResult.Failure -> error != DomainError.Network && error !is DomainError.Unknown
+        }
+
+    private class SentCheckIn(
+        val idempotencyKey: String,
+        val firstSentAt: TimeMark,
+    )
+
     private companion object {
         const val RECENT_PAGE_SIZE = 20
+        val CHECK_IN_TIMEOUT = 15.seconds
+        val REFRESH_TIMEOUT = 2.seconds
+        val RETRY_WINDOW = 2.minutes
     }
 }
 

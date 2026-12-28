@@ -55,7 +55,7 @@ internal fun CheckInScannerRoute(
         )
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val isAwaitingFrames =
-        camera == CameraPanelState.Starting && permission.status == CameraPermissionStatus.Granted && !state.checkInFailed && !state.isManualEntryOpen
+        camera == CameraPanelState.Starting && permission.status == CameraPermissionStatus.Granted && state.failure == null && !state.isManualEntryOpen
     LaunchedEffect(isAwaitingFrames, cameraAttempt, lifecycle) {
         if (isAwaitingFrames) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -78,7 +78,8 @@ internal fun CheckInScannerRoute(
         checkedIn = state.checkedIn,
         totalAttendees = state.totalAttendees,
         isChecking = state.isChecking,
-        checkInFailed = state.checkInFailed,
+        failure = state.failure,
+        isOffline = state.isOffline,
         countFailed = state.countFailed,
         hasTorch = hasTorch == true,
         torchOn = torchOn,
@@ -86,6 +87,7 @@ internal fun CheckInScannerRoute(
         onToggleTorch = { torchOn = !torchOn },
         onOpenSettings = permission::openSettings,
         onEnterCode = { viewModel.onEvent(CheckInScannerEvent.EnterCodeClicked(canScan = camera.isLive)) },
+        onRetry = { viewModel.onEvent(CheckInScannerEvent.RetryClicked) },
         onDismissFailure = { viewModel.onEvent(CheckInScannerEvent.FailureDismissed) },
         onRetryCount = { viewModel.onEvent(CheckInScannerEvent.CountRetried) },
         onRetryCamera = {

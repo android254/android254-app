@@ -61,6 +61,8 @@ import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.checkin.impl.scanner.viewmodel.CheckInFailure
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
@@ -71,7 +73,8 @@ internal fun CheckInScannerContent(
     checkedIn: Int?,
     totalAttendees: Int?,
     isChecking: Boolean,
-    checkInFailed: Boolean,
+    failure: CheckInFailure?,
+    isOffline: Boolean,
     countFailed: Boolean,
     hasTorch: Boolean,
     torchOn: Boolean,
@@ -79,6 +82,7 @@ internal fun CheckInScannerContent(
     onToggleTorch: () -> Unit,
     onOpenSettings: () -> Unit,
     onEnterCode: () -> Unit,
+    onRetry: () -> Unit,
     onDismissFailure: () -> Unit,
     onRetryCount: () -> Unit,
     onRetryCamera: () -> Unit,
@@ -98,7 +102,7 @@ internal fun CheckInScannerContent(
                 )
             },
         ) { padding ->
-            val hasViewfinder = (camera.isLive || camera == CameraPanelState.Failed) && !checkInFailed
+            val hasViewfinder = (camera.isLive || camera == CameraPanelState.Failed) && failure == null
             val count: @Composable () -> Unit = { CheckedInCount(checkedIn, totalAttendees, countFailed, onRetryCount) }
             var frameBounds by remember { mutableStateOf<Rect?>(null) }
             var cameraOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -131,6 +135,9 @@ internal fun CheckInScannerContent(
                     .fillMaxSize()
                     .padding(padding),
             ) {
+                if (isOffline) {
+                    OfflineNote(Modifier.padding(start = spacing.space16, end = spacing.space16, top = spacing.space12))
+                }
                 BoxWithConstraints(
                     Modifier
                         .weight(1f)
@@ -146,15 +153,14 @@ internal fun CheckInScannerContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         when {
-                            checkInFailed -> {
+                            failure != null -> {
                                 count()
-                                StateMessage(
-                                    type = StateMessageType.Error,
-                                    title = stringResource(Android254Strings.CheckInFailedTitle),
-                                    body = stringResource(Android254Strings.CheckInFailedBody),
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                    actionLabel = stringResource(Android254Strings.CheckInResultScanNext),
-                                    onAction = onDismissFailure,
+                                FailureMessage(
+                                    failure = failure,
+                                    isOffline = isOffline,
+                                    onRetry = onRetry,
+                                    onDismiss = onDismissFailure,
+                                    onClose = onBack,
                                 )
                             }
 
@@ -189,14 +195,18 @@ internal fun CheckInScannerContent(
                                             modifier = Modifier.onGloballyPositioned { frameBounds = it.boundsInRoot() },
                                         )
                                     },
-                                    hint = { ScannerHint(camera = camera, isChecking = isChecking) },
+                                    hint = {
+                                        if (!isOffline || isChecking) {
+                                            ScannerHint(camera = camera, isChecking = isChecking)
+                                        }
+                                    },
                                 )
                             }
                         }
                     }
                 }
                 ScannerActions(
-                    camera = camera.takeUnless { checkInFailed },
+                    camera = camera.takeUnless { failure != null },
                     hasTorch = hasTorch,
                     torchOn = torchOn,
                     onToggleTorch = onToggleTorch,
@@ -208,6 +218,58 @@ internal fun CheckInScannerContent(
         }
     }
 }
+
+@Composable
+private fun FailureMessage(
+    failure: CheckInFailure,
+    isOffline: Boolean,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val (title, body) = failureText(failure)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        StateMessage(
+            type = StateMessageType.Error,
+            title = stringResource(title),
+            body = stringResource(body),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        when {
+            failure.canRetry -> {
+                Button(
+                    text = stringResource(Android254Strings.CheckInScannerCountRetry),
+                    onClick = onRetry,
+                    enabled = !isOffline,
+                )
+                Button(
+                    text = stringResource(Android254Strings.CheckInResultScanNext),
+                    onClick = onDismiss,
+                    style = ButtonStyle.Text,
+                )
+            }
+
+            failure.endsCheckIn -> {
+                Button(text = stringResource(Android254Strings.TopBarClose), onClick = onClose)
+            }
+
+            else -> {
+                Button(text = stringResource(Android254Strings.CheckInResultScanNext), onClick = onDismiss)
+            }
+        }
+    }
+}
+
+private fun failureText(failure: CheckInFailure): Pair<StringResource, StringResource> =
+    when (failure) {
+        CheckInFailure.Connection -> Android254Strings.CheckInFailedTitle to Android254Strings.CheckInFailedBody
+        CheckInFailure.Server -> Android254Strings.CheckInFailedTitle to Android254Strings.CheckInFailedServerBody
+        CheckInFailure.NotATicket -> Android254Strings.CheckInFailedNotATicketTitle to Android254Strings.CheckInFailedNotATicketBody
+        CheckInFailure.SignedOut -> Android254Strings.CheckInFailedSignedOutTitle to Android254Strings.CheckInFailedSignedOutBody
+        CheckInFailure.NotOrganiser -> Android254Strings.CheckInFailedNotOrganiserTitle to Android254Strings.CheckInFailedNotOrganiserBody
+        CheckInFailure.OnlineEvent -> Android254Strings.CheckInFailedOnlineEventTitle to Android254Strings.CheckInFailedOnlineEventBody
+        CheckInFailure.EventNotFound -> Android254Strings.CheckInFailedEventNotFoundTitle to Android254Strings.CheckInFailedEventNotFoundBody
+    }
 
 @Composable
 private fun CheckedInCount(
@@ -551,7 +613,8 @@ private fun SideBySideOrStacked(
 private data class ScannerSample(
     val camera: CameraPanelState,
     val isChecking: Boolean = false,
-    val checkInFailed: Boolean = false,
+    val failure: CheckInFailure? = null,
+    val isOffline: Boolean = false,
     val countFailed: Boolean = false,
     val hasTorch: Boolean = false,
     val torchOn: Boolean = false,
@@ -570,8 +633,10 @@ private class ScannerSampleProvider : PreviewParameterProvider<ScannerSample> {
             ScannerSample(CameraPanelState.Unavailable),
             ScannerSample(CameraPanelState.Ready, countFailed = true),
             ScannerSample(CameraPanelState.Failed, countFailed = true),
-            ScannerSample(CameraPanelState.Ready, checkInFailed = true),
-        )
+            ScannerSample(CameraPanelState.Ready, isOffline = true, hasTorch = true),
+            ScannerSample(CameraPanelState.Off, isOffline = true),
+            ScannerSample(CameraPanelState.Ready, failure = CheckInFailure.Connection, isOffline = true),
+        ) + CheckInFailure.entries.map { ScannerSample(CameraPanelState.Ready, failure = it) }
 }
 
 @Android254ScreenPreviews
@@ -585,7 +650,8 @@ private fun CheckInScannerContentPreview(
             checkedIn = 12.takeUnless { sample.countFailed },
             totalAttendees = 141,
             isChecking = sample.isChecking,
-            checkInFailed = sample.checkInFailed,
+            failure = sample.failure,
+            isOffline = sample.isOffline,
             countFailed = sample.countFailed,
             hasTorch = sample.hasTorch,
             torchOn = sample.torchOn,
@@ -593,6 +659,7 @@ private fun CheckInScannerContentPreview(
             onToggleTorch = {},
             onOpenSettings = {},
             onEnterCode = {},
+            onRetry = {},
             onDismissFailure = {},
             onRetryCount = {},
             onRetryCamera = {},
@@ -619,7 +686,8 @@ private fun CheckInScannerContentShortPreview() {
             checkedIn = 12,
             totalAttendees = 141,
             isChecking = false,
-            checkInFailed = false,
+            failure = null,
+            isOffline = false,
             countFailed = false,
             hasTorch = true,
             torchOn = false,
@@ -627,6 +695,7 @@ private fun CheckInScannerContentShortPreview() {
             onToggleTorch = {},
             onOpenSettings = {},
             onEnterCode = {},
+            onRetry = {},
             onDismissFailure = {},
             onRetryCount = {},
             onRetryCamera = {},

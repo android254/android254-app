@@ -23,22 +23,36 @@ sealed interface CheckInOutcome {
 
 enum class ManualEntryMode { Quick, Full }
 
+enum class CheckInFailure(
+    val canRetry: Boolean = false,
+    val endsCheckIn: Boolean = false,
+) {
+    Connection(canRetry = true),
+    Server(canRetry = true),
+    NotATicket,
+    SignedOut(endsCheckIn = true),
+    NotOrganiser(endsCheckIn = true),
+    OnlineEvent(endsCheckIn = true),
+    EventNotFound(endsCheckIn = true),
+}
+
 data class CheckInScannerUiState(
     val checkedIn: Int? = null,
     val totalAttendees: Int? = null,
     val isChecking: Boolean = false,
     val result: CheckInOutcome? = null,
-    val checkInFailed: Boolean = false,
+    val failure: CheckInFailure? = null,
+    val isOffline: Boolean = false,
     val countFailed: Boolean = false,
     val manualEntry: ManualEntryMode? = null,
     val manualCode: String = "",
     val manualResult: CheckInOutcome? = null,
-    val manualFailed: Boolean = false,
+    val manualFailure: CheckInFailure? = null,
     val recentCheckIns: List<CheckInOutcome.CheckedIn> = emptyList(),
 ) {
     val isManualEntryOpen: Boolean get() = manualEntry != null
     val showsManualResult: Boolean get() = manualEntry == ManualEntryMode.Quick && manualResult != null && manualResult != CheckInOutcome.NotOnList
-    val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking
+    val canSubmitCode: Boolean get() = manualCode.length == MANUAL_CODE_LENGTH && !isChecking && !isOffline
 }
 
 sealed interface CheckInScannerEvent {
@@ -61,6 +75,8 @@ sealed interface CheckInScannerEvent {
     ) : CheckInScannerEvent
 
     data object ManualCodeSubmitted : CheckInScannerEvent
+
+    data object RetryClicked : CheckInScannerEvent
 
     data object FailureDismissed : CheckInScannerEvent
 

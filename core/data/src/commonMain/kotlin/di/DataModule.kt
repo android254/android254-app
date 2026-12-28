@@ -86,7 +86,8 @@ val dataModule: Module =
         singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
-        singleOf(::NetworkCheckInRepository)
+        // Lambda: the defaulted time source has no binding, so the constructor reference can't resolve.
+        single { NetworkCheckInRepository(get()) }
         singleOf(::OfflineFirstMemberRepository)
         singleOf(::OfflineFirstChapterRepository)
         singleOf(::OfflineFirstTopicRepository)
