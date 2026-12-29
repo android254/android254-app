@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.people.api.BlockedMembersKey
 import ke.kotlinke.android254.feature.profile.api.NotificationSettingsKey
 import ke.kotlinke.android254.feature.profile.impl.notificationsettings.NotificationSettingsEffects
 import ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmodel.NotificationSettingsViewModel
@@ -66,6 +67,7 @@ internal fun SettingsRoute() {
         onEvent = viewModel::onEvent,
         onNotificationsEvent = notificationsViewModel::onEvent,
         onOpenNotifications = { navigator.push(NotificationSettingsKey) },
+        onOpenBlockedMembers = { navigator.push(BlockedMembersKey) },
         onBack = { navigator.goBack() },
     )
     SettingsSheets(state = state, onEvent = viewModel::onEvent)

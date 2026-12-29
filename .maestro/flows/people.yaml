@@ -17,8 +17,27 @@ appId: ${APP_ID}
     timeout: 20000
 - takeScreenshot: 02-map
 
-# 03: a search with no results. Collapse the map first so the field is on screen.
+# 13: everyone the viewer is connected to. It's numbered last so the other shots keep their names.
 - tapOn: "Hide map"
+- scrollUntilVisible:
+    element: "See all connections"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "See all connections"
+- extendedWaitUntil:
+    visible: ".*Brian Otieno.*"
+    timeout: 20000
+- takeScreenshot: 13-connections
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "See all connections"
+    timeout: 20000
+
+# 03: a search with no results.
+- scrollUntilVisible:
+    element: "Search by skill or name"
+    direction: UP
+    timeout: 20000
 - tapOn: "Search by skill or name"
 - inputText: "Flutter"
 - hideKeyboard
@@ -45,24 +64,90 @@ appId: ${APP_ID}
     timeout: 20000
 - takeScreenshot: 04-profile
 
-# 05: connect, then tap Connected to open the remove dialog.
+# 05: Connect opens the request sheet.
 - tapOn:
     text: "Connect"
     rightOf: "Back"
 - extendedWaitUntil:
-    visible: "Connected"
+    visible: "Connect with Zawadi.*"
     timeout: 20000
+- takeScreenshot: 05-connect
+
+# 06: send it. The button then reads Requested.
+- scrollUntilVisible:
+    element: "Send request"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Send request"
+- extendedWaitUntil:
+    visible:
+      text: "Requested"
+      rightOf: "Back"
+    timeout: 20000
+- takeScreenshot: 06-requested
+
+# 07: the menu's Report opens the reason sheet.
 - tapOn:
-    text: "Connected"
+    text: "More options"
     rightOf: "Back"
 - extendedWaitUntil:
-    visible: "Remove connection\\?"
+    visible: "Report"
     timeout: 20000
-- takeScreenshot: 05-remove-confirm
+- takeScreenshot: 07-member-menu
+- tapOn: "Report"
+- extendedWaitUntil:
+    visible: "Harassment or abuse"
+    timeout: 20000
+- tapOn: "Harassment or abuse"
+- takeScreenshot: 08-report
+- scrollUntilVisible:
+    element: "Send report"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Send report"
+- extendedWaitUntil:
+    visible: "Report sent.*"
+    timeout: 20000
 
-# 06: cancel and stay connected.
-- tapOn: "Cancel"
-- assertVisible:
-    text: "Connected"
+# 09: Block asks first, then closes the profile. Zawadi leaves the list.
+- tapOn:
+    text: "More options"
     rightOf: "Back"
-- takeScreenshot: 06-connected
+- extendedWaitUntil:
+    visible: "Block Zawadi"
+    timeout: 20000
+- tapOn: "Block Zawadi"
+- extendedWaitUntil:
+    visible: "Block Zawadi\\?"
+    timeout: 20000
+- takeScreenshot: 09-block-confirm
+- tapOn: "Block"
+- extendedWaitUntil:
+    visible: "Zawadi blocked"
+    timeout: 20000
+- assertNotVisible: "Designer who codes Compose"
+- takeScreenshot: 10-blocked
+
+# 11: Settings lists who is blocked, and Unblock takes them off it.
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: "Njeri Mwangi"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Privacy, notifications, theme, account.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: ".*Privacy, notifications, theme, account.*"
+- extendedWaitUntil:
+    visible: "Blocked members"
+    timeout: 20000
+- tapOn: "Blocked members"
+- extendedWaitUntil:
+    visible: "Unblock Zawadi Hassan"
+    timeout: 20000
+- takeScreenshot: 11-blocked-list
+- tapOn: "Unblock Zawadi Hassan"
+- extendedWaitUntil:
+    visible: "No one is blocked"
+    timeout: 20000
+- takeScreenshot: 12-unblocked

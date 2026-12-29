@@ -55,6 +55,7 @@ internal fun SettingsContent(
     onEvent: (SettingsEvent) -> Unit,
     onNotificationsEvent: (NotificationSettingsEvent) -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenBlockedMembers: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -85,6 +86,7 @@ internal fun SettingsContent(
                     showInNetwork = state.profile?.showInNetwork,
                     saving = state.savingNetwork,
                     onNetworkClick = { openSheet(SettingsSheet.Network) },
+                    onBlockedClick = onOpenBlockedMembers,
                 )
             }
             if (!state.failed && notificationPermission != NotificationPermissionStatus.Unavailable) {
@@ -135,6 +137,7 @@ private fun PrivacySection(
     showInNetwork: Boolean?,
     saving: Boolean,
     onNetworkClick: () -> Unit,
+    onBlockedClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -148,6 +151,12 @@ private fun PrivacySection(
                 icon = Android254Icons.Visibility,
                 trailing = valueOrSaving(stringResource(networkLabel(showInNetwork)), saving),
                 onClick = onNetworkClick.takeUnless { saving },
+                modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
+            )
+            SettingsRow(
+                title = stringResource(Android254Strings.PeopleBlockedTitle),
+                icon = Android254Icons.Person,
+                onClick = onBlockedClick,
                 modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
             )
         }
@@ -334,6 +343,7 @@ private fun SettingsContentPreview(
             onEvent = {},
             onNotificationsEvent = {},
             onOpenNotifications = {},
+            onOpenBlockedMembers = {},
             onBack = {},
         )
     }
@@ -350,7 +360,7 @@ private fun NotificationsSectionPreview() {
 @Android254ComponentPreviews
 @Composable
 private fun PrivacySectionPreview() {
-    ComponentPreviewWrapper { PrivacySection(showInNetwork = false, saving = false, onNetworkClick = {}) }
+    ComponentPreviewWrapper { PrivacySection(showInNetwork = false, saving = false, onNetworkClick = {}, onBlockedClick = {}) }
 }
 
 @Android254ComponentPreviews

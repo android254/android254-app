@@ -3,16 +3,22 @@ package ke.kotlinke.android254.demo
 import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.safety.BlockRepository
+import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.testing.conditions.DebugClock
 import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberActivityRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationSettingsRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeOnboardingRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeReportRepository
 import ke.kotlinke.android254.core.testing.fixtures.ActivityFixtures
 import org.koin.core.Koin
 import org.koin.dsl.module
@@ -31,7 +37,7 @@ class DemoModeSwitch {
     }
 }
 
-// Only auth, account, onboarding, activity and notification settings are overridden here: their real classes are internal to core/data.
+// Only auth, account, onboarding, activity, notification settings, connection requests, blocks and reports are overridden here: their real classes are internal to core/data.
 // Members, chapters and topics read DemoModeSwitch in repositoryModule, since a second Koin definition of them in shared clashes on iOS.
 internal val demoModule =
     module {
@@ -40,6 +46,9 @@ internal val demoModule =
         single<AccountRepository> { FakeAccountRepository(get(), conditions = get()) }
         single<OnboardingRepository> { FakeOnboardingRepository(done = true, conditions = get()) }
         single<NotificationSettingsRepository> { FakeNotificationSettingsRepository(conditions = get()) }
+        single<ConnectionRequestRepository> { FakeConnectionRequestRepository(get(), conditions = get()) }
+        single<BlockRepository> { FakeBlockRepository(get(), conditions = get()) }
+        single<ReportRepository> { FakeReportRepository(get(), conditions = get()) }
         // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.
         single<Clock> { DebugClock(get()) }
         single<MemberActivityRepository> {
