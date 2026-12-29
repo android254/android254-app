@@ -9,11 +9,18 @@ import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.NetworkMember
+import ke.kotlinke.android254.core.domain.community.models.MemberFoundDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.community.ConnectionWithMember
+import ke.kotlinke.android254.core.local.people.ChapterEntity
+import ke.kotlinke.android254.core.local.people.MemberChapterCrossRef
+import ke.kotlinke.android254.core.local.people.MemberTopicCrossRef
+import ke.kotlinke.android254.core.local.people.MemberWithRelations
+import ke.kotlinke.android254.core.local.people.TopicEntity
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
+import ke.kotlinke.android254.core.network.community.MemberFoundDto
 import ke.kotlinke.android254.core.network.community.NetworkDto
 
 // DTO → entity.
@@ -64,3 +71,22 @@ internal fun NetworkDto.toDomain(): Network =
         members = members.map { NetworkMember(member = it.member.toDomain(), sharedTopics = it.sharedTopics) },
         links = links.map { NetworkLink(a = MemberId(it.a), b = MemberId(it.b)) },
     )
+
+internal fun MemberFoundDto.toDomain(
+    chapters: Map<String, ChapterEntity>,
+    topics: Map<String, TopicEntity>,
+): MemberFoundDomain {
+    val graph = member.toEntities()
+    val relations =
+        MemberWithRelations(
+            member = graph.member,
+            linkRows = graph.links,
+            tagRows = graph.tags,
+            chapterRows = graph.chapterIds.mapIndexed { index, id -> MemberChapterCrossRef(member.id, id, index) },
+            topicRows = graph.topicIds.mapIndexed { index, id -> MemberTopicCrossRef(member.id, id, index) },
+        )
+    return MemberFoundDomain(
+        member = relations.toDomain(chapters = chapters, topics = topics),
+        connection = connection.toDomain(),
+    )
+}

@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CameraPanelStateTest {
-    private val notGranted = CameraPermissionStatus.NotGranted(shouldShowRationale = false)
+    private val notGranted = CameraPermissionStatus.NotGranted(shouldShowRationale = false, permanentlyDenied = false)
 
     @Test
     fun `a granted camera is starting until it delivers frames`() {

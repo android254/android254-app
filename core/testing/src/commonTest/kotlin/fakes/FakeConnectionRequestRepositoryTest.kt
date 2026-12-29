@@ -5,6 +5,8 @@ import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRe
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
@@ -59,6 +61,34 @@ class FakeConnectionRequestRepositoryTest {
 
             assertEquals(DomainResult.Success(true), repository.withdraw(target))
             assertEquals(0, (repository.observeRequests().first() as DomainResult.Success).value.sentCount)
+        }
+
+    @Test
+    fun `offline, send is queued and counted, and withdrawing it needs no network`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeConnectionRequestRepository(FakeSession(), conditions = conditions)
+            val target = Fixtures.members.first { it.id != Fixtures.me.id && it.id != Fixtures.brian.id && it.id != Fixtures.kevin.id }.id
+
+            val sent = repository.send(target, "Hi")
+
+            assertIs<ConnectionState.RequestSent>(assertIs<DomainResult.Success<ConnectionState>>(sent).value)
+            assertEquals(1, (repository.observeRequests().first() as DomainResult.Success).value.sentCount)
+
+            assertEquals(DomainResult.Success(true), repository.withdraw(target))
+            assertEquals(0, (repository.observeRequests().first() as DomainResult.Success).value.sentCount)
+        }
+
+    @Test
+    fun `offline, withdrawing a request that was already sent fails with Network`() =
+        runTest {
+            val conditions = FakeConditions()
+            val repository = FakeConnectionRequestRepository(FakeSession(), conditions = conditions)
+            val target = Fixtures.members.first { it.id != Fixtures.me.id && it.id != Fixtures.brian.id && it.id != Fixtures.kevin.id }.id
+            repository.send(target, null)
+            conditions.set(FakeConditionsState(offline = true))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.withdraw(target))
         }
 
     @Test

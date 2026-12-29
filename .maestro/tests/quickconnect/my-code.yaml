@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+name: Quick connect My code
+---
+# The demo member is Njeri Mwangi, GitHub handle njeri-mwangi (core/testing PeopleFixtures.me).
+- runFlow: ../../subflows/open-people.yaml
+- tapOn: "Quick connect"
+- extendedWaitUntil:
+    visible: "Find by name or handle"
+    timeout: 20000
+
+# Switch to My code: the member's name and handle show under the code.
+- tapOn: "My code"
+- extendedWaitUntil:
+    visible: "Reset my code"
+    timeout: 20000
+- assertVisible: "Njeri Mwangi"
+- assertVisible: "@njeri-mwangi.*"
+
+# And back to Scan.
+- tapOn: "Scan"
+- extendedWaitUntil:
+    visible: "Find by name or handle"
+    timeout: 20000
+- assertNotVisible: "Reset my code"

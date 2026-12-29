@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.network.community.ConnectionCodeDto
 import ke.kotlinke.android254.core.network.community.ConnectionDto
 import ke.kotlinke.android254.core.network.community.ConnectionStateDto
 import ke.kotlinke.android254.core.network.community.ConnectionsApi
+import ke.kotlinke.android254.core.network.community.MemberFoundDto
 import ke.kotlinke.android254.core.network.community.NetworkDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 
@@ -22,6 +23,7 @@ class FakeConnectionsApi : ConnectionsApi {
 
     /** The idempotency key of every connect request received, in call order, so a test can check retries reuse it. */
     val connectKeys = mutableListOf<String>()
+    val lookUpCodeReplies = Replies<MemberFoundDto>("lookUpCode")
     val getNetworkReplies = Replies<NetworkDto>("getNetwork")
 
     val removeConnectionReplies = Replies<Unit>("removeConnection")
@@ -37,6 +39,8 @@ class FakeConnectionsApi : ConnectionsApi {
     }
 
     override suspend fun getConnection(memberId: String): NetworkResult<ConnectionStateDto> = getConnectionReplies.next()
+
+    override suspend fun lookUpCode(qrPayload: String): NetworkResult<MemberFoundDto> = lookUpCodeReplies.next()
 
     override suspend fun connect(
         code: String,

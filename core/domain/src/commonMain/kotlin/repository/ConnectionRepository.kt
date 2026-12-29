@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import ke.kotlinke.android254.core.domain.community.Connection
 import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
+import ke.kotlinke.android254.core.domain.community.models.MemberFoundDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,8 @@ interface ConnectionRepository {
      * @param memberId the member to check.
      */
     fun observeConnectionState(memberId: MemberId): Flow<DomainResult<ConnectionState>>
+
+    suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain>
 
     /**
      * Connects the viewer to the member whose connection code is [qrPayload], usually from a scanned QR code.

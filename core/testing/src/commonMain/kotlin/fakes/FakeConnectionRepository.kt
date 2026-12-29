@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.community.NetworkLink
 import ke.kotlinke.android254.core.domain.community.NetworkMember
+import ke.kotlinke.android254.core.domain.community.models.MemberFoundDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.sharedTopics
@@ -44,6 +45,8 @@ import kotlin.time.Instant
  * the pairs whose ends are both connections.
  * @param requestStates the `RequestSent` or `RequestReceived` state to report for members who are not connections.
  * Defaults to none, so such members read `NotConnected`.
+ * @param sentRequests the requests sent through a [FakeConnectionRequestRepository] sharing this instance. Those
+ * members read `RequestSent`.
  */
 class FakeConnectionRepository(
     private val session: FakeSession,
@@ -53,6 +56,7 @@ class FakeConnectionRepository(
     private val conditions: FakeConditions = FakeConditions(),
     private val links: List<NetworkLink> = Fixtures.networkLinks,
     private val requestStates: Map<MemberId, ConnectionState> = emptyMap(),
+    private val sentRequests: FakeSentRequests = FakeSentRequests(),
 ) : ConnectionRepository {
     private val connectionList = MutableStateFlow(connections)
     private val codes = MutableStateFlow(memberCodes)
@@ -78,7 +82,7 @@ class FakeConnectionRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, connectionList) { state, all ->
+                combine(session.state, connectionList, sentRequests.ids) { state, all, sent ->
                     when {
                         state !is AuthDomain.SignedIn -> {
                             DomainResult.Failure(DomainError.Unauthorized)
@@ -93,7 +97,7 @@ class FakeConnectionRepository(
                             DomainResult.Success(
                                 connection?.let { ConnectionState.Connected(since = it.connectedAt) }
                                     ?: requestStates[memberId]
-                                    ?: ConnectionState.NotConnected,
+                                    ?: sentState(memberId, sent),
                             )
                         }
                     }
@@ -113,6 +117,8 @@ class FakeConnectionRepository(
                     }
                 },
         )
+
+    override suspend fun lookUpCode(qrPayload: String): DomainResult<MemberFoundDomain> = conditions.call { lookUpIfAllowed(qrPayload) }
 
     override suspend fun connectByCode(qrPayload: String): DomainResult<Connection> = conditions.call { connectIfAllowed(qrPayload) }
 
@@ -135,12 +141,24 @@ class FakeConnectionRepository(
 
     override suspend fun resetMyCode(): DomainResult<String> = conditions.call { resetIfAllowed() }
 
-    private fun connectIfAllowed(qrPayload: String): DomainResult<Connection> {
+    private fun sentState(
+        memberId: MemberId,
+        sent: Set<MemberId>,
+    ): ConnectionState =
+        if (memberId in sent) {
+            ConnectionState.RequestSent(sentAt = CONNECTED_AT)
+        } else {
+            ConnectionState.NotConnected
+        }
+
+    private fun malformedCode() = DomainResult.Failure(DomainError.Validation(field = "qrPayload", reason = "The code is not a connection code"))
+
+    private fun ownCode() = DomainResult.Failure(DomainError.Validation(field = "qrPayload", reason = "You cannot connect with your own code"))
+
+    private fun lookUpIfAllowed(qrPayload: String): DomainResult<MemberFoundDomain> {
         val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
         if (!WELL_FORMED_CODE.matches(qrPayload)) {
-            return DomainResult.Failure(
-                DomainError.Validation(field = "qrPayload", reason = "The code is not a connection code"),
-            )
+            return malformedCode()
         }
         val ownerId =
             codes.value.entries
@@ -148,9 +166,29 @@ class FakeConnectionRepository(
                 ?.key
                 ?: return DomainResult.Failure(DomainError.NotFound)
         if (ownerId == viewerId) {
-            return DomainResult.Failure(
-                DomainError.Validation(field = "qrPayload", reason = "You cannot connect with your own code"),
-            )
+            return ownCode()
+        }
+        val owner = members.firstOrNull { it.id == ownerId } ?: return DomainResult.Failure(DomainError.NotFound)
+        val connection = connectionList.value.firstOrNull { it.member.id == ownerId }
+        val state =
+            connection?.let { ConnectionState.Connected(since = it.connectedAt) }
+                ?: requestStates[ownerId]
+                ?: ConnectionState.NotConnected
+        return DomainResult.Success(MemberFoundDomain(member = owner, connection = state))
+    }
+
+    private fun connectIfAllowed(qrPayload: String): DomainResult<Connection> {
+        val viewerId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
+        if (!WELL_FORMED_CODE.matches(qrPayload)) {
+            return malformedCode()
+        }
+        val ownerId =
+            codes.value.entries
+                .firstOrNull { it.value == qrPayload }
+                ?.key
+                ?: return DomainResult.Failure(DomainError.NotFound)
+        if (ownerId == viewerId) {
+            return ownCode()
         }
         if (connectionList.value.any { it.member.id == ownerId }) {
             return DomainResult.Failure(DomainError.Conflict(reason = "You are already connected"))

@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.data.connectionrequests.ConnectionRequestRepo
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
+import ke.kotlinke.android254.core.data.support.signedInTokens
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -11,6 +12,7 @@ import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.safety.models.ReportReasonDomain
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.database.Android254Database
+import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.connectionrequests.AnswerConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequests
@@ -40,6 +42,8 @@ class BlockRepositoryImplTest : RobolectricTests() {
             connectionDao = database.connectionDao(),
             memberDao = database.memberDao(),
             transactionRunner = DirectTransactionRunner,
+            pendingConnectionRequestDao = database.pendingConnectionRequestDao(),
+            tokenStore = InMemoryTokenStore(signedInTokens()),
         )
     private var unblockReply: NetworkResult<Unit> = NetworkResult.Success(Unit)
     private var blockedReply: NetworkResult<ItemsDto<MemberSummaryDto>> = NetworkResult.Failure(NetworkError.Unreachable)

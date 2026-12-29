@@ -150,6 +150,8 @@ sealed interface DeveloperNetworkEvent {
 
     data object RequestsBannerTapped : DeveloperNetworkEvent
 
+    data object QuickConnectTapped : DeveloperNetworkEvent
+
     data object SeeAllConnections : DeveloperNetworkEvent
 
     data class OpenMember(
@@ -175,6 +177,8 @@ sealed interface DeveloperNetworkEffect {
     data object SignInToConnect : DeveloperNetworkEffect
 
     data object OpenConnectionRequests : DeveloperNetworkEffect
+
+    data object OpenQuickConnect : DeveloperNetworkEffect
 
     data object OpenConnections : DeveloperNetworkEffect
 

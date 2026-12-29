@@ -28,6 +28,10 @@ data class ExtendedColors(
     val qrPlate: Color,
     /** The dark modules of a QR code: black in both themes, so scanners read it (Figma: palette neutral-0). */
     val qrModule: Color,
+    /** The camera surface behind a scanner: black in both themes (Figma: palette neutral-0). */
+    val cameraSurface: Color,
+    /** Content on the camera surface: white in both themes (Figma: palette neutral-100). */
+    val onCameraSurface: Color,
 )
 
 /** Brand accents. Use the gradient for accents only. */
@@ -71,6 +75,8 @@ internal val LightExtendedColors =
         checkInCardContainer = Color(0xFFE8DEFF),
         qrPlate = Color(0xFFFFFFFF),
         qrModule = Color(0xFF000000),
+        cameraSurface = Color(0xFF000000),
+        onCameraSurface = Color(0xFFFFFFFF),
     )
 
 internal val DarkExtendedColors =
@@ -87,6 +93,8 @@ internal val DarkExtendedColors =
         checkInCardContainer = Color(0xFF34343C),
         qrPlate = Color(0xFFFFFFFF),
         qrModule = Color(0xFF000000),
+        cameraSurface = Color(0xFF000000),
+        onCameraSurface = Color(0xFFFFFFFF),
     )
 
 // Figma Brand/Kotlin Gradient: #7F52FF → #C757BC (50%) → #FF7597, left to right. Same in both modes.

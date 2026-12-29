@@ -18,6 +18,7 @@ import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.data.sync.ResendRunner
 import ke.kotlinke.android254.core.data.sync.Resendable
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.di.localModule
@@ -101,12 +102,14 @@ class DataModuleTest : RobolectricTests() {
     }
 
     @Test
-    fun resendRunnerGetsTheTalkRepositoryAsAResendable() {
+    fun resendRunnerGetsEveryResendableRepository() {
         val koin = startDataKoin()
 
         val talks = koin.get<OfflineFirstTalkSubmissionRepository>()
+        val requests = koin.get<ConnectionRequestRepository>(RealConnectionRequestRepository)
         val resendables = koin.getAll<Resendable>()
 
         assertTrue(resendables.any { it === talks })
+        assertTrue(resendables.any { it === requests })
     }
 }

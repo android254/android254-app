@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.people.impl.network
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -20,9 +22,11 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.SearchField
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.people.impl.connect.ConnectRequestSheetContent
@@ -68,12 +72,23 @@ internal fun DeveloperNetworkContent(
             }
         }
         item(key = "search") {
-            SearchField(
-                query = state.query,
-                onQueryChange = { onEvent(DeveloperNetworkEvent.QueryChanged(it)) },
-                placeholder = stringResource(Android254Strings.PeopleSearchPlaceholder),
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.screenMargin),
-            )
+                horizontalArrangement = Arrangement.spacedBy(spacing.space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchField(
+                    query = state.query,
+                    onQueryChange = { onEvent(DeveloperNetworkEvent.QueryChanged(it)) },
+                    placeholder = stringResource(Android254Strings.PeopleSearchPlaceholder),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    icon = Android254Icons.QrCodeScanner,
+                    contentDescription = stringResource(Android254Strings.HomeQuickConnect),
+                    onClick = { onEvent(DeveloperNetworkEvent.QuickConnectTapped) },
+                )
+            }
         }
         item(key = "chips") {
             PeopleFilterRow(selected = state.filter, onSelect = { onEvent(DeveloperNetworkEvent.FilterSelected(it)) })

@@ -205,6 +205,7 @@ The call for speakers is open all year. A speaker can choose the month they'd li
 
 - Scan another member's QR → *Member found* → *Connected* (*First connection* celebration).
 - **My code**: show your QR, or reset it (with a confirm step).
+- **Not yet built**: *Copy profile link* on My code and the sponsor booths below wait for a later phase.
 - **Sponsor booths**: scan a sponsor code → choose what to share → *Shared with sponsor*. A *Sponsor code expired* state.
 - Camera permission handling (Android rationale and iOS system alert). *Not a member code* state.
 

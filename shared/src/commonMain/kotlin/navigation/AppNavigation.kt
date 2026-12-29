@@ -28,6 +28,8 @@ import ke.kotlinke.android254.core.navigation.tab
 import ke.kotlinke.android254.core.navigation.toDecoratedEntries
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.monitoring.NavigationBreadcrumbs
+import ke.kotlinke.android254.monitoring.SentryBreadcrumbRecorder
 import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushEffect
 import ke.kotlinke.android254.navigation.push.viewmodel.TappedPushViewModel
 import org.koin.compose.getKoin
@@ -65,8 +67,14 @@ fun AppNavigation() {
 
     val analytics = koinInject<Analytics>()
     val screenTracker = remember(analytics) { ScreenTracker(analytics) }
+    val breadcrumbs = remember { NavigationBreadcrumbs(SentryBreadcrumbRecorder()) }
     val topKey = state.visibleKeys.lastOrNull()
-    LaunchedEffect(topKey) { topKey?.let(screenTracker::onVisible) }
+    LaunchedEffect(topKey) {
+        topKey?.let {
+            screenTracker.onVisible(it)
+            breadcrumbs.onVisible(it)
+        }
+    }
 
     val reduceMotion = Android254Theme.reduceMotion
     val layout = currentNavigationLayout()

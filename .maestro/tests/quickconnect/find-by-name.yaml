@@ -1,0 +1,15 @@
+appId: ${APP_ID}
+name: Quick connect find by name
+---
+- runFlow: ../../subflows/open-people.yaml
+- tapOn: "Quick connect"
+- extendedWaitUntil:
+    visible: "Find by name or handle"
+    timeout: 20000
+
+# Find by name or handle closes Quick connect and lands on People.
+- tapOn: "Find by name or handle"
+- extendedWaitUntil:
+    visible: "Your network"
+    timeout: 20000
+- assertNotVisible: "My code"

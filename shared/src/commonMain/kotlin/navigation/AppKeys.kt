@@ -18,6 +18,7 @@ import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.NotificationSettingsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileKey
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
+import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectKey
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import ke.kotlinke.android254.feature.talks.api.PanelInviteKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
@@ -101,6 +102,7 @@ fun screenName(key: NavKey): String =
         SettingsKey -> "Settings"
         NotificationSettingsKey -> "NotificationSettings"
         NotificationsKey -> "Notifications"
+        is QuickConnectKey -> "QuickConnect"
         is PlaceholderDetail -> "${key.tab.name}Detail"
         is PlaceholderSupporting -> "${key.tab.name}Supporting"
         is PlaceholderSheet -> "${key.tab.name}Sheet"

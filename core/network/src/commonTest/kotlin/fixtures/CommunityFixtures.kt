@@ -96,6 +96,14 @@ internal const val CONNECTION_STATE_NOT_CONNECTED_JSON = """
 { "type": "NOT_CONNECTED" }
 """
 
+/** A `MemberFound` reply from `GET /v1/members/by-code`: the member `mem_01` and a `NOT_CONNECTED` state. */
+internal const val MEMBER_FOUND_JSON = """
+{
+  "member": $MEMBER_JSON,
+  "connection": { "type": "NOT_CONNECTED" }
+}
+"""
+
 /** The `{ "qrPayload": ... }` reply of the connection code endpoints. */
 internal const val CONNECTION_CODE_JSON = """
 { "qrPayload": "A254:mem_01:code_7c1e" }

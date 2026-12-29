@@ -210,6 +210,10 @@ class DeveloperNetworkViewModel(
                 sendEffect(DeveloperNetworkEffect.OpenConnectionRequests)
             }
 
+            DeveloperNetworkEvent.QuickConnectTapped -> {
+                openQuickConnect()
+            }
+
             DeveloperNetworkEvent.SeeAllConnections -> {
                 sendEffect(DeveloperNetworkEffect.OpenConnections)
             }
@@ -239,6 +243,16 @@ class DeveloperNetworkViewModel(
             } else {
                 sheetMemberId.value = memberId
                 sheet.value = ConnectSheetModel(note = "", sending = false, failed = false)
+            }
+        }
+    }
+
+    private fun openQuickConnect() {
+        viewModelScope.launch {
+            if (auth.auth.first() !is AuthDomain.SignedIn) {
+                sendEffect(DeveloperNetworkEffect.SignInToConnect)
+            } else {
+                sendEffect(DeveloperNetworkEffect.OpenQuickConnect)
             }
         }
     }

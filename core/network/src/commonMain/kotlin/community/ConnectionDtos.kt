@@ -55,6 +55,12 @@ sealed interface ConnectionStateDto {
     ) : ConnectionStateDto
 }
 
+@Serializable
+data class MemberFoundDto(
+    val member: MemberDto,
+    val connection: ConnectionStateDto,
+)
+
 /**
  * The body of `POST /v1/me/connections`: the QR payload the other member's code shows.
  *

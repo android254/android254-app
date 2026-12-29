@@ -3,8 +3,10 @@ package ke.kotlinke.android254.core.testing.fakes
 import androidx.paging.testing.asSnapshot
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.community.Connection
+import ke.kotlinke.android254.core.domain.community.ConnectionState
 import ke.kotlinke.android254.core.domain.community.Network
 import ke.kotlinke.android254.core.domain.community.NetworkLink
+import ke.kotlinke.android254.core.domain.community.models.MemberFoundDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -19,8 +21,110 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.time.Instant
 
 class FakeConnectionRepositoryTest {
+    @Test
+    fun `lookUpCode returns a connected member with Connected`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+            val connection = Fixtures.connections.first()
+
+            val result = repository.lookUpCode(Fixtures.memberCodes.getValue(connection.member.id))
+
+            val found = assertIs<DomainResult.Success<MemberFoundDomain>>(result).value
+            assertEquals(connection.member.id, found.member.id)
+            assertEquals(ConnectionState.Connected(connection.connectedAt), found.connection)
+        }
+
+    @Test
+    fun `lookUpCode returns NotConnected for a member who is not a connection`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            val result = repository.lookUpCode(Fixtures.memberCodes.getValue(Fixtures.kevin.id))
+
+            val found = assertIs<DomainResult.Success<MemberFoundDomain>>(result).value
+            assertEquals(Fixtures.kevin.id, found.member.id)
+            assertEquals(ConnectionState.NotConnected, found.connection)
+        }
+
+    @Test
+    fun `a request sent offline reads RequestSent once back online`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val sent = FakeSentRequests()
+            val session = FakeSession()
+            val requests = FakeConnectionRequestRepository(session, conditions = conditions, sentRequestIds = sent)
+            val connections = FakeConnectionRepository(session, conditions = conditions, sentRequests = sent)
+            val target = Fixtures.members.first { member -> member.id != Fixtures.me.id && Fixtures.connections.none { it.member.id == member.id } }.id
+
+            requests.send(target, "Hi")
+            conditions.set(FakeConditionsState(offline = false))
+
+            val state = connections.observeConnectionState(target).first()
+
+            assertIs<ConnectionState.RequestSent>(assertIs<DomainResult.Success<ConnectionState>>(state).value)
+        }
+
+    @Test
+    fun `lookUpCode returns the request state when there is one`() =
+        runTest {
+            val state = ConnectionState.RequestSent(Instant.parse("2026-11-01T00:00:00Z"))
+            val repository = FakeConnectionRepository(FakeSession(), requestStates = mapOf(Fixtures.kevin.id to state))
+
+            val result = repository.lookUpCode(Fixtures.memberCodes.getValue(Fixtures.kevin.id))
+
+            assertEquals(state, assertIs<DomainResult.Success<MemberFoundDomain>>(result).value.connection)
+        }
+
+    @Test
+    fun `lookUpCode fails with Unauthorized for a guest`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession(AuthDomain.Guest))
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Unauthorized),
+                repository.lookUpCode(Fixtures.memberCodes.getValue(Fixtures.kevin.id)),
+            )
+        }
+
+    @Test
+    fun `lookUpCode fails with Validation for a malformed code`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(repository.lookUpCode("nonsense")).error)
+        }
+
+    @Test
+    fun `lookUpCode fails with Validation for the viewer's own code`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            assertIs<DomainError.Validation>(assertIs<DomainResult.Failure>(repository.lookUpCode(Fixtures.meCode)).error)
+        }
+
+    @Test
+    fun `lookUpCode fails with NotFound for an unknown code`() =
+        runTest {
+            val repository = FakeConnectionRepository(FakeSession())
+
+            assertEquals(DomainResult.Failure(DomainError.NotFound), repository.lookUpCode("kke254:member:nobody-here"))
+        }
+
+    @Test
+    fun `lookUpCode fails with Network while offline`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(offline = true))
+            val repository = FakeConnectionRepository(FakeSession(), conditions = conditions)
+
+            assertEquals(
+                DomainResult.Failure(DomainError.Network),
+                repository.lookUpCode(Fixtures.memberCodes.getValue(Fixtures.kevin.id)),
+            )
+        }
+
     @Test
     fun `connectByCode adds the connection to observeConnections`() =
         runTest {

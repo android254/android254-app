@@ -2,3 +2,4 @@
 # scripts/screenshots.sh and the top-level config.yaml run only flows/*.yaml, so these never run there.
 flows:
   - people/*.yaml
+  - quickconnect/*.yaml
