@@ -428,6 +428,8 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 `Event.location`: a `type` discriminator. `IN_PERSON` carries `venue`; `ONLINE` carries `joinUrl` instead, for example `{ "type": "ONLINE", "joinUrl": "https://meet.example.com/android254" }`.
 
+`Event.sessionCount` leaves out breaks.
+
 `Event.capacity` is `null` when the event has no limit. The app shows "Unlimited" and never computes seats left for it.
 
 `Event.status`: `SCHEDULED`, `CANCELLED`, and `DRAFT` from the organiser endpoints only. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).

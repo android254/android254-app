@@ -47,6 +47,19 @@ class MyMeetupsViewModelTest {
         }
 
     @Test
+    fun `meetups to come show their time, and earlier ones their year`() =
+        runTest {
+            val state = opened().state.value
+
+            assertEquals(Triple("JAN", "23", "9:00 AM"), state.upcoming.single().date())
+            assertEquals(Triple("MAR", "20", "9:00 AM"), state.drafts.single().date())
+            assertEquals(
+                mapOf(OrganiserFixtures.past.id.value to "2026", OrganiserFixtures.cancelled.id.value to "2027"),
+                state.earlier.associate { it.id to it.timeOrYear },
+            )
+        }
+
+    @Test
     fun `a meetup opens its own page`() =
         runTest {
             val viewModel = opened()
@@ -107,6 +120,8 @@ class MyMeetupsViewModelTest {
             assertFalse(viewModel.state.value.failed)
             assertEquals(1, viewModel.state.value.upcoming.size)
         }
+
+    private fun MeetupRow.date() = Triple(month, day, timeOrYear)
 
     private fun opened(
         repository: FakeManagedEventRepository = FakeManagedEventRepository(),

@@ -16,6 +16,7 @@ object Fixtures {
     val kampala = PeopleFixtures.kampala
     val online = PeopleFixtures.online
     val chapters = PeopleFixtures.chapters
+    val severalChapters = PeopleFixtures.severalChapters
 
     // Topics
     val compose = PeopleFixtures.compose
@@ -64,8 +65,8 @@ object Fixtures {
 
     // Venues
     val techHub = EventFixtures.techHub
-    val mombasaHall = EventFixtures.mombasaHall
-    val lakesideRoom = EventFixtures.lakesideRoom
+    val communityHall = EventFixtures.communityHall
+    val studyRoom = EventFixtures.studyRoom
     val venues = EventFixtures.venues
 
     // Speakers

@@ -89,22 +89,23 @@ appId: ${APP_ID}
     timeout: 20000
 - assertVisible: ".*No one.*"
 
-# 06: change chapter.
+# 06: Nairobi is the only city to pick.
 - scrollUntilVisible:
     element: ".*Chapter.*"
     direction: DOWN
     timeout: 60000
 - tapOn: ".*Chapter.*"
 - extendedWaitUntil:
-    visible: "Mombasa"
+    visible: "Nairobi"
     timeout: 20000
+- assertNotVisible: "Mombasa"
 - takeScreenshot: 06-chapter-sheet
-- tapOn: "Mombasa"
+- tapOn: "Nairobi"
 - extendedWaitUntil:
-    notVisible: "Kisumu"
+    visible: ".*Theme.*"
     timeout: 20000
-- assertVisible: ".*Mombasa.*"
-- takeScreenshot: 07-changed
+- assertVisible: ".*Nairobi.*"
+- takeScreenshot: 07-same-chapter
 
 # 08: the theme is kept after a restart. The demo data starts over.
 - stopApp

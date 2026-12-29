@@ -308,8 +308,8 @@ private val previewExpiry = Instant.fromEpochSeconds(1_762_000_000)
 private val previewMembers =
     listOf(
         InviteCandidate(MemberId("brian"), "Brian Kimani", "Android · Nairobi", null),
-        InviteCandidate(MemberId("wanjiru"), "Wanjiru Mwangi", "Compose · Mombasa", null),
-        InviteCandidate(MemberId("kevin"), "Kevin Odhiambo", "Kotlin · Kisumu", null),
+        InviteCandidate(MemberId("wanjiru"), "Wanjiru Mwangi", "Compose · Nairobi", null),
+        InviteCandidate(MemberId("kevin"), "Kevin Odhiambo", "Kotlin · Online", null),
     )
 
 // A long name and supporting line, to check the row at 200% font.

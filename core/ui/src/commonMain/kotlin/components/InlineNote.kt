@@ -151,7 +151,7 @@ fun InlineNote(
                     modifier = Modifier.defaultMinSize(minWidth = sizes.touchMin, minHeight = sizes.touchMin),
                     contentPadding = PaddingValues(),
                 ) {
-                    Text(actionLabel, style = MaterialTheme.typography.labelLarge, color = colors.title)
+                    Text(actionLabel, style = MaterialTheme.typography.labelLarge, color = colors.icon)
                 }
             }
         }

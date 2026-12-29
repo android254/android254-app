@@ -84,7 +84,7 @@ class IcsCalendarFileBuilderTest {
     fun `an in person event shows the venue name and address`() {
         val text = lines(builder.build(eatEvent()).replace("\r\n ", ""))
 
-        assertTrue("LOCATION:Nyali Community Hall\\, Nyali\\, Mombasa" in text)
+        assertTrue("LOCATION:Kilimani Community Hall\\, Kilimani\\, Nairobi" in text)
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -249,7 +250,7 @@ fun EventCardCompact(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.space4)) {
@@ -263,7 +264,7 @@ fun EventCardCompact(
                         text = metaLine,
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -289,9 +290,12 @@ private fun DateBlock(
     val colorScheme = MaterialTheme.colorScheme
     Column(
         Modifier
-            .size(width = Android254Theme.sizes.eventDateBlockWidth, height = Android254Theme.sizes.eventDateBlockHeight)
-            .clip(MaterialTheme.shapes.medium)
-            .background(colorScheme.primaryContainer),
+            .sizeIn(
+                minWidth = Android254Theme.sizes.eventDateBlockWidth,
+                minHeight = Android254Theme.sizes.eventDateBlockHeight,
+            ).clip(MaterialTheme.shapes.medium)
+            .background(colorScheme.primaryContainer)
+            .padding(Android254Theme.spacing.space4),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

@@ -2,7 +2,15 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(26);
+
+select results_eq(
+  $$select id from public.chapters order by id$$,
+  $$values ('chp_nairobi'::text), ('chp_online'::text)$$,
+  'the chapters are Nairobi and Online'
+);
+
+insert into public.chapters (id, name, city, kind) values ('chp_test', 'Test', 'Test', 'CITY');
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 values
@@ -69,7 +77,7 @@ select is((select count(*)::integer from public.members where id in ('11111111-1
 update public.members set display_name = 'Changed' where id = '22222222-2222-2222-2222-222222222222';
 
 select lives_ok(
-  $$update public.members set headline = 'Android engineer', home_chapter_id = 'chp_mombasa' where id = '11111111-1111-1111-1111-111111111111'$$,
+  $$update public.members set headline = 'Android engineer', home_chapter_id = 'chp_test' where id = '11111111-1111-1111-1111-111111111111'$$,
   'a member updates their own profile'
 );
 
@@ -132,13 +140,13 @@ select is(
 );
 
 select is(
-  (select member_count from public.chapters_with_counts() where id = 'chp_mombasa'),
+  (select member_count from public.chapters_with_counts() where id = 'chp_test'),
   1,
   'chapter counts include members whose home chapter it is'
 );
 
 select results_eq(
-  $$select topic_id, member_count from public.chapter_trending_topics('chp_mombasa')$$,
+  $$select topic_id, member_count from public.chapter_trending_topics('chp_test')$$,
   $$values ('top_compose'::text, 1), ('top_kmp'::text, 1)$$,
   'trending topics count the chapter members who picked them'
 );
@@ -165,7 +173,7 @@ select set_config('request.jwt.claims', '{"role": "anon"}', true);
 
 select results_eq(
   $$select (select count(*)::integer from public.chapters), (select count(*)::integer from public.topics)$$,
-  $$values (5, 15)$$,
+  $$values (3, 15)$$,
   'anyone can read chapters and topics'
 );
 

@@ -68,13 +68,12 @@ class PeopleFixturesTest {
     }
 
     @Test
-    fun `the Kampala chapter is listed`() {
-        assertTrue(Fixtures.kampala in Fixtures.chapters)
+    fun `the chapters are Nairobi and Online`() {
+        assertEquals(listOf(Fixtures.nairobi, Fixtures.online), Fixtures.chapters)
     }
 
     @Test
     fun `the fixtures meet the minimum counts`() {
-        assertTrue(Fixtures.chapters.size >= 4)
         assertTrue(Fixtures.topics.size >= 8)
         assertTrue(Fixtures.members.size >= 5)
         assertEquals(Fixtures.me, Fixtures.members.first())

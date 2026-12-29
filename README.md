@@ -51,7 +51,7 @@ The app is built with **Kotlin Multiplatform + Compose Multiplatform**. It uses 
 
 | | |
 |---|---|
-| **Who it's for** | Kotlin & Android developers in Kenya and the region. Chapters: Nairobi, Mombasa, Kisumu, Kampala (Kotlin Uganda, a partner community) and online-only members. |
+| **Who it's for** | Kotlin & Android developers in Kenya and the region. Chapters: Nairobi and Online. |
 | **Top member tasks** | See the next meetup and RSVP, get in on the day, find jobs, find people. |
 | **Secondary tasks** | Submit a talk, rate meetups, speaker feedback, mentorship, sponsored challenges, sharing a profile poster. |
 | **Platforms** | Android (Material 3), iOS (native chrome), plus a companion website for public pages and sponsor/speaker forms. |
@@ -109,7 +109,7 @@ Onboarding is a short setup that builds a personalised feed. It runs as an **A/B
 | **B: Sign in first (control)** | Welcome + GitHub sign-in → Step 0 *Your chapter* → Step 1 *Pick your stack* → Step 2 *How do you build?* → Step 3 *What's next for you?* → Complete |
 | **A: Interests first** | Welcome → interest steps → Step 4 *Save your feed* (sign in **or continue as guest**) → Complete (signed in / guest) |
 
-- **Your chapter**: we guess the chapter from approximate location (e.g. Nairobi: 1,240 members). Members can pick Nairobi, Mombasa, Kisumu, Kampala or Online only, and follow other chapters later.
+- **Your chapter**: we guess the chapter from approximate location (e.g. Nairobi: 1,240 members). Members can pick Nairobi or Online only.
 - **Experiment**: 50/50 split on first launch, sticky per install, new installs only.
   - *Primary metric:* onboarding completion, meaning the user reaches Home with ≥1 topic picked in the first session.
   - *Secondary metrics:* GitHub sign-in rate, topics picked, day-7 retention, first RSVP within 14 days.

@@ -40,7 +40,7 @@ internal object PeopleFixtures {
             memberCount = 1240,
         )
 
-    /** The Mombasa chapter, which meets on the coast. */
+    /** A second city, only for tests that need several. Android254 meets in Nairobi. */
     val mombasa =
         Chapter(
             id = ChapterId("chapter-mombasa"),
@@ -50,7 +50,7 @@ internal object PeopleFixtures {
             memberCount = 310,
         )
 
-    /** The Kisumu chapter, which meets by the lake. */
+    /** A third city, only for tests that need several. */
     val kisumu =
         Chapter(
             id = ChapterId("chapter-kisumu"),
@@ -60,7 +60,7 @@ internal object PeopleFixtures {
             memberCount = 140,
         )
 
-    /** The Kampala chapter, run with the Kotlin Uganda partner community. */
+    /** A fourth city, only for tests that need several. */
     val kampala =
         Chapter(
             id = ChapterId("chapter-kampala"),
@@ -81,7 +81,10 @@ internal object PeopleFixtures {
         )
 
     /** Every chapter, in the order the app lists them. */
-    val chapters: List<Chapter> = listOf(nairobi, mombasa, kisumu, kampala, online)
+    val chapters: List<Chapter> = listOf(nairobi, online)
+
+    /** Chapters in several cities, for tests of picking between them. */
+    val severalChapters: List<Chapter> = listOf(nairobi, mombasa, kisumu, kampala, online)
 
     // Topics: the onboarding options from Figma (Variant B), grouped by category.
 
@@ -221,7 +224,7 @@ internal object PeopleFixtures {
             isOrganiser = false,
         )
 
-    /** A Mombasa member who works on shared Kotlin code. */
+    /** A Nairobi member who works on shared Kotlin code. */
     val faith =
         Member(
             id = MemberId("member-faith"),
@@ -230,8 +233,8 @@ internal object PeopleFixtures {
             avatarUrl = avatarUrl("fatuma"),
             headline = "Mobile lead, KMP",
             bio = "Shares one codebase between Android and iOS, and writes about what breaks.",
-            homeChapter = mombasa,
-            followedChapters = CappedList(items = listOf(mombasa, online), totalCount = 2),
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi, online), totalCount = 2),
             topics = CappedList(items = listOf(kotlinMultiplatform, architecture), totalCount = 2),
             links =
                 listOf(
@@ -245,7 +248,7 @@ internal object PeopleFixtures {
             isOrganiser = false,
         )
 
-    /** A Kisumu member who tests on TV and on-device models. */
+    /** A Nairobi member who tests on TV and on-device models. */
     val kevin =
         Member(
             id = MemberId("member-kevin"),
@@ -254,8 +257,8 @@ internal object PeopleFixtures {
             avatarUrl = avatarUrl("kiprop"),
             headline = null,
             bio = null,
-            homeChapter = kisumu,
-            followedChapters = CappedList(items = listOf(kisumu), totalCount = 1),
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
             topics = CappedList(items = listOf(androidTv, testing, aiOnDevice), totalCount = 3),
             links = listOf(ProfileLink(ProfileLinkType.Website, "https://kevin.example.com")),
             tags = emptyList(),
@@ -345,7 +348,7 @@ internal object PeopleFixtures {
             isOrganiser = false,
         )
 
-    /** A Mombasa mentor who has no shared topics with [me] except testing. */
+    /** A Nairobi mentor who has no shared topics with [me] except testing. */
     val achieng =
         Member(
             id = MemberId("member-achieng"),
@@ -354,8 +357,8 @@ internal object PeopleFixtures {
             avatarUrl = avatarUrl("achieng"),
             headline = "QA lead",
             bio = null,
-            homeChapter = mombasa,
-            followedChapters = CappedList(items = listOf(mombasa), totalCount = 1),
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
             topics = CappedList(items = listOf(gradle, testing), totalCount = 2),
             links = emptyList(),
             tags = listOf(mentorTag),
@@ -365,7 +368,7 @@ internal object PeopleFixtures {
             isOrganiser = false,
         )
 
-    /** A Kisumu speaker. */
+    /** A Nairobi speaker. */
     val kevinMutua =
         Member(
             id = MemberId("member-kevin-mutua"),
@@ -374,8 +377,8 @@ internal object PeopleFixtures {
             avatarUrl = avatarUrl("otieno"),
             headline = "Android developer",
             bio = null,
-            homeChapter = kisumu,
-            followedChapters = CappedList(items = listOf(kisumu), totalCount = 1),
+            homeChapter = nairobi,
+            followedChapters = CappedList(items = listOf(nairobi), totalCount = 1),
             topics = CappedList(items = listOf(androidTv), totalCount = 1),
             links = emptyList(),
             tags = listOf(speakerTag),

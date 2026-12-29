@@ -2,7 +2,6 @@ package ke.kotlinke.android254.feature.organise.impl
 
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
-import ke.kotlinke.android254.core.domain.time.toEatDate
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
@@ -32,8 +31,6 @@ internal fun timeRangeLabel(
     startsAt: Instant,
     endsAt: Instant,
 ): String = "${startsAt.formatEatClockTime()} – ${endsAt.formatEatClockTime()} EAT"
-
-internal fun rowDateLabel(startsAt: Instant): String = "${dateLabel(startsAt.toEatDate())}, ${startsAt.formatEatClockTime()}"
 
 internal fun EventLocation.venueName(): String? =
     when (this) {
