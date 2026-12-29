@@ -145,7 +145,7 @@ private fun SignedInProfile(
     }
     ProfileTalksSection(
         talks = talks,
-        onSubmitClick = { onEvent(ProfileEvent.SubmitTalkClicked) },
+        onAllTalksClick = { onEvent(ProfileEvent.AllTalksClicked) },
         onTalkClick = { onEvent(ProfileEvent.TalkClicked(it)) },
         onRetryClick = onRetryTalks,
     )

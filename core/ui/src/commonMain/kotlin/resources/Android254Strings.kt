@@ -803,7 +803,7 @@ object Android254Strings {
     val ProfileBadgesUnlocked: StringResource get() = Res.string.profile_badges_unlocked
     val ProfileBadgeEarnedToday: StringResource get() = Res.string.profile_badge_earned_today
     val ProfileTalks: StringResource get() = Res.string.profile_talks
-    val ProfileSubmitTalk: StringResource get() = Res.string.profile_submit_talk
+    val ProfileAllTalks: StringResource get() = Res.string.profile_all_talks
     val ProfileTalkDraft: StringResource get() = Res.string.profile_talk_draft
     val ProfileTalkSubmitted: StringResource get() = Res.string.profile_talk_submitted
     val ProfileTalkAccepted: StringResource get() = Res.string.profile_talk_accepted

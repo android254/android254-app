@@ -823,7 +823,7 @@
     <string name="profile_badges_unlocked">%1$d OF %2$d UNLOCKED</string>
     <string name="profile_badge_earned_today">Earned today</string>
     <string name="profile_talks">Your talks</string>
-    <string name="profile_submit_talk">Submit a talk</string>
+    <string name="profile_all_talks">All talks</string>
     <string name="profile_talk_draft">DRAFT</string>
     <string name="profile_talk_submitted">UNDER REVIEW</string>
     <string name="profile_talk_accepted">ACCEPTED</string>
@@ -945,7 +945,7 @@
     <string name="talks_mine_call_open_body">Pitch a talk at any time. You can edit a submitted talk until there’s a decision.</string>
     <string name="talks_mine_offline_title">You’re offline</string>
     <string name="talks_mine_offline_body">You can keep editing. Changes on this phone send when you reconnect.</string>
-    <string name="talks_mine_start">Start a new talk</string>
+    <string name="talks_mine_start">Submit a talk</string>
     <string name="talks_mine_section_drafts">Drafts</string>
     <string name="talks_mine_section_submitted">Submitted</string>
     <string name="talks_mine_section_decided">Decided</string>

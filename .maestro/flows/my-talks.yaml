@@ -2,7 +2,7 @@ appId: ${APP_ID}
 ---
 # The demo user (Njeri) has a draft, two submitted talks and three decided ones, all from the
 # fixtures. Home's "Submit a talk" opens My talks. The call for speakers is open all year, so
-# "Start a new talk" and "Edit talk" show on any date.
+# My talks' own "Submit a talk" and "Edit talk" show on any date.
 - runFlow: ../subflows/launch-home.yaml
 - scrollUntilVisible:
     element: "Submit a talk.*"
@@ -48,12 +48,12 @@ appId: ${APP_ID}
     visible: "My talks"
     timeout: 20000
 
-# Start a new talk opens a blank form at step 1, and Back returns to My talks.
+# Submit a talk opens a blank form at step 1, and Back returns to My talks.
 - scrollUntilVisible:
-    element: "Start a new talk"
+    element: "Submit a talk"
     direction: UP
     timeout: 20000
-- tapOn: "Start a new talk"
+- tapOn: "Submit a talk"
 - extendedWaitUntil:
     visible: ".*STEP 1 OF 4.*"
     timeout: 20000

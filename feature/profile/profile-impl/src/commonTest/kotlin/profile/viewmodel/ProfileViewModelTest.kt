@@ -23,7 +23,7 @@ import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
-import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
+import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -284,7 +284,7 @@ class ProfileViewModelTest {
             val expected =
                 mapOf(
                     ProfileEvent.EditProfileClicked to EditProfileKey,
-                    ProfileEvent.SubmitTalkClicked to SubmitTalkKey(),
+                    ProfileEvent.AllTalksClicked to MyTalksKey,
                     ProfileEvent.MentorshipsClicked to MentorshipsKey,
                     ProfileEvent.SettingsClicked to SettingsKey,
                 )

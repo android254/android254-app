@@ -109,7 +109,7 @@ sealed interface ProfileEvent {
         val id: TalkSubmissionId,
     ) : ProfileEvent
 
-    data object SubmitTalkClicked : ProfileEvent
+    data object AllTalksClicked : ProfileEvent
 
     data object MentorshipsClicked : ProfileEvent
 
