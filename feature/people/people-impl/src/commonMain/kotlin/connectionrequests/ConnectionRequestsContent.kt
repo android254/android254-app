@@ -30,6 +30,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.people.impl.connectionrequests.viewmodel.ConnectionRequestsEvent
 import ke.kotlinke.android254.feature.people.impl.connectionrequests.viewmodel.ConnectionRequestsUiState
@@ -63,13 +64,13 @@ internal fun ConnectionRequestsContent(
                     items(count = SKELETON_ROWS, key = { "skeleton-$it" }) { SkeletonListItem() }
                 }
 
-                ConnectionRequestsUiState.Error -> {
+                is ConnectionRequestsUiState.Error -> {
                     item(key = "error") {
                         Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                             StateMessage(
                                 type = StateMessageType.Error,
                                 title = stringResource(Android254Strings.PeopleRequestsErrorTitle),
-                                body = stringResource(Android254Strings.PeopleRequestsErrorBody),
+                                body = failureText(state.offline, whenOffline = Android254Strings.PeopleRequestsErrorBody),
                                 actionLabel = stringResource(Android254Strings.PeopleRequestsTryAgain),
                                 onAction = { onEvent(ConnectionRequestsEvent.Retry) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -209,7 +210,8 @@ private class ConnectionRequestsPreviewProvider : PreviewParameterProvider<Conne
             ConnectionRequestsUiState.Loaded(listOf(previewBrian, previewWanjiru), sentCount = 1),
             ConnectionRequestsUiState.Loaded(listOf(previewBrian), sentCount = 3),
             ConnectionRequestsUiState.Loaded(emptyList(), sentCount = 1),
-            ConnectionRequestsUiState.Error,
+            ConnectionRequestsUiState.Error(offline = true),
+            ConnectionRequestsUiState.Error(offline = false),
             ConnectionRequestsUiState.Loading,
             ConnectionRequestsUiState.Loaded(
                 listOf(previewBrian, previewWanjiru),

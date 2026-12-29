@@ -12,7 +12,9 @@ sealed interface MemberProfileUiState {
     data object Loading : MemberProfileUiState
 
     /** The member couldn't be read. The screen offers Retry. */
-    data object Error : MemberProfileUiState
+    data class Error(
+        val offline: Boolean,
+    ) : MemberProfileUiState
 
     /**
      * The member's profile.
@@ -73,6 +75,7 @@ data class ConnectSheetModel(
     val note: String,
     val sending: Boolean,
     val failed: Boolean,
+    val offline: Boolean = false,
 )
 
 data class ReceivedRequestModel(

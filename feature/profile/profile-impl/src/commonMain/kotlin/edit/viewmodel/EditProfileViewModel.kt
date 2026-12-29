@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.people.hasOwnPhoto
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.map
@@ -58,7 +59,7 @@ class EditProfileViewModel(
                 .observeMe()
                 .first()
                 .onSuccess(::showForm)
-                .onFailure { setState { copy(loading = false, failed = true) } }
+                .onFailure { error -> setState { copy(loading = false, failed = true, offline = error == DomainError.Network) } }
         }
     }
 
@@ -94,7 +95,7 @@ class EditProfileViewModel(
                 .onSuccess { me ->
                     setState { copy(avatarUrl = me.avatarUrl, hasOwnPhoto = me.hasOwnPhoto()) }
                     sendEffect(EditProfileEffect.PhotoSaved)
-                }.onFailure { sendEffect(EditProfileEffect.PhotoFailed) }
+                }.onFailure { sendEffect(EditProfileEffect.PhotoFailed(offline = it == DomainError.Network)) }
             setState { copy(savingPhoto = false) }
         }
     }
@@ -168,7 +169,7 @@ class EditProfileViewModel(
                 .onSuccess { sendEffect(EditProfileEffect.Saved) }
                 .onFailure {
                     setState { copy(saving = false) }
-                    sendEffect(EditProfileEffect.SaveFailed)
+                    sendEffect(EditProfileEffect.SaveFailed(offline = it == DomainError.Network))
                 }
         }
     }

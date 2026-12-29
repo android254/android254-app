@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRe
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
@@ -357,7 +358,12 @@ class DeveloperNetworkViewModelTest {
 
             viewModel.onEvent(DeveloperNetworkEvent.SendRequest)
 
-            assertEquals(ConnectSheetModel(note = "Hello", sending = false, failed = true), viewModel.state.value.connectSheet)
+            assertEquals(ConnectSheetModel(note = "Hello", sending = false, failed = true, offline = true), viewModel.state.value.connectSheet)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(DeveloperNetworkEvent.SendRequest)
+
+            assertEquals(ConnectSheetModel(note = "Hello", sending = false, failed = true, offline = false), viewModel.state.value.connectSheet)
             assertFalse(
                 viewModel.state.value.suggestions
                     .first { it.id == target.id }
@@ -434,7 +440,9 @@ class DeveloperNetworkViewModelTest {
         assertEquals(NetworkMessage.Loading, networkMessage(LoadState.Loading, 0, "", everyone, offline = false, guest = false))
         assertEquals(NetworkMessage.NoResults("kmp"), networkMessage(idle, 0, " kmp ", everyone, offline = false, guest = false))
         assertEquals(NetworkMessage.NoResultsForFilter, networkMessage(idle, 0, "", PeopleFilter.OpenToWork, offline = false, guest = false))
-        assertEquals(NetworkMessage.Error, networkMessage(error, 0, "", everyone, offline = false, guest = false))
+        val unreachable = LoadState.Error(DomainException(DomainError.Network))
+        assertEquals(NetworkMessage.Error(unreachable = false), networkMessage(error, 0, "", everyone, offline = false, guest = false))
+        assertEquals(NetworkMessage.Error(unreachable = true), networkMessage(unreachable, 0, "", everyone, offline = false, guest = false))
         assertEquals(NetworkMessage.Offline, networkMessage(error, 0, "", everyone, offline = true, guest = false))
         assertEquals(NetworkMessage.Guest, networkMessage(error, 0, "", everyone, offline = true, guest = true))
     }

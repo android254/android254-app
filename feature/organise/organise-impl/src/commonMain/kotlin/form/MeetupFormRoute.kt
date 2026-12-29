@@ -35,7 +35,7 @@ internal fun MeetupFormRoute(key: MeetupFormKey) {
     val withoutPosterMessage = stringResource(Android254Strings.OrganiseFormSavedWithoutPoster)
     val checkMessage = stringResource(Android254Strings.OrganiseFormCheck)
     val failedMessage = stringResource(Android254Strings.OrganiseFormSaveFailed)
-    val serverErrorMessage = stringResource(Android254Strings.OrganiseServerError)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     val refusedMessage = stringResource(Android254Strings.OrganiseFormSaveRefused)
     val unreadableMessage = stringResource(Android254Strings.OrganiseFormPosterUnreadable)
     val posterPicker = rememberPhotoPicker(PhotoShape.Poster) { poster -> viewModel.onEvent(MeetupFormEvent.PosterPicked(poster.getOrNull())) }

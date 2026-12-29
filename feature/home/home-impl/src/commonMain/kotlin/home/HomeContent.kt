@@ -52,6 +52,7 @@ internal fun HomeContent(
         when {
             state.failed && state.nextMeetup == null -> {
                 HomeError(
+                    offline = state.unreachable,
                     onRetry = { onEvent(HomeEvent.RetryClicked) },
                     modifier = Modifier.padding(padding).padding(horizontal = wideLayout.sideMargin()),
                 )

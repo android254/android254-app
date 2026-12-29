@@ -88,7 +88,11 @@ class MemberProfileViewModelTest {
         runTest {
             val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.NotFound))
             val viewModel = viewModel(Fixtures.amani, conditions = conditions)
-            assertEquals(MemberProfileUiState.Error, viewModel.state.value)
+            assertEquals(MemberProfileUiState.Error(offline = false), viewModel.state.value)
+
+            conditions.set(FakeConditionsState(readFailure = DomainError.Network))
+            viewModel.onEvent(MemberProfileEvent.Retry)
+            assertEquals(MemberProfileUiState.Error(offline = true), viewModel.state.value)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(MemberProfileEvent.Retry)
@@ -134,7 +138,12 @@ class MemberProfileViewModelTest {
 
             viewModel.onEvent(MemberProfileEvent.SendRequest)
 
-            assertEquals(ConnectSheetModel(note = "Loved your talk", sending = false, failed = true), viewModel.loaded().connectSheet)
+            assertEquals(ConnectSheetModel(note = "Loved your talk", sending = false, failed = true, offline = true), viewModel.loaded().connectSheet)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(MemberProfileEvent.SendRequest)
+
+            assertEquals(ConnectSheetModel(note = "Loved your talk", sending = false, failed = true, offline = false), viewModel.loaded().connectSheet)
             assertEquals(ConnectionStatus.NotConnected, viewModel.loaded().connection)
         }
 

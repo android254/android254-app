@@ -25,7 +25,7 @@ internal fun MyMeetupsRoute() {
     val copiedMessage = stringResource(Android254Strings.OrganiseCalendarCopied)
     val copyFailedMessage = stringResource(Android254Strings.OrganiseCalendarCopyFailed)
     val refreshFailedMessage = stringResource(Android254Strings.OrganiseRefreshFailed)
-    val serverErrorMessage = stringResource(Android254Strings.OrganiseServerError)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     LaunchedEffect(viewModel) { viewModel.onEvent(MyMeetupsEvent.Opened) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {

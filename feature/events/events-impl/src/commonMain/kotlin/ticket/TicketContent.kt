@@ -41,6 +41,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.ticket.viewmodel.TicketEvent
 import ke.kotlinke.android254.feature.events.impl.ticket.viewmodel.TicketUiState
@@ -78,11 +79,11 @@ internal fun TicketContent(
                 )
             }
 
-            TicketUiState.Error -> {
+            is TicketUiState.Error -> {
                 TicketMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.TicketErrorTitle),
-                    body = stringResource(Android254Strings.TicketErrorBody),
+                    body = failureText(state.offline, whenOffline = Android254Strings.TicketErrorBody),
                     onRetry = { onEvent(TicketEvent.Retry) },
                     modifier = Modifier.padding(padding),
                 )
@@ -249,7 +250,8 @@ private class TicketPreviewProvider : PreviewParameterProvider<TicketUiState> {
             content.copy(ticket = previewTicket.copy(entryType = EntryType.Speaker)),
             TicketUiState.Loading,
             TicketUiState.NoTicket,
-            TicketUiState.Error,
+            TicketUiState.Error(offline = true),
+            TicketUiState.Error(offline = false),
         )
 }
 

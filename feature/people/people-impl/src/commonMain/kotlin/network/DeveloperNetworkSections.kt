@@ -46,6 +46,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -261,12 +262,12 @@ internal fun LazyListScope.networkMessageItems(
             }
         }
 
-        NetworkMessage.Error -> {
+        is NetworkMessage.Error -> {
             item(key = MESSAGE_KEY) {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.PeopleErrorTitle),
-                    body = stringResource(Android254Strings.PeopleErrorBody),
+                    body = failureText(message.unreachable, whenOffline = Android254Strings.PeopleErrorBody),
                     actionLabel = stringResource(Android254Strings.PeopleTryAgain),
                     onAction = onRetry,
                 )

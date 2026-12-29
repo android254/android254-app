@@ -2,8 +2,8 @@
 <resources>
     <string name="tab_home">Home</string>
     <string name="tab_events">Events</string>
+    <string name="server_error">Something went wrong on our side. Try again in a little while.</string>
     <string name="events_title">Events</string>
-    <string name="events_my_chapter">My chapters</string>
     <string name="events_upcoming">Upcoming</string>
     <string name="events_past">Past</string>
     <string name="events_month">Month</string>
@@ -673,7 +673,7 @@
     <string name="home_chapters_title">Chapters</string>
     <string name="home_chapters_home_heading">Your home chapter</string>
     <string name="home_chapters_follow_heading">Also follow</string>
-    <string name="home_chapters_footer">Home shows your home chapter. Events from chapters you follow appear in Events → My chapters.</string>
+    <string name="home_chapters_footer">Home and Events show your home chapter.</string>
     <string name="home_chapters_follow">Follow</string>
     <string name="home_chapters_following">Following</string>
     <plurals name="home_chapter_members">
@@ -1054,7 +1054,7 @@
     <string name="settings_theme_failed">Couldn’t change the theme. Try again.</string>
     <string name="settings_chapter">Chapter</string>
     <string name="settings_chapter_failed">Couldn’t change your chapter. Check your connection, or try again in a little while.</string>
-    <string name="settings_chapters_missing">The chapters haven’t loaded. Check your connection, or try again in a little while.</string>
+    <string name="settings_chapters_missing">The chapters haven’t loaded yet. Try again in a little while.</string>
     <string name="settings_account">Account</string>
     <string name="settings_signed_in">Signed in with GitHub</string>
     <string name="settings_privacy_policy">Privacy policy</string>
@@ -1142,7 +1142,6 @@
     <string name="organise_seats">%1$d of %2$d seats taken</string>
     <string name="organise_error_title">Couldn’t load your meetups</string>
     <string name="organise_error_body">Check your connection and try again.</string>
-    <string name="organise_server_error">Something went wrong on our side. Try again in a little while.</string>
     <string name="organise_try_again">Try again</string>
     <string name="organise_refresh_failed">Couldn’t refresh. Check your connection and try again.</string>
     <string name="organise_calendar_title">Android254 calendar</string>

@@ -79,7 +79,17 @@ class JobDetailViewModelTest {
         runTest {
             val viewModel = viewModel(JobId("job-missing"))
 
-            assertEquals(JobDetailUiState.Error, viewModel.state.value)
+            assertEquals(JobDetailUiState.Error(offline = false), viewModel.state.value)
+        }
+
+    @Test
+    fun `a job the phone can't reach the server for is an offline error`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+
+            val viewModel = viewModel(Fixtures.savannaJob.id, conditions = conditions)
+
+            assertEquals(JobDetailUiState.Error(offline = true), viewModel.state.value)
         }
 
     @Test

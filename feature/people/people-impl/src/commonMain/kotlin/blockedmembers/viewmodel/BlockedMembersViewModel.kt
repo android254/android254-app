@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.people.impl.blockedmembers.viewmodel
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.safety.BlockRepository
@@ -31,7 +32,7 @@ internal class BlockedMembersViewModel(
             blocks
                 .blockedMembers()
                 .onSuccess { members -> setState { BlockedMembersUiState.Loaded(members.map { it.toModel() }) } }
-                .onFailure { setState { BlockedMembersUiState.Error } }
+                .onFailure { error -> setState { BlockedMembersUiState.Error(offline = error == DomainError.Network) } }
         }
     }
 

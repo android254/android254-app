@@ -44,6 +44,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.profile.impl.edit.viewmodel.EditProfileChoice
 import ke.kotlinke.android254.feature.profile.impl.edit.viewmodel.EditProfileEvent
@@ -94,7 +95,7 @@ internal fun EditProfileContent(
             verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
         ) {
             when {
-                state.failed -> EditProfileError(onRetry = { onEvent(EditProfileEvent.RetryClicked) })
+                state.failed -> EditProfileError(offline = state.offline, onRetry = { onEvent(EditProfileEvent.RetryClicked) })
                 state.loading -> repeat(SKELETON_ROWS) { SkeletonListItem() }
                 else -> EditProfileFields(state, onEvent, onPickPhoto)
             }
@@ -337,12 +338,15 @@ private fun VisibilityCard(
 }
 
 @Composable
-private fun EditProfileError(onRetry: () -> Unit) {
+private fun EditProfileError(
+    offline: Boolean,
+    onRetry: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().padding(vertical = Android254Theme.spacing.space64), contentAlignment = Alignment.Center) {
         StateMessage(
             type = StateMessageType.Error,
             title = stringResource(Android254Strings.ProfileErrorTitle),
-            body = stringResource(Android254Strings.ProfileErrorBody),
+            body = failureText(offline, whenOffline = Android254Strings.ProfileErrorBody),
             icon = Android254Icons.Warning,
             actionLabel = stringResource(Android254Strings.ProfileTryAgain),
             onAction = onRetry,
@@ -375,6 +379,7 @@ private class EditProfileStateProvider : PreviewParameterProvider<EditProfileUiS
             filled.copy(form = filled.form.copy(name = "", linkedin = "zawadi"), nameMissing = true, linkedinInvalid = true),
             EditProfileUiState(),
             EditProfileUiState(loading = false, failed = true),
+            EditProfileUiState(loading = false, failed = true, offline = true),
         )
 }
 

@@ -33,7 +33,9 @@ sealed interface EventDetailUiState {
         val seatStatus: SeatStatus get() = seatStatus(event)
     }
 
-    data object Error : EventDetailUiState
+    data class Error(
+        val offline: Boolean,
+    ) : EventDetailUiState
 
     data object UnsupportedOnline : EventDetailUiState
 }

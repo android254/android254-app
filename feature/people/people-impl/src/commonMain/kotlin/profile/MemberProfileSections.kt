@@ -161,7 +161,7 @@ internal fun InCommonSection(
                 },
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.space8)) {
-            topics.forEach { Chip(label = it, onClick = {}, style = ChipStyle.Topic) }
+            topics.forEach { Chip(label = it, onClick = null, style = ChipStyle.Topic) }
         }
     }
 }

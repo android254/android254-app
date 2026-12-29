@@ -66,6 +66,7 @@ enum class MaterialLink {
  *
  * @property loading true while the draft is being started or resumed.
  * @property error true when starting the draft failed. The screen offers Retry.
+ * @property offline true when starting the draft failed because the server couldn't be reached.
  * @property currentStep the step on screen. It is one of [steps].
  * @property title the proposed title, at most 65 characters.
  * @property format the kind of session. A panel changes the steps.
@@ -85,6 +86,7 @@ enum class MaterialLink {
  * @property ownRole the part the author plays on a panel.
  * @property invites the members invited to the panel, with each invite's role, status and whether it has been sent.
  * @property inviteFailed true when re-sending an invite failed. Cleared on the next retry.
+ * @property inviteOffline true when that invite failed because the server couldn't be reached.
  * @property isReturningSpeaker true when the viewer has spoken at a meetup before.
  * @property greeting how the screen addresses the viewer: by first name when signed in, otherwise anonymous.
  * @property fieldErrors the fields the author must fix before moving on or submitting.
@@ -97,6 +99,7 @@ enum class MaterialLink {
 data class SubmitTalkUiState(
     val loading: Boolean = true,
     val error: Boolean = false,
+    val offline: Boolean = false,
     val currentStep: SubmitTalkStep = SubmitTalkStep.Pitch,
     val title: String = "",
     val format: TalkFormat = TalkFormat.FullSession,
@@ -115,6 +118,7 @@ data class SubmitTalkUiState(
     val ownRole: PanelRole = PanelRole.Panelist,
     val invites: List<PanelInvite> = emptyList(),
     val inviteFailed: Boolean = false,
+    val inviteOffline: Boolean = false,
     val isReturningSpeaker: Boolean = false,
     val greeting: Greeting = Greeting.Anonymous,
     val fieldErrors: Set<TalkField> = emptySet(),

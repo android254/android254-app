@@ -8,7 +8,9 @@ sealed interface TicketUiState {
 
     data object NoTicket : TicketUiState
 
-    data object Error : TicketUiState
+    data class Error(
+        val offline: Boolean,
+    ) : TicketUiState
 
     data class Content(
         val ticket: Ticket,

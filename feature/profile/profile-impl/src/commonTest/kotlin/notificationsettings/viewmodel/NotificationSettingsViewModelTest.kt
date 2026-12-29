@@ -54,7 +54,11 @@ class NotificationSettingsViewModelTest {
             viewModel.onEvent(NotificationSettingsEvent.MeetupRemindersChanged(false))
 
             assertEquals(bothOn, viewModel.state.value.settings)
-            assertEquals(NotificationSettingsEffect.ShowSaveFailed, viewModel.effects.flow.first())
+            assertEquals(NotificationSettingsEffect.ShowSaveFailed(offline = true), viewModel.effects.flow.first())
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(NotificationSettingsEvent.MeetupRemindersChanged(false))
+            assertEquals(NotificationSettingsEffect.ShowSaveFailed(offline = false), viewModel.effects.flow.first())
         }
 
     @Test
@@ -64,7 +68,18 @@ class NotificationSettingsViewModelTest {
         val state = NotificationSettingsViewModel(FakeNotificationSettingsRepository(bothOn, conditions)).state.value
 
         assertTrue(state.failed)
+        assertTrue(state.offline)
         assertNull(state.settings)
+    }
+
+    @Test
+    fun `settings the server refuses are not blamed on the connection`() {
+        val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+
+        val state = NotificationSettingsViewModel(FakeNotificationSettingsRepository(bothOn, conditions)).state.value
+
+        assertTrue(state.failed)
+        assertFalse(state.offline)
     }
 
     @Test

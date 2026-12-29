@@ -27,6 +27,7 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
@@ -46,6 +47,7 @@ import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -73,7 +75,9 @@ internal sealed interface InviteResults {
     data object Empty : InviteResults
 
     /** The search failed. */
-    data object Failed : InviteResults
+    data class Failed(
+        val offline: Boolean,
+    ) : InviteResults
 
     /** The members found. */
     data class Found(
@@ -101,7 +105,7 @@ internal fun InviteSpeakerSheet(
         when {
             state.query.isBlank() -> InviteResults.Idle
             refresh is LoadState.Loading -> InviteResults.Loading
-            refresh is LoadState.Error -> InviteResults.Failed
+            refresh is LoadState.Error -> InviteResults.Failed(offline = refresh.error.isNetworkFailure())
             items.itemCount == 0 -> InviteResults.Empty
             else -> InviteResults.Found((0 until items.itemCount).mapNotNull { items[it]?.toCandidate() })
         }
@@ -179,7 +183,7 @@ internal fun InviteSpeakerBody(
         if (state.inviteFailed) {
             InlineNote(
                 title = stringResource(Android254Strings.TalksPanelInviteFailedTitle),
-                text = stringResource(Android254Strings.TalksPanelInviteFailedBody),
+                text = failureText(state.inviteOffline, whenOffline = Android254Strings.TalksPanelInviteFailedBody),
                 tone = InlineNoteTone.Error,
             )
         }
@@ -222,11 +226,11 @@ private fun InviteResultsList(
             )
         }
 
-        InviteResults.Failed -> {
+        is InviteResults.Failed -> {
             StateMessage(
                 type = StateMessageType.Error,
                 title = stringResource(Android254Strings.TalksInviteLoadErrorTitle),
-                body = stringResource(Android254Strings.TalksInviteLoadErrorBody),
+                body = failureText(results.offline, whenOffline = Android254Strings.TalksInviteLoadErrorBody),
                 actionLabel = stringResource(Android254Strings.TalksSubmitTryAgain),
                 onAction = onRetry,
             )
@@ -361,7 +365,8 @@ private class InviteSpeakerPreviewProvider : PreviewParameterProvider<InviteSpea
                 InviteSpeakerUiState(query = "a", panel = onePanelist, inviting = setOf(MemberId("wanjiru"))),
                 InviteResults.Found(previewMembers),
             ),
-            InviteSpeakerSample(InviteSpeakerUiState(query = "a", panel = onePanelist), InviteResults.Failed),
+            InviteSpeakerSample(InviteSpeakerUiState(query = "a", panel = onePanelist), InviteResults.Failed(offline = true)),
+            InviteSpeakerSample(InviteSpeakerUiState(query = "a", panel = onePanelist), InviteResults.Failed(offline = false)),
             InviteSpeakerSample(
                 InviteSpeakerUiState(
                     query = "a",

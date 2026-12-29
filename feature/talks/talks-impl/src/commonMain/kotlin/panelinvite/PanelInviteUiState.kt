@@ -8,7 +8,9 @@ sealed interface PanelInviteUiState {
     data object Loading : PanelInviteUiState
 
     /** The invitation could not be fetched, or the viewer isn't invited. Retry fetches it again. */
-    data object Error : PanelInviteUiState
+    data class Error(
+        val offline: Boolean,
+    ) : PanelInviteUiState
 
     /**
      * The invitation, ready to answer or already answered.

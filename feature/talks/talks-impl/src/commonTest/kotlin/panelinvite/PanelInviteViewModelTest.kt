@@ -156,10 +156,20 @@ class PanelInviteViewModelTest {
             val talks = FakeTalkSubmissionRepository(session, invitations = emptyList())
             val viewModel = PanelInviteViewModel(Fixtures.panelInvitationForMe.submissionId, talks, RecordingAnalytics(), FixedClock)
 
-            assertEquals(PanelInviteUiState.Error, viewModel.state.value)
+            assertEquals(PanelInviteUiState.Error(offline = false), viewModel.state.value)
 
             viewModel.onEvent(PanelInviteEvent.Retry)
-            assertEquals(PanelInviteUiState.Error, viewModel.state.value)
+            assertEquals(PanelInviteUiState.Error(offline = false), viewModel.state.value)
+        }
+
+    @Test
+    fun `an invitation the phone can't reach the server for is an offline error`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
+
+            val viewModel = viewModel(Fixtures.panelInvitationForMe, conditions = conditions)
+
+            assertEquals(PanelInviteUiState.Error(offline = true), viewModel.state.value)
         }
 
     private fun loaded(viewModel: PanelInviteViewModel): PanelInviteUiState.Loaded = assertIs<PanelInviteUiState.Loaded>(viewModel.state.value)

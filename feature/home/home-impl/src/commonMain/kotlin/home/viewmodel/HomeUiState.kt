@@ -8,6 +8,7 @@ import kotlin.time.Instant
 data class HomeUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val unreachable: Boolean = false,
     val chapterName: String? = null,
     val greeting: HomeGreeting = HomeGreeting(TimeOfDay.Morning, firstName = null),
     val nextMeetup: HomeMeetup? = null,

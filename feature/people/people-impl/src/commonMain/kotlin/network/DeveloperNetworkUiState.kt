@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.people.impl.network
 import androidx.paging.LoadState
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.TagId
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
 import ke.kotlinke.android254.feature.people.impl.profile.ConnectSheetModel
 
@@ -199,7 +200,9 @@ sealed interface NetworkMessage {
     /** Nothing matches the selected chip. */
     data object NoResultsForFilter : NetworkMessage
 
-    data object Error : NetworkMessage
+    data class Error(
+        val unreachable: Boolean,
+    ) : NetworkMessage
 
     data object Offline : NetworkMessage
 
@@ -236,7 +239,7 @@ fun networkMessage(
             when {
                 guest -> NetworkMessage.Guest
                 offline -> NetworkMessage.Offline
-                else -> NetworkMessage.Error
+                else -> NetworkMessage.Error(unreachable = refresh.error.isNetworkFailure())
             }
         }
 

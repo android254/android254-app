@@ -42,6 +42,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.notifications.impl.inbox.viewmodel.NotificationsEvent
 import ke.kotlinke.android254.feature.notifications.impl.inbox.viewmodel.NotificationsFilter
@@ -217,12 +218,12 @@ private fun LazyListScope.inboxMessageItems(
             items(SKELETON_ROWS, key = { "skeleton-$it" }) { SkeletonListItem() }
         }
 
-        InboxMessage.Error -> {
+        is InboxMessage.Error -> {
             item(key = "error") {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.NotificationsErrorTitle),
-                    body = stringResource(Android254Strings.NotificationsErrorBody),
+                    body = failureText(message.offline, whenOffline = Android254Strings.NotificationsErrorBody),
                     actionLabel = stringResource(Android254Strings.NotificationsTryAgain),
                     onAction = onRetry,
                 )
@@ -373,7 +374,8 @@ private class NotificationsPreviewProvider : PreviewParameterProvider<Notificati
                 previewState.copy(filter = NotificationsFilter.Mentors),
                 message = InboxMessage.Empty(NotificationsFilter.Mentors),
             ),
-            NotificationsSample(previewState.copy(unreadCount = 0), message = InboxMessage.Error),
+            NotificationsSample(previewState.copy(unreadCount = 0), message = InboxMessage.Error(offline = true)),
+            NotificationsSample(previewState.copy(unreadCount = 0), message = InboxMessage.Error(offline = false)),
             NotificationsSample(NotificationsUiState(loading = false, guest = true)),
         )
 }

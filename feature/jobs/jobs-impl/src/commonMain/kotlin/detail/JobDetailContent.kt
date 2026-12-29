@@ -23,6 +23,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.jobs.impl.board.JobCardModel
 import kotlinx.datetime.LocalDate
@@ -71,11 +72,11 @@ internal fun JobDetailContent(
                 JobDetailSkeleton(Modifier.padding(padding).padding(top = Android254Theme.spacing.space16))
             }
 
-            JobDetailUiState.Error -> {
+            is JobDetailUiState.Error -> {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.JobsDetailErrorTitle),
-                    body = stringResource(Android254Strings.JobsDetailErrorBody),
+                    body = failureText(state.offline, whenOffline = Android254Strings.JobsDetailErrorBody),
                     actionLabel = stringResource(Android254Strings.JobsTryAgain),
                     onAction = onRetry,
                     modifier = Modifier.padding(padding).fillMaxSize(),
@@ -266,7 +267,8 @@ private class JobDetailPreviewProvider : PreviewParameterProvider<JobDetailUiSta
                 closedOn = LocalDate(2026, 1, 28),
             ),
             JobDetailUiState.Loading,
-            JobDetailUiState.Error,
+            JobDetailUiState.Error(offline = true),
+            JobDetailUiState.Error(offline = false),
         )
 }
 

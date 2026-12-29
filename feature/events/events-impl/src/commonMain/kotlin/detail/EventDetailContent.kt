@@ -88,6 +88,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
@@ -115,12 +116,12 @@ internal fun EventDetailContent(
                 EventDetailLoading(Modifier.fillMaxSize().padding(insets))
             }
 
-            EventDetailUiState.Error -> {
+            is EventDetailUiState.Error -> {
                 Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
                     StateMessage(
                         type = StateMessageType.Error,
                         title = stringResource(Android254Strings.EventDetailErrorTitle),
-                        body = stringResource(Android254Strings.EventDetailErrorBody),
+                        body = failureText(state.offline, whenOffline = Android254Strings.EventDetailErrorBody),
                         actionLabel = stringResource(Android254Strings.EventDetailTryAgain),
                         onAction = onRetry,
                     )
@@ -778,7 +779,8 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
     override val values =
         sequenceOf(
             EventDetailPreview(EventDetailUiState.Loading),
-            EventDetailPreview(EventDetailUiState.Error),
+            EventDetailPreview(EventDetailUiState.Error(offline = true)),
+            EventDetailPreview(EventDetailUiState.Error(offline = false)),
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),

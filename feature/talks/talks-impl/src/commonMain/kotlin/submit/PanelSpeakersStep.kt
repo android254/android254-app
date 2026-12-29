@@ -32,6 +32,7 @@ import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -49,6 +50,7 @@ internal fun PanelSpeakersStep(
     ownRole: PanelRole,
     invites: List<PanelInvite>,
     inviteFailed: Boolean,
+    inviteOffline: Boolean,
     ruleBroken: Boolean,
     loading: Boolean,
     onOwnRoleChange: (PanelRole) -> Unit,
@@ -96,7 +98,7 @@ internal fun PanelSpeakersStep(
         if (inviteFailed) {
             InlineNote(
                 title = stringResource(Android254Strings.TalksPanelInviteFailedTitle),
-                text = stringResource(Android254Strings.TalksPanelInviteFailedBody),
+                text = failureText(inviteOffline, whenOffline = Android254Strings.TalksPanelInviteFailedBody),
                 tone = InlineNoteTone.Error,
             )
         }
@@ -270,6 +272,7 @@ data class PanelSpeakersStepSample(
     val ownRole: PanelRole = PanelRole.Panelist,
     val invites: List<PanelInvite> = emptyList(),
     val inviteFailed: Boolean = false,
+    val inviteOffline: Boolean = false,
     val ruleBroken: Boolean = false,
     val loading: Boolean = false,
 )
@@ -315,6 +318,7 @@ private class PanelSpeakersStepPreviewProvider : PreviewParameterProvider<PanelS
                 greeting = Greeting.Named(firstName = "Amina", displayName = "Amina Yusuf"),
                 ownRole = PanelRole.Moderator,
                 inviteFailed = true,
+                inviteOffline = true,
                 invites =
                     listOf(
                         previewInvite(AMINA_ID, AMINA_NAME, PanelInviteStatus.Pending, sync = SyncStatus.Pending),
@@ -337,6 +341,7 @@ private fun PanelSpeakersStepPreview(
             ownRole = sample.ownRole,
             invites = sample.invites,
             inviteFailed = sample.inviteFailed,
+            inviteOffline = sample.inviteOffline,
             ruleBroken = sample.ruleBroken,
             loading = sample.loading,
             onOwnRoleChange = {},

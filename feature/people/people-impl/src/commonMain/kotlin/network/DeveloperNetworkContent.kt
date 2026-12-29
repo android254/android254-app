@@ -174,6 +174,7 @@ private fun ConnectSheet(
             onNoteChange = { onEvent(DeveloperNetworkEvent.NoteChanged(it)) },
             sending = sheet.sending,
             failed = sheet.failed,
+            offline = sheet.offline,
             onSend = { onEvent(DeveloperNetworkEvent.SendRequest) },
             onCancel = { onEvent(DeveloperNetworkEvent.CancelSheet) },
         )
@@ -259,7 +260,8 @@ private class DeveloperNetworkPreviewProvider : PreviewParameterProvider<Develop
                 emptyList(),
                 NetworkMessage.NoResultsForFilter,
             ),
-            DeveloperNetworkSample(DeveloperNetworkUiState(), emptyList(), NetworkMessage.Error),
+            DeveloperNetworkSample(DeveloperNetworkUiState(), emptyList(), NetworkMessage.Error(unreachable = true)),
+            DeveloperNetworkSample(DeveloperNetworkUiState(), emptyList(), NetworkMessage.Error(unreachable = false)),
             DeveloperNetworkSample(DeveloperNetworkUiState(offline = true), emptyList(), NetworkMessage.Offline),
             DeveloperNetworkSample(DeveloperNetworkUiState(guest = true), emptyList(), NetworkMessage.Guest),
         )

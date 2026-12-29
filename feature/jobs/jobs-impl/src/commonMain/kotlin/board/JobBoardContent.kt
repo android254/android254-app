@@ -213,7 +213,8 @@ private class JobBoardPreviewProvider : PreviewParameterProvider<JobBoardSample>
                 emptyList(),
                 BoardMessage.NoResults(NoResultsTitle.TypeAndQuery(EmploymentType.FullTime, "Flutter")),
             ),
-            JobBoardSample(defaultState.copy(forYou = ForYouState.Hidden), emptyList(), BoardMessage.Error),
+            JobBoardSample(defaultState.copy(forYou = ForYouState.Hidden), emptyList(), BoardMessage.Error(unreachable = true)),
+            JobBoardSample(defaultState.copy(forYou = ForYouState.Hidden), emptyList(), BoardMessage.Error(unreachable = false)),
             JobBoardSample(defaultState.copy(forYou = ForYouState.Hidden, offline = true), emptyList(), BoardMessage.Offline),
         )
 }

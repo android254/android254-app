@@ -6,6 +6,13 @@ import kotlin.test.assertNull
 
 class DomainResultTest {
     @Test
+    fun `only an unreachable server counts as a network failure`() {
+        assertEquals(true, DomainException(DomainError.Network).isNetworkFailure())
+        assertEquals(false, DomainException(DomainError.Unknown("server")).isNetworkFailure())
+        assertEquals(false, IllegalStateException("boom").isNetworkFailure())
+    }
+
+    @Test
     fun `map transforms the value of a success`() {
         val result = DomainResult.Success(2).map { it * 10 }
 

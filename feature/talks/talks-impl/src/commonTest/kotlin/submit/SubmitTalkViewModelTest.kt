@@ -170,6 +170,12 @@ class SubmitTalkViewModelTest {
             val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), conditions = conditions)
             assertTrue(viewModel.state.value.error)
+            assertTrue(viewModel.state.value.offline)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(SubmitTalkEvent.Retry)
+            assertTrue(viewModel.state.value.error)
+            assertFalse(viewModel.state.value.offline)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(SubmitTalkEvent.Retry)
@@ -524,6 +530,31 @@ class SubmitTalkViewModelTest {
             assertEquals(PanelRole.Moderator, invite.role)
             assertEquals(SyncStatus.Synced, invite.sync)
             assertEquals(listOf(Tracked("panelist_invited", mapOf("role" to "Moderator", "result" to "success"))), analytics.events)
+        }
+
+    @Test
+    fun `an invite that fails again says whether the server was reached`() =
+        runTest {
+            val invite =
+                PanelInvite(
+                    member = Fixtures.members[1].summary(),
+                    status = PanelInviteStatus.Pending,
+                    role = PanelRole.Moderator,
+                    expiresAt = Fixtures.fixedNow,
+                    sync = SyncStatus.Failed(DomainError.Network),
+                )
+            val conditions = FakeConditions()
+            val viewModel = viewModel(draft = panelDraft(accepted = 0).copy(panelists = listOf(invite)), conditions = conditions)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+            viewModel.onEvent(SubmitTalkEvent.RetryInvite(invite.member.id))
+            assertTrue(viewModel.state.value.inviteFailed)
+            assertTrue(viewModel.state.value.inviteOffline)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(SubmitTalkEvent.RetryInvite(invite.member.id))
+            assertTrue(viewModel.state.value.inviteFailed)
+            assertFalse(viewModel.state.value.inviteOffline)
         }
 
     /** A stored panel draft whose first [accepted] other members have accepted as panelists. */

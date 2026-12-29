@@ -90,11 +90,11 @@ class EventDetailViewModel(
                             if (cached != null) {
                                 setState { stateFor(cached) }
                             } else {
-                                setState { EventDetailUiState.Error }
+                                setState { EventDetailUiState.Error(offline = false) }
                             }
                         }.onCompletion { cause ->
                             if (cause == null && visibleEvent.value?.id != current.eventId && request.value == current) {
-                                setState { EventDetailUiState.Error }
+                                setState { EventDetailUiState.Error(offline = false) }
                             }
                         }
                 }.collectLatest { result ->
@@ -102,9 +102,9 @@ class EventDetailViewModel(
                         .onSuccess {
                             visibleEvent.value = it
                             setState { stateFor(it) }
-                        }.onFailure {
+                        }.onFailure { error ->
                             if (visibleEvent.value == null) {
-                                setState { EventDetailUiState.Error }
+                                setState { EventDetailUiState.Error(offline = error == DomainError.Network) }
                             }
                         }
                 }
@@ -542,7 +542,7 @@ class EventDetailViewModel(
             if (eventGone) {
                 visibleEvent.value = null
                 visibleSessions.value = emptyList()
-                setState { EventDetailUiState.Error }
+                setState { EventDetailUiState.Error(offline = false) }
                 return
             }
             rsvpResult.onFailure { refreshFailed = true }

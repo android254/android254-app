@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.notifications.models.NotificationSetti
 data class NotificationSettingsUiState(
     val settings: NotificationSettingsDomain? = null,
     val failed: Boolean = false,
+    val offline: Boolean = false,
     val saving: Boolean = false,
 )
 
@@ -21,5 +22,7 @@ sealed interface NotificationSettingsEvent {
 }
 
 sealed interface NotificationSettingsEffect {
-    data object ShowSaveFailed : NotificationSettingsEffect
+    data class ShowSaveFailed(
+        val offline: Boolean,
+    ) : NotificationSettingsEffect
 }

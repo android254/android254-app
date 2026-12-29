@@ -35,6 +35,7 @@ internal fun SettingsRoute() {
     val themeFailedMessage = stringResource(Android254Strings.SettingsThemeFailed)
     val chapterFailedMessage = stringResource(Android254Strings.SettingsChapterFailed)
     val deleteFailedMessage = stringResource(Android254Strings.SettingsDeleteFailed)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -45,6 +46,7 @@ internal fun SettingsRoute() {
                         SettingsMessage.ThemeFailed -> themeFailedMessage
                         SettingsMessage.ChapterFailed -> chapterFailedMessage
                         SettingsMessage.DeleteFailed -> deleteFailedMessage
+                        SettingsMessage.ServerFailed -> serverErrorMessage
                     }
                 toasts.show(ToastMessage(text, ToastTone.Error))
             }

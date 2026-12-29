@@ -88,7 +88,7 @@ class SessionDetailViewModelTest {
             val viewModel = viewModel(SessionId("missing"))
             runCurrent()
 
-            assertEquals(SessionDetailUiState.Error, viewModel.state.value)
+            assertEquals(SessionDetailUiState.Error(offline = false), viewModel.state.value)
         }
 
     @Test
@@ -97,7 +97,7 @@ class SessionDetailViewModelTest {
             val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
             val viewModel = viewModel(Fixtures.openingTalk.id, conditions = conditions)
             runCurrent()
-            assertEquals(SessionDetailUiState.Error, viewModel.state.value)
+            assertEquals(SessionDetailUiState.Error(offline = true), viewModel.state.value)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(SessionDetailEvent.Retry)

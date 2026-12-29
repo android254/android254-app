@@ -181,11 +181,11 @@ class EventDetailViewModelTest {
             val missingId = EventId("missing")
             val viewModel = viewModel(FakeEventRepository(), missingId)
             runCurrent()
-            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+            assertEquals(EventDetailUiState.Error(offline = false), viewModel.state.value)
 
             viewModel.onEvent(EventDetailEvent.Retry)
             runCurrent()
-            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+            assertEquals(EventDetailUiState.Error(offline = false), viewModel.state.value)
         }
 
     @Test
@@ -205,7 +205,7 @@ class EventDetailViewModelTest {
                 }
             val viewModel = viewModel(repository, Fixtures.meetup.id)
             runCurrent()
-            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+            assertEquals(EventDetailUiState.Error(offline = true), viewModel.state.value)
 
             succeeds = true
             viewModel.onEvent(EventDetailEvent.Retry)
@@ -322,7 +322,7 @@ class EventDetailViewModelTest {
                 }
             val emptyViewModel = viewModel(emptyRepository, Fixtures.meetup.id)
             runCurrent()
-            assertEquals(EventDetailUiState.Error, emptyViewModel.state.value)
+            assertEquals(EventDetailUiState.Error(offline = false), emptyViewModel.state.value)
 
             val throwingRepository =
                 object : EventRepository by FakeEventRepository() {
@@ -330,7 +330,7 @@ class EventDetailViewModelTest {
                 }
             val throwingViewModel = viewModel(throwingRepository, Fixtures.meetup.id)
             runCurrent()
-            assertEquals(EventDetailUiState.Error, throwingViewModel.state.value)
+            assertEquals(EventDetailUiState.Error(offline = false), throwingViewModel.state.value)
         }
 
     @Test
@@ -706,7 +706,7 @@ class EventDetailViewModelTest {
             viewModel.onEvent(EventDetailEvent.RefreshPulled)
             runCurrent()
 
-            assertEquals(EventDetailUiState.Error, viewModel.state.value)
+            assertEquals(EventDetailUiState.Error(offline = false), viewModel.state.value)
             assertEquals(emptyList<EventDetailEffect>(), effects)
         }
 

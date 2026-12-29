@@ -36,9 +36,12 @@ internal fun NotificationSettingsRoute() {
 internal fun NotificationSettingsEffects(viewModel: NotificationSettingsViewModel) {
     val toasts = rememberToastController()
     val saveFailedMessage = stringResource(Android254Strings.NotificationSettingsSaveFailed)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
-            NotificationSettingsEffect.ShowSaveFailed -> toasts.show(ToastMessage(saveFailedMessage, ToastTone.Error))
+            is NotificationSettingsEffect.ShowSaveFailed -> {
+                toasts.show(ToastMessage(saveFailedMessage.takeIf { effect.offline } ?: serverErrorMessage, ToastTone.Error))
+            }
         }
     }
 }

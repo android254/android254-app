@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmod
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.notifications.models.NotificationSettingsDomain
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
@@ -36,7 +37,7 @@ class NotificationSettingsViewModel(
                 notificationSettingsRepository.observeSettings().collect { result ->
                     result
                         .onSuccess { setState { copy(settings = it, failed = false) } }
-                        .onFailure { setState { copy(failed = settings == null) } }
+                        .onFailure { error -> setState { copy(failed = settings == null, offline = error == DomainError.Network) } }
                 }
             }
     }
@@ -51,7 +52,7 @@ class NotificationSettingsViewModel(
         viewModelScope.launch {
             notificationSettingsRepository.updateSettings(changed).onFailure {
                 setState { copy(settings = saved) }
-                sendEffect(NotificationSettingsEffect.ShowSaveFailed)
+                sendEffect(NotificationSettingsEffect.ShowSaveFailed(offline = it == DomainError.Network))
             }
             setState { copy(saving = false) }
         }

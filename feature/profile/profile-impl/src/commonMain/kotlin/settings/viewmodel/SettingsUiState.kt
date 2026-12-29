@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.theme.models.ThemeDomain
 data class SettingsUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val offline: Boolean = false,
     val profile: SettingsProfile? = null,
     val theme: ThemeDomain? = null,
     val homeChapter: SettingsChapter? = null,
@@ -40,6 +41,7 @@ enum class SettingsMessage {
     ThemeFailed,
     ChapterFailed,
     DeleteFailed,
+    ServerFailed,
 }
 
 sealed interface SettingsEvent {

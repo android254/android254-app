@@ -73,6 +73,7 @@ class InviteSpeakerViewModelTest {
             viewModel.onEvent(InviteSpeakerEvent.Invite(Fixtures.members[1].id, PanelRole.Panelist))
 
             assertTrue(viewModel.state.value.inviteFailed)
+            assertTrue(viewModel.state.value.inviteOffline)
             assertTrue(
                 viewModel.state.value.panel
                     .isEmpty(),
@@ -81,6 +82,18 @@ class InviteSpeakerViewModelTest {
 
             viewModel.onEvent(InviteSpeakerEvent.QueryChanged("am"))
             assertFalse(viewModel.state.value.inviteFailed)
+        }
+
+    @Test
+    fun `an invite the server refuses is not blamed on the connection`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            val viewModel = viewModel(panel = panel(), conditions = conditions)
+
+            viewModel.onEvent(InviteSpeakerEvent.Invite(Fixtures.members[1].id, PanelRole.Panelist))
+
+            assertTrue(viewModel.state.value.inviteFailed)
+            assertFalse(viewModel.state.value.inviteOffline)
         }
 
     @Test

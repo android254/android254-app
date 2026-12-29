@@ -20,6 +20,9 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainException
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.InlineNote
@@ -36,6 +39,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.talks.impl.DeleteTalkDialog
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksEvent
@@ -62,7 +66,7 @@ internal fun MyTalksContent(
     val spacing = Android254Theme.spacing
     val refresh = items.loadState.refresh
     val loading = refresh is LoadState.Loading && items.itemCount == 0
-    val failed = refresh is LoadState.Error && items.itemCount == 0
+    val failure = (refresh as? LoadState.Error)?.takeIf { items.itemCount == 0 }
     val empty = refresh is LoadState.NotLoading && items.itemCount == 0
     Android254Scaffold(
         modifier = modifier,
@@ -91,12 +95,12 @@ internal fun MyTalksContent(
                     items(count = SKELETON_ROWS, key = { "skeleton-$it" }) { SkeletonListItem() }
                 }
 
-                failed -> {
+                failure != null -> {
                     item(key = "error") {
                         StateMessage(
                             type = StateMessageType.Error,
                             title = stringResource(Android254Strings.TalksMineErrorTitle),
-                            body = stringResource(Android254Strings.TalksMineErrorBody),
+                            body = failureText(failure.error.isNetworkFailure(), whenOffline = Android254Strings.TalksMineErrorBody),
                             actionLabel = stringResource(Android254Strings.TalksMineTryAgain),
                             onAction = { onEvent(MyTalksEvent.RetryClicked) },
                             modifier = Modifier.fillMaxWidth(),
@@ -380,6 +384,7 @@ private class MyTalksPreviewProvider : PreviewParameterProvider<MyTalksSample> {
             previewNotSent,
             MyTalksSample(MyTalksUiState(), emptyList()),
             MyTalksSample(MyTalksUiState(), emptyList(), LoadState.Error(IllegalStateException("Preview failure"))),
+            MyTalksSample(MyTalksUiState(), emptyList(), LoadState.Error(DomainException(DomainError.Network))),
             MyTalksSample(MyTalksUiState(), emptyList(), LoadState.Loading),
         )
 }

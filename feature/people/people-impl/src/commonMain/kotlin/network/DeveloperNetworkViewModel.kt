@@ -20,6 +20,7 @@ import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.repository.ConnectionRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -271,8 +272,8 @@ class DeveloperNetworkViewModel(
                             DeveloperNetworkEffect.RequestSent(firstName)
                         },
                     )
-                }.onFailure {
-                    sheet.value = current.copy(sending = false, failed = true)
+                }.onFailure { error ->
+                    sheet.value = current.copy(sending = false, failed = true, offline = error == DomainError.Network)
                 }
         }
     }
