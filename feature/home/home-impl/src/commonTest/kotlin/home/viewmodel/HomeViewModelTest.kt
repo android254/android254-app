@@ -27,7 +27,6 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
-import ke.kotlinke.android254.core.testing.fakes.FakeCheckInAvailability
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeClipboardService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
@@ -861,18 +860,6 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `an organiser without check in gets the member home on the day`() =
-        runTest {
-            val viewModel = viewModel(clock = movingClock(eat(23, 10, 0)), organiser = true, checkInAvailable = false)
-            runCurrent()
-
-            val state = viewModel.state.value
-            assertFalse(state.isOrganiser)
-            assertNotNull(state.eventDay?.ticket)
-            assertNull(state.eventDay?.checkIn)
-        }
-
-    @Test
     fun `the greeting follows the clock on resume`() =
         runTest {
             val clock = JumpingClock(testScheduler, MORNING_IN_NAIROBI)
@@ -1163,7 +1150,6 @@ class HomeViewModelTest {
         eventRepository: EventRepository? = null,
         organiser: Boolean = false,
         checkIns: CheckInRepository = FakeCheckInRepository(session),
-        checkInAvailable: Boolean = true,
         members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser)), conditions = conditions),
     ): HomeViewModel =
         HomeViewModel(
@@ -1177,7 +1163,6 @@ class HomeViewModelTest {
             clipboardService = clipboard,
             connectivityMonitor = connectivity,
             checkInRepository = checkIns,
-            checkInAvailability = FakeCheckInAvailability(checkInAvailable),
             clock = clock,
             timeZone = Eat,
         )

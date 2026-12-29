@@ -1,17 +1,22 @@
 import { invalid, json } from "./http.ts";
 import { failOn, type MemberContext } from "./supabase.ts";
 
+export function idempotencyKey(req: Request): string | null {
+  const key = req.headers.get("Idempotency-Key")?.trim() ?? "";
+  if (key.length > 200) {
+    throw invalid(null, "The Idempotency-Key header is too long.");
+  }
+  return key.length === 0 ? null : key;
+}
+
 export async function idempotent(
   req: Request,
   { client, memberId }: MemberContext,
   write: () => Promise<Response>,
 ): Promise<Response> {
-  const key = req.headers.get("Idempotency-Key")?.trim() ?? "";
-  if (key.length === 0) {
+  const key = idempotencyKey(req);
+  if (key === null) {
     return write();
-  }
-  if (key.length > 200) {
-    throw invalid(null, "The Idempotency-Key header is too long.");
   }
   const stored = await client
     .from("idempotency_keys")

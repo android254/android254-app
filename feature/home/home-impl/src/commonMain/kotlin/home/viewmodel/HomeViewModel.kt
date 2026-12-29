@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
@@ -84,14 +83,13 @@ class HomeViewModel(
     private val clipboardService: ClipboardService,
     private val connectivityMonitor: ConnectivityMonitor,
     private val checkInRepository: CheckInRepository,
-    private val checkInAvailability: CheckInAvailability,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
-) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState(roleKnown = !checkInAvailability.isAvailable)) {
+) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState(roleKnown = false)) {
     private val attempts = MutableStateFlow(0)
     private val sheetOpen = MutableStateFlow(false)
     private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
-    private val isOrganiser = MutableStateFlow(false.takeUnless { checkInAvailability.isAvailable })
+    private val isOrganiser = MutableStateFlow<Boolean?>(null)
     private val roleAttempts = MutableStateFlow(0)
     private val countAttempts = MutableStateFlow(0)
     private var roleFailed = false
@@ -309,7 +307,7 @@ class HomeViewModel(
                             roleFailed = false
                             val firstName = member.firstName.takeIf { it.isNotBlank() }
                             val newMember = isNewMember(member.joinedOn, clock.now().toEatDate())
-                            val organiser = member.isOrganiser && checkInAvailability.isAvailable
+                            val organiser = member.isOrganiser
                             isOrganiser.value = organiser
                             setState {
                                 copy(
@@ -320,7 +318,7 @@ class HomeViewModel(
                             }
                         }.onFailure { error ->
                             val guest = error == DomainError.Unauthorized
-                            roleFailed = !guest && checkInAvailability.isAvailable
+                            roleFailed = !guest
                             val organiser = !guest && isOrganiser.value == true
                             isOrganiser.value = organiser
                             setState {

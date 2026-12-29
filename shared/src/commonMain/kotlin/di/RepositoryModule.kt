@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.di
 
+import ke.kotlinke.android254.core.data.attendance.NetworkCheckInRepository
 import ke.kotlinke.android254.core.data.attendance.OfflineFirstRsvpRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
@@ -10,7 +11,6 @@ import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
-import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
@@ -36,18 +36,13 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
-import ke.kotlinke.android254.demo.DemoCheckInAvailability
 import ke.kotlinke.android254.demo.DemoModeSwitch
-import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-// Fakes until each real repository lands. To switch one, replace its line with the class dataModule already binds, e.g.
-// single<JobRepository> { get<OfflineFirstJobRepository>() }
-// Real now: MemberRepository, ChapterRepository, TopicRepository, EventRepository, RsvpRepository,
-// NotificationRepository, JobRepository, ConnectionRepository and TalkSubmissionRepository, served by the Supabase
-// Edge Functions in backend/. The talk repository is also bound as Resendable.
+// Every repository is real outside demo mode, served by the Supabase Edge Functions in backend/. The talk repository is
+// also bound as Resendable.
 // Lambda: a second singleOf on the class would build a second instance, so this forwards to dataModule's binding.
 val repositoryModule =
     module {
@@ -55,14 +50,18 @@ val repositoryModule =
         // Lambda: FakeConditions has a defaulted parameter, so no reference resolves it. Every fake shares it.
         single { FakeConditions() }
         singleOf(::DemoModeSwitch)
-        singleOf(::DemoCheckInAvailability) { bind<CheckInAvailability>() }
         single<ChapterRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeChapterRepository(get(), conditions = get())
                 else -> get<OfflineFirstChapterRepository>()
             }
         }
-        single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get(), clock = get()) }
+        single<CheckInRepository> {
+            when {
+                get<DemoModeSwitch>().enabled -> FakeCheckInRepository(get(), conditions = get(), clock = get())
+                else -> get<NetworkCheckInRepository>()
+            }
+        }
         single<ConnectionRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeConnectionRepository(get(), conditions = get())

@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-29):** The ticket endpoint and the four check-in endpoints are Live, and the app uses them outside demo mode. No shapes changed. `qrPayload` now ends with `-` and the ticket's `shortCode`, so scanning a ticket and typing its code count as the same check-in when the app retries. An organiser gets a ticket without an RSVP. Organisers being `GOING` without a `POST`, and not taking up seats, is still Pending.
 - **v0.1, draft (2026-12-29):** Organisers manage meetups. Added the `/v1/organiser` endpoints (see "Managing meetups") and `GET /v1/calendar/meetups.ics`, a calendar feed of every published meetup. `Event` gains `topics` and `organisers`. `Event.status` gains `DRAFT`, which only the organiser endpoints return. `Notification.type` gains `EVENT_ANNOUNCED`.
 - **v0.1, draft (2026-12-29):** Members can use their own profile photo. Added `PUT /v1/me/photo` and `DELETE /v1/me/photo`. `avatarUrl` can now be an address in our own storage as well as GitHub's. The website and the app use them. The app also lists and unblocks blocked members now (`GET /v1/me/blocks`, `DELETE /v1/me/blocks/{memberId}`).
 - **v0.1, draft (2026-12-28):** The call for speakers is open all year, and a talk can have a `preferredMonth`. Added `GET /v1/me/talk-months`, the months a talk can be for. The backend no longer refuses a talk after 10 Feb 2027. The app has no close date either, and offers the months in its form (#291).
@@ -560,11 +561,11 @@ Covers `RsvpRepository` and `CheckInRepository` (R8, R11). Models: `Rsvp`, `Rsvp
 | `GET /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `NOT_RESPONDED` when the member has not RSVP'd) | `NOT_FOUND` (event), `UNAUTHORIZED` | `RsvpRepository.observeRsvp(eventId)` | Live |
 | `POST /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`GOING` or `WAITLISTED`) | `NOT_FOUND`, `CONFLICT` (already RSVP'd), `VALIDATION_FAILED` (event cancelled) **Open:** whether a cancelled event uses `VALIDATION_FAILED` or its own code. | `RsvpRepository.rsvp(eventId)` | Live |
 | `DELETE /v1/events/{eventId}/rsvp` | **Token.** none | `Rsvp` (`status` `CANCELLED`) | `NOT_FOUND` | `RsvpRepository.cancelRsvp(eventId)` | Live |
-| `GET /v1/events/{eventId}/ticket` | **Token.** none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` | Pending |
-| `POST /v1/events/{eventId}/check-ins` | **Token.** `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` | Pending |
-| `POST /v1/events/{eventId}/check-ins/undo` | **Token.** none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` | Pending |
-| `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` | Pending |
-| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` | Pending |
+| `GET /v1/events/{eventId}/ticket` | **Token.** none | `Ticket` | `NOT_FOUND` (no ticket yet, or an `ONLINE` event), `UNAUTHORIZED` | `RsvpRepository.observeTicket(eventId)` | Live |
+| `POST /v1/events/{eventId}/check-ins` | **Token.** `{ "type": "QR_PAYLOAD", "value": "..." }` or `{ "type": "SHORT_CODE", "value": "AB12CD" }` | `CheckInResult` | `NOT_FOUND` (event), `FORBIDDEN` (not an organiser), `VALIDATION_FAILED` (malformed code), `CONFLICT` (an `ONLINE` event has no door check-in) | `CheckInRepository.checkIn(eventId, qrPayloadOrCode)` | Live |
+| `POST /v1/events/{eventId}/check-ins/undo` | **Token.** none | `CheckInResult` (the check-in that was undone) | `CONFLICT` (nothing to undo), `FORBIDDEN`, `NOT_FOUND` (event) | `CheckInRepository.undoLastCheckIn(eventId)` | Live |
+| `GET /v1/events/{eventId}/check-in-summary` | **Token.** none | `CheckInSummary` | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeSummary(eventId)` | Live |
+| `GET /v1/events/{eventId}/check-ins/recent?cursor=&limit=` | **Token.** none | Paginated `CheckInResult`; ordered by newest first | `NOT_FOUND`, `FORBIDDEN` | `CheckInRepository.observeRecentCheckIns(eventId)` | Live |
 
 All four check-in endpoints return `FORBIDDEN` when the caller isn't an organiser.
 
@@ -572,9 +573,9 @@ A check-in that is not on the list, or is already checked in, returns `200` with
 
 **Decided:** `FORBIDDEN` (`403`, not an organiser) maps to `DomainError.Forbidden`. Undo with nothing to undo is `CONFLICT` (`409`), which maps to `DomainError.Conflict`.
 
-**Open:** `observeRecentCheckIns` returns `CheckInResult` items. The app expects `CHECKED_IN` items only, and the backend may send others.
+**Decided:** `check-ins/recent` returns `CHECKED_IN` items only.
 
-**Decided (2026-12-20):** organisers are always `GOING`, on every event, in person or online. Status: Pending, the backend doesn't do this yet.
+**Decided (2026-12-20):** organisers are always `GOING`, on every event, in person or online. Status: Pending. The backend gives organisers a ticket for an in-person event, but not the rest yet.
 - `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser without a `POST`, and an in-person event gives them a `Ticket`. The app shows organisers "You're organising" with no RSVP or cancel buttons, and shows their ticket on Home only.
 - Organisers don't take up seats: `goingCount` and the seats left against `capacity` count attendees only. A 50-seat event holds 50 attendees plus the organisers.
 - An `ONLINE` event has no attendee limit (`capacity` is `null`), no ticket and no door check-in. RSVP adds it to the member's calendar, as for an in-person event.
@@ -609,7 +610,7 @@ A check-in that is not on the list, or is already checked in, returns `200` with
   "entryType": "GENERAL",
   "hall": "Hall A",
   "floor": "2",
-  "qrPayload": "A254:tkt_9981:sig_3f9a",
+  "qrPayload": "A254:tkt_9981-AB12CD",
   "shortCode": "AB12CD"
 }
 ```
@@ -1037,7 +1038,7 @@ Home has no endpoints of its own. It reads the endpoints below through the domai
 | People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
 | Submit a talk shortcut meta ("Open all year") | none: fixed text in the app (see Call for Speakers rules) | none | App-defined |
 | Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |
-| Event-day ticket card | `GET /v1/events/{eventId}/ticket` | `RsvpRepository.observeTicket(eventId)` | Pending |
+| Event-day ticket card | `GET /v1/events/{eventId}/ticket` | `RsvpRepository.observeTicket(eventId)` | Live |
 | Event-day now and next (sessions) | `GET /v1/events/{eventId}/sessions` | `EventRepository.observeSessions(eventId)` | Live |
 | Event-day venue, Wi-Fi and host | `Event.location.venue` (including `wifi`) and `Event.sponsors` with role `HOST`, from the next meetup | (from the event) | Live, with the event |
 
