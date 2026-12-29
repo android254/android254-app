@@ -35,6 +35,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.organise.impl.MeetupStageBadge
+import ke.kotlinke.android254.feature.organise.impl.loadFailedBody
 import ke.kotlinke.android254.feature.organise.impl.mymeetups.viewmodel.MeetupRow
 import ke.kotlinke.android254.feature.organise.impl.mymeetups.viewmodel.MyMeetupsEvent
 import ke.kotlinke.android254.feature.organise.impl.mymeetups.viewmodel.MyMeetupsUiState
@@ -71,7 +72,7 @@ internal fun MyMeetupsContent(
                         StateMessage(
                             type = StateMessageType.Error,
                             title = stringResource(Android254Strings.OrganiseErrorTitle),
-                            body = stringResource(Android254Strings.OrganiseErrorBody),
+                            body = loadFailedBody(state.offline),
                             actionLabel = stringResource(Android254Strings.OrganiseTryAgain),
                             onAction = { onEvent(MyMeetupsEvent.RetryClicked) },
                             modifier = Modifier.fillMaxWidth(),
@@ -220,6 +221,7 @@ private class MyMeetupsPreviewProvider : PreviewParameterProvider<MyMeetupsUiSta
             MyMeetupsUiState(loading = false, hasCalendar = true),
             MyMeetupsUiState(),
             MyMeetupsUiState(loading = false, failed = true),
+            MyMeetupsUiState(loading = false, failed = true, offline = true),
         )
 }
 

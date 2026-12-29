@@ -1138,6 +1138,7 @@
     <string name="organise_seats">%1$d of %2$d seats taken</string>
     <string name="organise_error_title">Couldn’t load your meetups</string>
     <string name="organise_error_body">Check your connection and try again.</string>
+    <string name="organise_server_error">Something went wrong on our side. Try again in a little while.</string>
     <string name="organise_try_again">Try again</string>
     <string name="organise_refresh_failed">Couldn’t refresh. Check your connection and try again.</string>
     <string name="organise_calendar_title">Android254 calendar</string>
@@ -1170,7 +1171,7 @@
     <string name="organise_publishing">Publishing…</string>
     <string name="organise_publish_confirm_title">Publish this meetup?</string>
     <string name="organise_publish_confirm_body">Anyone can see it and RSVP. Nobody is notified until you announce it.</string>
-    <string name="organise_published">Meetup published. Announce it to tell members.</string>
+    <string name="organise_published">Meetup published</string>
     <string name="organise_publish_refused">Its start time has passed, or someone published it already. Check the date.</string>
     <string name="organise_announce">Announce it</string>
     <string name="organise_announcing">Sending…</string>

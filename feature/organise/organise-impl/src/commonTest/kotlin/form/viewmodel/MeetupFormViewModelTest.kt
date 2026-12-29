@@ -156,7 +156,7 @@ class MeetupFormViewModelTest {
             conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
             viewModel.onEvent(MeetupFormEvent.SaveClicked)
 
-            assertEquals(MeetupFormEffect.SaveFailed, viewModel.effects.flow.first())
+            assertEquals(MeetupFormEffect.SaveFailed(offline = true), viewModel.effects.flow.first())
             assertEquals("Nairobi meetup", viewModel.state.value.form.title)
             assertTrue(viewModel.state.value.canSave)
         }
@@ -203,12 +203,23 @@ class MeetupFormViewModelTest {
             val conditions = FakeConditions(FakeConditionsState(offline = true))
             val viewModel = viewModel(FakeManagedEventRepository(conditions = conditions), eventId = OrganiserFixtures.draft.id)
             assertTrue(viewModel.state.value.failed)
+            assertTrue(viewModel.state.value.offline)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(MeetupFormEvent.RetryClicked)
 
             assertFalse(viewModel.state.value.failed)
             assertEquals(OrganiserFixtures.draft.title, viewModel.state.value.form.title)
+        }
+
+    @Test
+    fun `a load that fails on the backend is not blamed on the connection`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.NotFound))
+            val viewModel = viewModel(FakeManagedEventRepository(conditions = conditions), eventId = OrganiserFixtures.draft.id)
+
+            assertTrue(viewModel.state.value.failed)
+            assertFalse(viewModel.state.value.offline)
         }
 
     private fun MeetupFormViewModel.fill() {

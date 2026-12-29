@@ -105,7 +105,10 @@ internal fun PosterSection(
             }
         }
         HelpText(stringResource(Android254Strings.OrganiseFormPosterHelp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+            verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+        ) {
             Button(text = label, onClick = onPick, style = ButtonStyle.Outlined, enabled = enabled)
             if (poster != MeetupPoster.None) {
                 Button(

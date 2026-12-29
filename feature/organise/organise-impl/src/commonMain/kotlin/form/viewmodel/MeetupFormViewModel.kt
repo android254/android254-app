@@ -74,15 +74,17 @@ internal class MeetupFormViewModel(
         setState { copy(loading = true, failed = false) }
         viewModelScope.launch {
             coroutineScope {
+                var offline = false
+                val noteOffline: (DomainError) -> Unit = { error -> offline = offline || error == DomainError.Network }
                 val me = async { members.observeMe().first().getOrNull() }
-                val team = async { choices.team().getOrNull() }
-                val venues = async { choices.venues().getOrNull() }
-                val source = (eventId ?: copiedFrom)?.let { id -> async { meetups.event(id).getOrNull() } }
+                val team = async { choices.team().onFailure(noteOffline).getOrNull() }
+                val venues = async { choices.venues().onFailure(noteOffline).getOrNull() }
+                val source = (eventId ?: copiedFrom)?.let { id -> async { meetups.event(id).onFailure(noteOffline).getOrNull() } }
                 val event = source?.await()
                 val teamList = team.await()
                 val venueList = venues.await()
                 if (teamList == null || venueList == null || (source != null && event == null)) {
-                    setState { copy(loading = false, failed = true) }
+                    setState { copy(loading = false, failed = true, offline = offline) }
                 } else {
                     show(event, me.await(), teamList, venueList)
                 }
@@ -260,7 +262,7 @@ internal class MeetupFormViewModel(
             when {
                 field != null -> MeetupFormEffect.CheckAnswers
                 error is DomainError.Conflict -> MeetupFormEffect.SaveRefused
-                else -> MeetupFormEffect.SaveFailed
+                else -> MeetupFormEffect.SaveFailed(offline = error == DomainError.Network)
             },
         )
     }

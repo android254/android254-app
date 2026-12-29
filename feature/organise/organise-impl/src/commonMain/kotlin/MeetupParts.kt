@@ -44,6 +44,13 @@ internal fun seatsLabel(
         else -> stringResource(Android254Strings.OrganiseSeats, goingCount, capacity)
     }
 
+@Composable
+internal fun loadFailedBody(offline: Boolean): String =
+    when {
+        offline -> stringResource(Android254Strings.OrganiseErrorBody)
+        else -> stringResource(Android254Strings.OrganiseServerError)
+    }
+
 @Android254ComponentPreviews
 @Composable
 private fun MeetupStageBadgePreview() {

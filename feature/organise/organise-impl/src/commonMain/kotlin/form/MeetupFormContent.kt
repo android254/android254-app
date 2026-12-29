@@ -40,6 +40,7 @@ import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.MeetupPicker
 import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.MeetupProblem
 import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.MeetupVenue
 import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.MeetupVenueChoice
+import ke.kotlinke.android254.feature.organise.impl.loadFailedBody
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
@@ -105,7 +106,7 @@ internal fun MeetupFormContent(
                     StateMessage(
                         type = StateMessageType.Error,
                         title = stringResource(Android254Strings.OrganiseFormLoadError),
-                        body = stringResource(Android254Strings.OrganiseErrorBody),
+                        body = loadFailedBody(state.offline),
                         actionLabel = stringResource(Android254Strings.OrganiseTryAgain),
                         onAction = { onEvent(MeetupFormEvent.RetryClicked) },
                         modifier = Modifier.fillMaxWidth(),

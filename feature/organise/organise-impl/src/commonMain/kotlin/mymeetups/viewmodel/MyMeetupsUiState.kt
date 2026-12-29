@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 internal data class MyMeetupsUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val offline: Boolean = false,
     val drafts: List<MeetupRow> = emptyList(),
     val upcoming: List<MeetupRow> = emptyList(),
     val earlier: List<MeetupRow> = emptyList(),
@@ -46,5 +47,7 @@ internal sealed interface MyMeetupsEffect {
 
     data object CalendarCopyFailed : MyMeetupsEffect
 
-    data object RefreshFailed : MyMeetupsEffect
+    data class RefreshFailed(
+        val offline: Boolean,
+    ) : MyMeetupsEffect
 }

@@ -1103,6 +1103,7 @@ object Android254Strings {
     val OrganiseSeats: StringResource get() = Res.string.organise_seats
     val OrganiseErrorTitle: StringResource get() = Res.string.organise_error_title
     val OrganiseErrorBody: StringResource get() = Res.string.organise_error_body
+    val OrganiseServerError: StringResource get() = Res.string.organise_server_error
     val OrganiseTryAgain: StringResource get() = Res.string.organise_try_again
     val OrganiseRefreshFailed: StringResource get() = Res.string.organise_refresh_failed
     val OrganiseCalendarTitle: StringResource get() = Res.string.organise_calendar_title

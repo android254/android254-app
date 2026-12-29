@@ -35,6 +35,7 @@ internal fun MeetupFormRoute(key: MeetupFormKey) {
     val withoutPosterMessage = stringResource(Android254Strings.OrganiseFormSavedWithoutPoster)
     val checkMessage = stringResource(Android254Strings.OrganiseFormCheck)
     val failedMessage = stringResource(Android254Strings.OrganiseFormSaveFailed)
+    val serverErrorMessage = stringResource(Android254Strings.OrganiseServerError)
     val refusedMessage = stringResource(Android254Strings.OrganiseFormSaveRefused)
     val unreadableMessage = stringResource(Android254Strings.OrganiseFormPosterUnreadable)
     val posterPicker = rememberPhotoPicker(PhotoShape.Poster) { poster -> viewModel.onEvent(MeetupFormEvent.PosterPicked(poster.getOrNull())) }
@@ -67,8 +68,8 @@ internal fun MeetupFormRoute(key: MeetupFormKey) {
                 toasts.show(ToastMessage(checkMessage, ToastTone.Error))
             }
 
-            MeetupFormEffect.SaveFailed -> {
-                toasts.show(ToastMessage(failedMessage, ToastTone.Error))
+            is MeetupFormEffect.SaveFailed -> {
+                toasts.show(ToastMessage(failedMessage.takeIf { effect.offline } ?: serverErrorMessage, ToastTone.Error))
             }
 
             MeetupFormEffect.SaveRefused -> {

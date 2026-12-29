@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventDomain
 import ke.kotlinke.android254.core.domain.organiser.models.stageAt
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -54,10 +55,11 @@ internal class MyMeetupsViewModel(
                 repository
                     .events()
                     .onSuccess(::show)
-                    .onFailure {
-                        setState { copy(loading = false, failed = !hasMeetups) }
+                    .onFailure { error ->
+                        val offline = error == DomainError.Network
+                        setState { copy(loading = false, failed = !hasMeetups, offline = offline) }
                         if (hasMeetups) {
-                            sendEffect(MyMeetupsEffect.RefreshFailed)
+                            sendEffect(MyMeetupsEffect.RefreshFailed(offline))
                         }
                     }
             }

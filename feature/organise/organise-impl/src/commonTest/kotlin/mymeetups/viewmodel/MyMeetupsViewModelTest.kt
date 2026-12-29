@@ -75,12 +75,23 @@ class MyMeetupsViewModelTest {
             val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
             val viewModel = opened(FakeManagedEventRepository(conditions = conditions))
             assertTrue(viewModel.state.value.failed)
+            assertTrue(viewModel.state.value.offline)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(MyMeetupsEvent.RetryClicked)
 
             assertFalse(viewModel.state.value.failed)
             assertEquals(1, viewModel.state.value.upcoming.size)
+        }
+
+    @Test
+    fun `a problem on the backend is not blamed on the connection`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.NotFound))
+            val viewModel = opened(FakeManagedEventRepository(conditions = conditions))
+
+            assertTrue(viewModel.state.value.failed)
+            assertFalse(viewModel.state.value.offline)
         }
 
     @Test
@@ -92,7 +103,7 @@ class MyMeetupsViewModelTest {
 
             viewModel.onEvent(MyMeetupsEvent.Opened)
 
-            assertEquals(MyMeetupsEffect.RefreshFailed, viewModel.effects.flow.first())
+            assertEquals(MyMeetupsEffect.RefreshFailed(offline = true), viewModel.effects.flow.first())
             assertFalse(viewModel.state.value.failed)
             assertEquals(1, viewModel.state.value.upcoming.size)
         }

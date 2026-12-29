@@ -155,13 +155,25 @@ class ManageMeetupViewModelTest {
 
             viewModel.confirm(MeetupAction.Publish)
 
-            assertEquals(ManageMeetupEffect.ActionFailed, viewModel.effects.flow.first())
+            assertEquals(ManageMeetupEffect.ActionFailed(offline = true), viewModel.effects.flow.first())
             assertEquals(
                 EventStageDomain.Draft,
                 viewModel.state.value.meetup
                     ?.stage,
             )
             assertNull(viewModel.state.value.running)
+        }
+
+    @Test
+    fun `an action that fails on the backend is not blamed on the connection`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel = opened(OrganiserFixtures.draft.id, FakeManagedEventRepository(conditions = conditions))
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+
+            viewModel.confirm(MeetupAction.Publish)
+
+            assertEquals(ManageMeetupEffect.ActionFailed(offline = false), viewModel.effects.flow.first())
         }
 
     @Test
@@ -183,6 +195,7 @@ class ManageMeetupViewModelTest {
             val conditions = FakeConditions(FakeConditionsState(offline = true))
             val viewModel = opened(OrganiserFixtures.draft.id, FakeManagedEventRepository(conditions = conditions))
             assertTrue(viewModel.state.value.failed)
+            assertTrue(viewModel.state.value.offline)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(ManageMeetupEvent.RetryClicked)

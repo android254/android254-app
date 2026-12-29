@@ -18,6 +18,7 @@ internal data class MeetupFormUiState(
     val mode: MeetupFormMode,
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val offline: Boolean = false,
     val form: MeetupForm = MeetupForm(),
     val poster: MeetupPoster = MeetupPoster.None,
     val problems: Map<MeetupField, MeetupProblem> = emptyMap(),
@@ -195,7 +196,9 @@ internal sealed interface MeetupFormEffect {
 
     data object CheckAnswers : MeetupFormEffect
 
-    data object SaveFailed : MeetupFormEffect
+    data class SaveFailed(
+        val offline: Boolean,
+    ) : MeetupFormEffect
 
     data object SaveRefused : MeetupFormEffect
 

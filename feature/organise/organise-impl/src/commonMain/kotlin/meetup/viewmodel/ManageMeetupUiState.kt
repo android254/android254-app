@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 internal data class ManageMeetupUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val offline: Boolean = false,
     val meetup: MeetupDetails? = null,
     val confirming: MeetupAction? = null,
     val running: MeetupAction? = null,
@@ -82,7 +83,11 @@ internal sealed interface ManageMeetupEffect {
         val action: MeetupAction,
     ) : ManageMeetupEffect
 
-    data object ActionFailed : ManageMeetupEffect
+    data class ActionFailed(
+        val offline: Boolean,
+    ) : ManageMeetupEffect
 
-    data object RefreshFailed : ManageMeetupEffect
+    data class RefreshFailed(
+        val offline: Boolean,
+    ) : ManageMeetupEffect
 }

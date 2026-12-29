@@ -47,6 +47,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.organise.impl.MeetupStageBadge
 import ke.kotlinke.android254.feature.organise.impl.POSTER_RATIO
+import ke.kotlinke.android254.feature.organise.impl.loadFailedBody
 import ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel.ManageMeetupEvent
 import ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel.ManageMeetupUiState
 import ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel.MeetupAction
@@ -85,7 +86,7 @@ internal fun ManageMeetupContent(
                     StateMessage(
                         type = StateMessageType.Error,
                         title = stringResource(Android254Strings.OrganiseMeetupError),
-                        body = stringResource(Android254Strings.OrganiseErrorBody),
+                        body = loadFailedBody(state.offline),
                         actionLabel = stringResource(Android254Strings.OrganiseTryAgain),
                         onAction = { onEvent(ManageMeetupEvent.RetryClicked) },
                         modifier = Modifier.fillMaxWidth(),
@@ -144,7 +145,10 @@ private fun MeetupSections(
                     false -> stringResource(Android254Strings.OrganiseOnlyCancel)
                 },
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+                verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+            ) {
                 if (meetup.canCancel) {
                     ActionButton(action = MeetupAction.Cancel, running = running, style = ButtonStyle.Outlined, onEvent = onEvent)
                 }

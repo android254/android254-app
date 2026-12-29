@@ -964,7 +964,8 @@ expect "A member of the chapter gets the announcement" 200 \
 call POST "/organiser/events/$MEETUP_ID/announce" "$TOKEN"
 expect "POST …/announce again is a conflict" 409 '.code == "CONFLICT"'
 
-call POST /organiser/events "$TOKEN" "$(meetup "{\"title\": \"Smoke copy\", \"copiedFromEventId\": \"$MEETUP_ID\"}")"
+COPY="$(jq -nc --arg id "$MEETUP_ID" '{title: "Smoke copy", copiedFromEventId: $id}')"
+call POST /organiser/events "$TOKEN" "$(meetup "$COPY")"
 expect "POST a copy starts a draft with its own poster" 201 \
   ".status == \"DRAFT\" and (.coverImageUrl | test(\"event-posters\")) and .coverImageUrl != \"$POSTER\""
 COPY_ID="$(jq -r .id <<<"$BODY")"

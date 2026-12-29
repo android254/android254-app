@@ -58,11 +58,12 @@ internal class ManageMeetupViewModel(
                 repository
                     .event(eventId)
                     .onSuccess(::show)
-                    .onFailure {
+                    .onFailure { error ->
                         val hasMeetup = state.value.meetup != null
-                        setState { copy(loading = false, failed = !hasMeetup) }
+                        val offline = error == DomainError.Network
+                        setState { copy(loading = false, failed = !hasMeetup, offline = offline) }
                         if (hasMeetup) {
-                            sendEffect(ManageMeetupEffect.RefreshFailed)
+                            sendEffect(ManageMeetupEffect.RefreshFailed(offline))
                         }
                     }
             }
@@ -110,7 +111,7 @@ internal class ManageMeetupViewModel(
                 }
 
                 else -> {
-                    sendEffect(ManageMeetupEffect.ActionFailed)
+                    sendEffect(ManageMeetupEffect.ActionFailed(offline = error == DomainError.Network))
                 }
             }
         }

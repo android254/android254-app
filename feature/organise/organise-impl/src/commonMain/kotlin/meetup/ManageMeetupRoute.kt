@@ -34,6 +34,7 @@ internal fun ManageMeetupRoute(eventId: EventId) {
     val removedMessage = stringResource(Android254Strings.OrganiseRemoved)
     val failedMessage = stringResource(Android254Strings.OrganiseActionFailed)
     val refreshFailedMessage = stringResource(Android254Strings.OrganiseRefreshFailed)
+    val serverErrorMessage = stringResource(Android254Strings.OrganiseServerError)
     val refusedMessages =
         mapOf(
             MeetupAction.Publish to stringResource(Android254Strings.OrganisePublishRefused),
@@ -72,12 +73,12 @@ internal fun ManageMeetupRoute(eventId: EventId) {
                 toasts.show(ToastMessage(refusedMessages.getValue(effect.action), ToastTone.Error))
             }
 
-            ManageMeetupEffect.ActionFailed -> {
-                toasts.show(ToastMessage(failedMessage, ToastTone.Error))
+            is ManageMeetupEffect.ActionFailed -> {
+                toasts.show(ToastMessage(failedMessage.takeIf { effect.offline } ?: serverErrorMessage, ToastTone.Error))
             }
 
-            ManageMeetupEffect.RefreshFailed -> {
-                toasts.show(ToastMessage(refreshFailedMessage, ToastTone.Error))
+            is ManageMeetupEffect.RefreshFailed -> {
+                toasts.show(ToastMessage(refreshFailedMessage.takeIf { effect.offline } ?: serverErrorMessage, ToastTone.Error))
             }
         }
     }
