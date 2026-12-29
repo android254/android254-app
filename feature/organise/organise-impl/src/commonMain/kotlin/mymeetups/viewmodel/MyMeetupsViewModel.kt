@@ -9,11 +9,12 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.platform.clipboard.ClipboardService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.organise.api.ManageMeetupKey
 import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
-import ke.kotlinke.android254.feature.organise.impl.rowDateLabel
 import ke.kotlinke.android254.feature.organise.impl.venueName
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -21,6 +22,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 private const val CALENDAR_LABEL = "Android254 calendar"
+private const val MONTH_LETTERS = 3
 
 internal class MyMeetupsViewModel(
     private val repository: ManagedEventRepository,
@@ -89,14 +91,23 @@ internal class MyMeetupsViewModel(
     }
 }
 
-private fun ManagedEventDomain.toRow(now: Instant): MeetupRow =
-    MeetupRow(
+private fun ManagedEventDomain.toRow(now: Instant): MeetupRow {
+    val date = startsAt.toEatDate()
+    val stage = stageAt(now)
+    return MeetupRow(
         id = id.value,
         title = title,
-        date = rowDateLabel(startsAt),
+        month = date.month.name.take(MONTH_LETTERS),
+        day = date.day.toString(),
+        timeOrYear =
+            when (stage) {
+                EventStageDomain.Draft, EventStageDomain.Upcoming -> startsAt.formatEatClockTime()
+                EventStageDomain.Past, EventStageDomain.Cancelled -> date.year.toString()
+            },
         venue = location.venueName(),
-        stage = stageAt(now),
+        stage = stage,
         announced = announcedAt != null,
         goingCount = goingCount,
         capacity = capacity,
     )
+}

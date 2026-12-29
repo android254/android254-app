@@ -272,7 +272,7 @@ class HomeViewModelTest {
     @Test
     fun `the sheet lists city chapters by name with the home chapter selected`() {
         val sheet = openSheet(viewModel())
-        val cities = Fixtures.chapters.filter { it.kind == ChapterKind.City }.sortedBy { it.name }
+        val cities = Fixtures.severalChapters.filter { it.kind == ChapterKind.City }.sortedBy { it.name }
 
         assertEquals(cities.map { it.name }, sheet.homeChapters.map { it.name })
         assertEquals(listOf(Fixtures.nairobi.name), sheet.homeChapters.filter { it.selected }.map { it.name })
@@ -295,7 +295,7 @@ class HomeViewModelTest {
             Fixtures.me.followedChapters.items
                 .map { it.id.value }
                 .toSet()
-        val others = Fixtures.chapters.filter { it.id != Fixtures.nairobi.id }.sortedBy { it.name }
+        val others = Fixtures.severalChapters.filter { it.id != Fixtures.nairobi.id }.sortedBy { it.name }
 
         assertEquals(others.map { it.id.value }, sheet.followChapters.map { it.id })
         assertEquals(others.map { it.id.value in followed }, sheet.followChapters.map { it.following })
@@ -1149,7 +1149,7 @@ class HomeViewModelTest {
     private fun viewModel(
         session: FakeSession = FakeSession(),
         events: List<Event> = Fixtures.events,
-        chapters: List<Chapter> = Fixtures.chapters,
+        chapters: List<Chapter> = Fixtures.severalChapters,
         conditions: FakeConditions = FakeConditions(),
         openCommunityTab: OpenCommunityTab = OpenCommunityTab {},
         now: Instant = MORNING_IN_NAIROBI,

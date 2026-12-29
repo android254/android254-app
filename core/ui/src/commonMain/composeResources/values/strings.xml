@@ -22,7 +22,7 @@
     <string name="events_lead_up_in_days">In %1$d days</string>
     <string name="events_lead_up_next">Next up</string>
     <string name="events_error_title">Couldn’t load events</string>
-    <string name="events_error_body">Check your connection and try again. Events you’ve RSVP’d to are saved on this device.</string>
+    <string name="events_error_body">Check your connection, or try again in a little while. Events you’ve RSVP’d to are saved on this device.</string>
     <string name="events_try_again">Try again</string>
     <string name="events_offline_note">Check your connection and try again. Events you’ve RSVP’d to are saved on this device.</string>
     <string name="events_empty_title">Nothing on this day</string>
@@ -112,7 +112,7 @@
     <string name="event_detail_wifi_password">Password</string>
     <string name="event_detail_doors_open">Doors open at %1$s EAT</string>
     <string name="event_detail_error_title">Couldn’t load this event</string>
-    <string name="event_detail_error_body">Check your connection and try again. If you’ve RSVP’d, your seat is still saved.</string>
+    <string name="event_detail_error_body">Check your connection, or try again in a little while. If you’ve RSVP’d, your seat is still saved.</string>
     <string name="event_detail_try_again">Try again</string>
     <string name="event_detail_loading">Loading event details</string>
     <string name="event_detail_online_unsupported">Online event details aren’t available yet.</string>
@@ -193,7 +193,7 @@
     <string name="talks_submit_submit">Submit</string>
     <string name="talks_submit_try_again">Try again</string>
     <string name="talks_submit_load_error_title">Couldn’t open your talk</string>
-    <string name="talks_submit_load_error_body">Check your connection and try again.</string>
+    <string name="talks_submit_load_error_body">Check your connection, or try again in a little while.</string>
     <string name="talks_submit_draft_saved">Draft saved</string>
     <string name="talks_submit_save_failed">Couldn’t save your draft. Your edits are kept.</string>
     <string name="talks_submit_submit_failed">Couldn’t submit your talk. Your edits are kept.</string>
@@ -307,7 +307,7 @@
     <string name="talks_panel_status_failed">Invite failed</string>
     <string name="talks_panel_retry">Retry</string>
     <string name="talks_panel_invite_failed_title">Invite not sent</string>
-    <string name="talks_panel_invite_failed_body">Check your connection, then try again.</string>
+    <string name="talks_panel_invite_failed_body">Check your connection, or try again in a little while.</string>
     <string name="talks_invite_title">Invite a speaker</string>
     <string name="talks_invite_overline">Panel · %1$d of 5 speakers</string>
     <string name="talks_invite_search_hint">Search members by name</string>
@@ -317,7 +317,7 @@
     <string name="talks_invite_empty_title">No members match this name</string>
     <string name="talks_invite_empty_body">Check the spelling and try again.</string>
     <string name="talks_invite_load_error_title">Couldn’t load members</string>
-    <string name="talks_invite_load_error_body">Check your connection and try again.</string>
+    <string name="talks_invite_load_error_body">Check your connection, or try again in a little while.</string>
     <string name="talks_invite_full_title">The panel is full</string>
     <string name="talks_invite_full_body">A panel takes at most four active invites.</string>
     <string name="talks_panel_invite_title">Panel invite</string>
@@ -342,7 +342,7 @@
     <string name="talks_panel_invite_leave_body">You won’t be able to rejoin or be invited to this panel again. The organisers will be told.</string>
     <string name="talks_panel_invite_stay">Stay on panel</string>
     <string name="talks_panel_invite_load_error_title">Couldn’t load this invite</string>
-    <string name="talks_panel_invite_load_error_body">Check your connection and try again.</string>
+    <string name="talks_panel_invite_load_error_body">Check your connection, or try again in a little while.</string>
     <string name="talks_panel_invite_try_again">Try again</string>
     <string name="talks_panel_invite_left">You left the panel</string>
     <string name="talks_panel_invite_respond_failed">Couldn’t send your answer. Try again.</string>
@@ -360,7 +360,7 @@
     <string name="talks_details_demo">Demo repo</string>
     <string name="talks_details_speaker_label">%1$s, %2$s, %3$s</string>
     <string name="talks_details_load_error_title">Couldn’t load this talk</string>
-    <string name="talks_details_load_error_body">Check your connection and try again.</string>
+    <string name="talks_details_load_error_body">Check your connection, or try again in a little while.</string>
     <string name="talks_details_try_again">Try again</string>
     <string name="people_label">People</string>
     <string name="people_detail_placeholder_title">Pick a member</string>
@@ -390,7 +390,7 @@
     <string name="people_no_results_title_filter">No members match this filter</string>
     <string name="people_no_results_body_filter">Switch to Everyone to see all members.</string>
     <string name="people_error_title">Couldn’t load the network</string>
-    <string name="people_error_body">Check your connection and try again.</string>
+    <string name="people_error_body">Check your connection, or try again in a little while.</string>
     <string name="people_try_again">Try again</string>
     <string name="people_offline_title">You’re offline</string>
     <string name="people_offline_body">Reconnect to see the latest members.</string>
@@ -405,7 +405,7 @@
     <string name="people_connect_notice">%1$s gets a notification and can accept or ignore your request.</string>
     <string name="people_connect_cancel">Cancel</string>
     <string name="people_connect_send">Send request</string>
-    <string name="people_connect_failed_body">Couldn’t send your request. Check your connection and try again. Your note is saved.</string>
+    <string name="people_connect_failed_body">Couldn’t send your request. Check your connection, or try again in a little while. Your note is saved.</string>
     <string name="people_request_ignore">Ignore</string>
     <string name="people_request_accept">Accept</string>
     <string name="people_request_wants_to_connect">%1$s wants to connect · %2$s</string>
@@ -447,7 +447,7 @@
     <string name="people_requests_empty_title">No requests right now</string>
     <string name="people_requests_empty_body">When someone asks to connect, you’ll see it here. You can also meet people at the next meetup with Quick connect.</string>
     <string name="people_requests_error_title">Couldn’t load requests</string>
-    <string name="people_requests_error_body">Check your connection and try again.</string>
+    <string name="people_requests_error_body">Check your connection, or try again in a little while.</string>
     <string name="people_requests_try_again">Try again</string>
     <string name="people_block_title">Block %1$s?</string>
     <string name="people_block_body">You won’t see each other in People, and %1$s can’t connect with you or send you requests.</string>
@@ -465,7 +465,7 @@
     <string name="people_blocked_empty_title">No blocked members</string>
     <string name="people_blocked_empty_body">If you block someone from their profile, they show up here. You can unblock them at any time.</string>
     <string name="people_blocked_error_title">Couldn’t load blocked members</string>
-    <string name="people_blocked_error_body">Check your connection and try again.</string>
+    <string name="people_blocked_error_body">Check your connection, or try again in a little while.</string>
     <string name="people_blocked_retry">Retry</string>
     <string name="people_toast_unblocked">%1$s unblocked</string>
     <string name="people_toast_view">View</string>
@@ -512,7 +512,7 @@
     <string name="jobs_promo_body">Post roles to 3,000+ Kenyan Android and Kotlin developers, free through March 2027.</string>
     <string name="jobs_promo_action">Post a role</string>
     <string name="jobs_error_title">Couldn’t load roles</string>
-    <string name="jobs_error_body">Check your connection and try again. Jobs you’ve saved are on this device.</string>
+    <string name="jobs_error_body">Check your connection, or try again in a little while. Jobs you’ve saved are on this device.</string>
     <string name="jobs_offline_title">You’re offline</string>
     <string name="jobs_offline_body">Reconnect to see the latest roles. Jobs you’ve saved are on this device.</string>
     <string name="jobs_try_again">Try again</string>
@@ -540,7 +540,7 @@
     <string name="jobs_detail_browse_similar">Browse similar roles</string>
     <string name="jobs_detail_closed_on">CLOSED %1$s</string>
     <string name="jobs_detail_error_title">Couldn’t load this role</string>
-    <string name="jobs_detail_error_body">Check your connection and try again.</string>
+    <string name="jobs_detail_error_body">Check your connection, or try again in a little while.</string>
     <string name="people_network_title">Your network</string>
     <string name="people_network_summary">%1$s · %2$s</string>
     <string name="people_network_connections_one">1 connection</string>
@@ -555,7 +555,7 @@
     <string name="people_connections_empty_body">Connect with someone from their profile, and they’ll show here.</string>
     <string name="people_connections_empty_action">Find members</string>
     <string name="people_connections_error_title">Couldn’t load your connections</string>
-    <string name="people_connections_error_body">Check your connection and try again.</string>
+    <string name="people_connections_error_body">Check your connection, or try again in a little while.</string>
     <string name="people_network_map_description">Network map: %1$d connections</string>
     <string name="people_network_you">You</string>
     <string name="people_network_know_each_other">Know each other</string>
@@ -578,7 +578,7 @@
     <string name="people_profile_remove_confirm">Remove</string>
     <string name="people_profile_remove_cancel">Cancel</string>
     <string name="people_profile_error_title">Couldn’t load this profile</string>
-    <string name="people_profile_error_body">Check your connection and try again.</string>
+    <string name="people_profile_error_body">Check your connection, or try again in a little while.</string>
     <string name="people_toast_remove_failed">Couldn’t remove the connection. Try again.</string>
     <string name="people_toast_mentorship_sent">Mentorship requested</string>
     <string name="people_toast_mentorship_already">You’ve already asked %1$s</string>
@@ -591,7 +591,7 @@
     <string name="onboarding_welcome_title">Karibu to Android254</string>
     <string name="onboarding_welcome_intro">East Africa’s Android and Kotlin community. Meet up, learn together and share the stage.</string>
     <string name="onboarding_welcome_developers_title">4,000+ developers</string>
-    <string name="onboarding_welcome_developers_body">Across Nairobi, Kampala and beyond</string>
+    <string name="onboarding_welcome_developers_body">In Nairobi and online</string>
     <string name="onboarding_welcome_meetups_title">Monthly meetups</string>
     <string name="onboarding_welcome_meetups_body">Talks, labs and networking</string>
     <string name="onboarding_welcome_speak_title">Speak on stage</string>
@@ -601,8 +601,8 @@
     <string name="onboarding_welcome_legal">By continuing you agree to the Android254 %1$s and %2$s.</string>
     <string name="onboarding_welcome_code_of_conduct">Code of Conduct</string>
     <string name="onboarding_welcome_terms">Terms</string>
-    <string name="onboarding_welcome_github_failed">Couldn’t connect to GitHub. Check your connection.</string>
-    <string name="onboarding_welcome_guest_failed">Couldn’t start a guest session. Check your connection.</string>
+    <string name="onboarding_welcome_github_failed">Couldn’t connect to GitHub. Check your connection, or try again in a little while.</string>
+    <string name="onboarding_welcome_guest_failed">Couldn’t start a guest session. Check your connection, or try again in a little while.</string>
     <string name="onboarding_welcome_retry">Retry</string>
     <string name="onboarding_steps_title">Set up your feed</string>
     <string name="onboarding_steps_skip">Skip for now</string>
@@ -619,7 +619,7 @@
         <item quantity="one">%1$s member</item>
         <item quantity="other">%1$s members</item>
     </plurals>
-    <string name="onboarding_chapter_save_failed">Couldn’t save your chapter. Check your connection.</string>
+    <string name="onboarding_chapter_save_failed">Couldn’t save your chapter. Check your connection, or try again in a little while.</string>
     <string name="onboarding_stack_title">What’s your stack?</string>
     <string name="onboarding_stack_title_named">Hi %1$s, what’s your stack?</string>
     <string name="onboarding_stack_intro">What do you use day to day? We’ll tune events and articles to match.</string>
@@ -631,7 +631,7 @@
     <string name="onboarding_emerging_title_named">Last one, %1$s. What’s next for you?</string>
     <string name="onboarding_emerging_intro">Pick what you’re excited to explore. You can change this any time in Profile.</string>
     <string name="onboarding_steps_enter_community">Enter community</string>
-    <string name="onboarding_topics_save_failed">Couldn’t save your topics. Check your connection.</string>
+    <string name="onboarding_topics_save_failed">Couldn’t save your topics. Check your connection, or try again in a little while.</string>
     <string name="onboarding_complete_title">Karibu!</string>
     <string name="onboarding_complete_title_named">Karibu, %1$s!</string>
     <plurals name="onboarding_complete_body">
@@ -715,7 +715,7 @@
     <string name="home_no_meetup_body">RSVP to the next Android254 meetup and it’ll show up here.</string>
     <string name="home_browse_events">Browse events</string>
     <string name="home_error_title">Couldn’t load your home feed</string>
-    <string name="home_error_body">Check your connection and try again. Your RSVPs are saved on this device.</string>
+    <string name="home_error_body">Check your connection, or try again in a little while. Your RSVPs are saved on this device.</string>
     <string name="home_try_again">Try again</string>
     <string name="session_detail_title">Session</string>
     <string name="session_detail_share">Share session</string>
@@ -727,7 +727,7 @@
     <string name="session_detail_number">Session %1$d</string>
     <string name="session_detail_minutes">%1$d min</string>
     <string name="session_detail_error_title">Couldn’t load this session</string>
-    <string name="session_detail_error_body">Check your connection and try again.</string>
+    <string name="session_detail_error_body">Check your connection, or try again in a little while.</string>
     <string name="session_detail_try_again">Try again</string>
     <string name="session_detail_loading">Loading session</string>
     <string name="session_detail_speaker">Speaker</string>
@@ -762,7 +762,7 @@
     <string name="ticket_no_ticket_title">Your ticket isn’t ready yet</string>
     <string name="ticket_no_ticket_body">We’ll show it here once it’s issued.</string>
     <string name="ticket_error_title">Couldn’t load your ticket</string>
-    <string name="ticket_error_body">Check your connection and try again.</string>
+    <string name="ticket_error_body">Check your connection, or try again in a little while.</string>
     <string name="ticket_try_again">Try again</string>
     <string name="checkin_scanner_title">Check-in</string>
     <string name="checkin_scanner_hint">Scan an attendee’s ticket</string>
@@ -772,7 +772,7 @@
     <string name="checkin_manual_code_placeholder">e.g. KK7F3Q</string>
     <string name="checkin_manual_code_help">If the QR won’t scan, type the 6-character code</string>
     <string name="checkin_manual_code_not_on_list">Not on the RSVP list. Check the code and try again.</string>
-    <string name="checkin_manual_code_failed">Couldn’t check in. Check your connection and try again.</string>
+    <string name="checkin_manual_code_failed">Couldn’t check in. Check your connection, or try again in a little while.</string>
     <string name="checkin_manual_code_failed_server">Couldn’t check in. The problem is on our side. Try again in a moment.</string>
     <string name="checkin_manual_code_submit">Check in</string>
     <string name="checkin_manual_code_retype">Check the code and try again</string>
@@ -807,7 +807,7 @@
     <string name="checkin_result_scan_next">Scan next</string>
     <string name="checkin_result_scan_again">Scan again</string>
     <string name="checkin_failed_title">Couldn’t check in</string>
-    <string name="checkin_failed_body">Check your connection and try again.</string>
+    <string name="checkin_failed_body">Check your connection, or try again in a little while.</string>
     <string name="checkin_failed_server_body">The problem is on our side. Try again in a moment.</string>
     <string name="checkin_failed_not_a_ticket_title">This isn’t an Android254 ticket</string>
     <string name="checkin_failed_not_a_ticket_body">Scan the QR code on the attendee’s ticket.</string>
@@ -854,7 +854,7 @@
     <string name="profile_talk_untitled">Untitled talk</string>
     <string name="profile_no_talks_title">No talks yet</string>
     <string name="profile_no_talks_body">First-time speakers get a mentor to help with the abstract and slides.</string>
-    <string name="profile_talks_error">Couldn’t load your talks. Check your connection and try again.</string>
+    <string name="profile_talks_error">Couldn’t load your talks. Check your connection, or try again in a little while.</string>
     <string name="profile_mentorships">Your mentorships</string>
     <string name="profile_mentorships_none">No mentorships yet</string>
     <plurals name="profile_mentors">
@@ -872,9 +872,9 @@
     <string name="profile_sign_out">Sign out</string>
     <string name="profile_signed_in_as">Signed in as %1$s</string>
     <string name="profile_error_title">Couldn’t load your profile</string>
-    <string name="profile_error_body">Check your connection and try again.</string>
+    <string name="profile_error_body">Check your connection, or try again in a little while.</string>
     <string name="profile_try_again">Try again</string>
-    <string name="profile_activity_error">Couldn’t load your journey and badges. Check your connection and try again.</string>
+    <string name="profile_activity_error">Couldn’t load your journey and badges. Check your connection, or try again in a little while.</string>
     <string name="profile_guest_title">Sign in to see your profile</string>
     <string name="profile_guest_body">Sign in with GitHub to pick topics, earn badges and submit talks.</string>
     <string name="profile_guest_action">Sign in with GitHub</string>
@@ -901,14 +901,14 @@
     <string name="topics_sheet_own_limit">You can create up to %1$d topics. Remove one to add another.</string>
     <string name="topics_sheet_limit">You can follow up to %1$d topics. Remove one to add another.</string>
     <string name="topics_sheet_save">Save topics</string>
-    <string name="topics_sheet_save_failed">Couldn’t save your topics. Check your connection and try again.</string>
+    <string name="topics_sheet_save_failed">Couldn’t save your topics. Check your connection, or try again in a little while.</string>
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_photo">Members see it beside your name, on the website too.</string>
     <string name="edit_profile_photo_change">Change photo</string>
     <string name="edit_profile_photo_saving">Saving photo…</string>
     <string name="edit_profile_photo_github">Use my GitHub photo</string>
     <string name="edit_profile_photo_saved">Photo updated</string>
-    <string name="edit_profile_photo_failed">Couldn’t save your photo. Check your connection and try again.</string>
+    <string name="edit_profile_photo_failed">Couldn’t save your photo. Check your connection, or try again in a little while.</string>
     <string name="edit_profile_photo_unreadable">Couldn’t open that picture. Try another one.</string>
     <string name="edit_profile_website">Website</string>
     <string name="edit_profile_website_help">example.com</string>
@@ -940,7 +940,7 @@
     <string name="edit_profile_cancel">Cancel</string>
     <string name="edit_profile_save">Save changes</string>
     <string name="edit_profile_saved">Profile updated</string>
-    <string name="edit_profile_save_failed">Couldn’t save your profile. Check your connection and try again.</string>
+    <string name="edit_profile_save_failed">Couldn’t save your profile. Check your connection, or try again in a little while.</string>
     <string name="edit_profile_discard_title">Discard changes?</string>
     <string name="edit_profile_discard_body">Your edits to your profile won’t be saved.</string>
     <string name="edit_profile_keep_editing">Keep editing</string>
@@ -985,7 +985,7 @@
     <string name="talks_mine_empty_title">No talks yet</string>
     <string name="talks_mine_empty_body">Pitch a lightning talk, a full session, a workshop or a panel. Drafts save as you go, so you can finish later.</string>
     <string name="talks_mine_error_title">Couldn’t load your talks</string>
-    <string name="talks_mine_error_body">Check your connection and try again. Your drafts on this phone are safe.</string>
+    <string name="talks_mine_error_body">Check your connection, or try again in a little while. Your drafts on this phone are safe.</string>
     <string name="talks_mine_try_again">Try again</string>
     <string name="talks_mine_untitled">Untitled talk</string>
     <string name="talks_delete_action">Delete talk</string>
@@ -995,7 +995,7 @@
     <string name="talks_delete_keep">Keep it</string>
     <string name="talks_delete_deleting">Deleting…</string>
     <string name="talks_delete_deleted">Talk deleted</string>
-    <string name="talks_delete_failed">Couldn’t delete your talk. Check your connection and try again.</string>
+    <string name="talks_delete_failed">Couldn’t delete your talk. Check your connection, or try again in a little while.</string>
     <string name="talks_delete_accepted">This talk was accepted, so it can’t be deleted.</string>
     <string name="talks_your_status_not_sent">Submitted · Not sent</string>
     <string name="talks_your_note_edit_title">You can still edit</string>
@@ -1043,7 +1043,7 @@
     <string name="settings_network_everyone_body">Members can find you by name and skills.</string>
     <string name="settings_network_no_one">No one</string>
     <string name="settings_network_no_one_body">You don’t appear in member search.</string>
-    <string name="settings_network_failed">Couldn’t change who can find you. Check your connection and try again.</string>
+    <string name="settings_network_failed">Couldn’t change who can find you. Check your connection, or try again in a little while.</string>
     <string name="settings_app">App</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
@@ -1053,8 +1053,8 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_failed">Couldn’t change the theme. Try again.</string>
     <string name="settings_chapter">Chapter</string>
-    <string name="settings_chapter_failed">Couldn’t change your chapter. Check your connection and try again.</string>
-    <string name="settings_chapters_missing">The chapters haven’t loaded. Check your connection and try again.</string>
+    <string name="settings_chapter_failed">Couldn’t change your chapter. Check your connection, or try again in a little while.</string>
+    <string name="settings_chapters_missing">The chapters haven’t loaded. Check your connection, or try again in a little while.</string>
     <string name="settings_account">Account</string>
     <string name="settings_signed_in">Signed in with GitHub</string>
     <string name="settings_privacy_policy">Privacy policy</string>
@@ -1064,9 +1064,9 @@
     <string name="settings_delete_title">Delete your account?</string>
     <string name="settings_delete_confirm_body">This removes your profile, RSVPs, connections and talk submissions. Talks you already gave stay on their event page without a link to you. You can’t undo this.</string>
     <string name="settings_delete_cancel">Cancel</string>
-    <string name="settings_delete_failed">Couldn’t delete your account. Check your connection and try again.</string>
+    <string name="settings_delete_failed">Couldn’t delete your account. Check your connection, or try again in a little while.</string>
     <string name="settings_saving">Saving…</string>
-    <string name="settings_load_failed">Couldn’t load your account settings. Check your connection and try again.</string>
+    <string name="settings_load_failed">Couldn’t load your account settings. Check your connection, or try again in a little while.</string>
     <string name="settings_version">Android254 · v%1$s</string>
     <string name="settings_reminders">Meetup reminders</string>
     <string name="settings_reminders_body">For events you RSVP’d to</string>
@@ -1080,8 +1080,8 @@
     <string name="notification_settings_off_title">Notifications are off for Android254</string>
     <string name="notification_settings_off_body">Turn them on in Android settings to get meetup reminders and event changes.</string>
     <string name="notification_settings_open_system">Open Android settings</string>
-    <string name="notification_settings_load_failed">Couldn’t load your notification settings. Check your connection and try again.</string>
-    <string name="notification_settings_save_failed">Couldn’t save that change. Check your connection and try again.</string>
+    <string name="notification_settings_load_failed">Couldn’t load your notification settings. Check your connection, or try again in a little while.</string>
+    <string name="notification_settings_save_failed">Couldn’t save that change. Check your connection, or try again in a little while.</string>
     <string name="push_channel_events">Meetups and events</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_button_unread">New notifications</string>
@@ -1092,8 +1092,8 @@
     <string name="notifications_filter_mentors">Mentors</string>
     <string name="notifications_new_count">%1$s NEW</string>
     <string name="notifications_mark_all_read">Mark all read</string>
-    <string name="notifications_mark_all_read_failed">Couldn’t mark them as read. Check your connection and try again.</string>
-    <string name="notifications_refresh_failed">Couldn’t refresh your notifications. Check your connection and try again.</string>
+    <string name="notifications_mark_all_read_failed">Couldn’t mark them as read. Check your connection, or try again in a little while.</string>
+    <string name="notifications_refresh_failed">Couldn’t refresh your notifications. Check your connection, or try again in a little while.</string>
     <string name="notifications_today">Today</string>
     <string name="notifications_earlier_this_week">Earlier this week</string>
     <string name="notifications_earlier">Earlier</string>
@@ -1116,7 +1116,7 @@
     <string name="notifications_empty_mentors_title">No mentor notifications</string>
     <string name="notifications_empty_mentors_body">Updates about your mentorships show up here.</string>
     <string name="notifications_error_title">Couldn’t load notifications</string>
-    <string name="notifications_error_body">Check your connection and try again.</string>
+    <string name="notifications_error_body">Check your connection, or try again in a little while.</string>
     <string name="notifications_try_again">Try again</string>
     <string name="notifications_guest_title">Sign in to see your notifications</string>
     <string name="notifications_guest_body">Sign in from your profile to get reminders and updates about your events.</string>
@@ -1135,6 +1135,10 @@
     <string name="organise_stage_cancelled">Cancelled</string>
     <string name="organise_not_announced">Not announced yet</string>
     <string name="organise_going">%1$d going</string>
+    <plurals name="organise_rsvpd">
+        <item quantity="one">%1$d RSVP’d</item>
+        <item quantity="other">%1$d RSVP’d</item>
+    </plurals>
     <string name="organise_seats">%1$d of %2$d seats taken</string>
     <string name="organise_error_title">Couldn’t load your meetups</string>
     <string name="organise_error_body">Check your connection and try again.</string>
@@ -1142,9 +1146,9 @@
     <string name="organise_try_again">Try again</string>
     <string name="organise_refresh_failed">Couldn’t refresh. Check your connection and try again.</string>
     <string name="organise_calendar_title">Android254 calendar</string>
-    <string name="organise_calendar_body">Every published meetup is in it by itself. To see it in your calendar, copy the link and add it there once. In Google Calendar, do that on a computer, under Other calendars, From URL.</string>
+    <string name="organise_calendar_body">Published meetups are added automatically. Copy the link and add it to your calendar app once.</string>
     <string name="organise_calendar_copy">Copy link</string>
-    <string name="organise_calendar_copied">Calendar link copied</string>
+    <string name="organise_calendar_copied">Link copied. In Google Calendar, add it on a computer: Other calendars, then From URL.</string>
     <string name="organise_calendar_copy_failed">Couldn’t copy the link. Try again.</string>
     <string name="organise_manage_title">Manage meetup</string>
     <string name="organise_edit">Edit</string>
@@ -1154,9 +1158,9 @@
     <string name="organise_publish_note">Only its organisers can see this draft.</string>
     <string name="organise_announcement">Announcement</string>
     <string name="organise_announcement_sent">Sent</string>
-    <string name="organise_announcement_title">New meetup: %1$s</string>
-    <string name="organise_announcement_at_venue">%1$s at %2$s EAT, at %3$s. RSVP to save your spot.</string>
-    <string name="organise_announcement_online">%1$s at %2$s EAT, online. RSVP to save your spot.</string>
+    <string name="organise_announcement_not_sent">Not sent yet. This is what everyone in the chapter will get.</string>
+    <string name="organise_announcement_at_venue">New meetup on %1$s at %2$s EAT, at %3$s. RSVP to save your spot.</string>
+    <string name="organise_announcement_online">New meetup on %1$s at %2$s EAT, online. RSVP to save your spot.</string>
     <string name="organise_about">About</string>
     <string name="organise_topics">Topics</string>
     <string name="organise_topics_empty">None yet. They help members see what it’s about.</string>

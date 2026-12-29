@@ -7,38 +7,17 @@ appId: ${APP_ID}
     timeout: 20000
 - tapOn: "Change chapter, Nairobi chapter"
 
-# 01: the Chapters sheet, with Nairobi as home and Online followed.
+# 01: the Chapters sheet, with Nairobi as the only city.
 - extendedWaitUntil:
     visible: "YOUR HOME CHAPTER"
     timeout: 10000
+- assertVisible: "Nairobi is our only chapter for now.*"
+- assertNotVisible: "Mombasa"
 - takeScreenshot: 01-sheet
 
-# 02: Kampala followed.
-- scrollUntilVisible:
-    element: "Kampala"
-    direction: DOWN
-- tapOn:
-    text: "Follow"
-    rightOf: "Kampala"
-- extendedWaitUntil:
-    visible:
-      text: "Following"
-      rightOf: "Kampala"
-    timeout: 5000
-- takeScreenshot: 02-following
-
-# 03: Mombasa picked as home, so it leaves Also follow and Home moves to it.
-- scrollUntilVisible:
-    element: "YOUR HOME CHAPTER"
-    direction: UP
-- tapOn:
-    text: "Mombasa"
-    index: 0
-- takeScreenshot: 03-mombasa-home
-
-# 04: Home on Mombasa after closing the sheet.
+# 02: Home is still on Nairobi after closing the sheet.
 - tapOn: "Close"
 - extendedWaitUntil:
-    visible: "Change chapter, Mombasa chapter"
+    visible: "Change chapter, Nairobi chapter"
     timeout: 10000
-- takeScreenshot: 04-home-mombasa
+- takeScreenshot: 02-home

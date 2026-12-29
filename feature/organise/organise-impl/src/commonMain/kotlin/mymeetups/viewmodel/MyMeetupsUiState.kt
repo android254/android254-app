@@ -16,7 +16,9 @@ internal data class MyMeetupsUiState(
 internal data class MeetupRow(
     val id: String,
     val title: String,
-    val date: String,
+    val month: String,
+    val day: String,
+    val timeOrYear: String,
     val venue: String?,
     val stage: EventStageDomain,
     val announced: Boolean,

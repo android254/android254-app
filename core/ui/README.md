@@ -765,7 +765,7 @@ Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card 
 - The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
 - The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
 - The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
-- `EventCardCompact(month, day, title, metaLine, modifier, spotsBadge: (@Composable () -> Unit)? = null, onClick: () -> Unit)`. A 56 × 64dp date block (`medium` corners, primaryContainer, Mono month and Headline day) sits beside the title (`titleSmall`, one line), the meta line (`bodySmall`, one line), an optional `spotsBadge` and a chevron. The whole row is one button, like `Android254Card` with `onClick`.
+- `EventCardCompact(month, day, title, metaLine, modifier, spotsBadge: (@Composable () -> Unit)? = null, onClick: () -> Unit)`. A date block of at least 56 × 64dp (`medium` corners, primaryContainer, Mono month and Headline day), which grows with the font, sits beside the title (`titleSmall`, up to two lines), the meta line (`bodySmall`, up to three lines), an optional `spotsBadge` and a chevron. The whole row is one button, like `Android254Card` with `onClick`.
 - `avatarStack(names, max = 3)` returns `AvatarStack(shown, overflow)`. It's pure and tested in `EventCardTest`.
 
 ```kotlin
@@ -1064,7 +1064,7 @@ Overload and parameters:
 
 - `InlineNote(text: String, modifier: Modifier = Modifier, title: String? = null, tone: InlineNoteTone = InlineNoteTone.Neutral, actionLabel: String? = null, onAction: (() -> Unit)? = null, icon: DrawableResource? = null)`. `icon` replaces the tone's icon, for example `Android254Icons.Hub`.
 - The icon centres on the first line of text and scales with the system font size, through `TextLineIcon`.
-- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target.
+- The action shows only when both `actionLabel` and `onAction` are set, with a 48dp touch target. Its label takes the icon's colour, so it's primary on a Neutral note.
 
 ```kotlin
 InlineNote(
@@ -1366,7 +1366,7 @@ A non-interactive status label as a pill, in five tones from Figma: `Primary`, `
 `StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false, maxLines: Int = 1)`.
 
 - The label is single-line by default and truncates with an ellipsis at 200% font, so the pill keeps its height. `maxLines` raises that cap: pass `Int.MAX_VALUE` where the label must wrap in full, such as the RSVP and cancelled badges on event cards. The label has no weight, so the badge's width follows its content, and it works in a `LazyRow`, `horizontalScroll` and `IntrinsicSize` parents.
-- `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
+- `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning. The pill has 12dp on both sides of the label, or 8dp before the glyph.
 - Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
 - Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.
 

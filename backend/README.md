@@ -205,7 +205,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 
 **Data:**
 - `migrations/20261122120000_people.sql`: `members` (one per GitHub account, made by a trigger on `auth.users`), `chapters`, `topics`, `member_topics` and `member_followed_chapters`, each with RLS.
-- The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`. Change it with a new migration.
+- The chapter and topic list is in `migrations/20261122120100_people_reference_data.sql`. Change it with a new migration. `migrations/20261229150000_nairobi_and_online_chapters.sql` leaves only Nairobi and Online. Deleting a chapter deletes its events, so move them first.
 - `migrations/20261122150000_events.sql` adds `venues`, `sponsors`, `events`, `event_sponsors`, `speakers`, `sessions`, `session_speakers`, `rsvps` and `idempotency_keys`:
   - Everything but `rsvps` and `idempotency_keys` is publicly readable.
   - A member reads only their own RSVP.

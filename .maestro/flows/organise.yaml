@@ -14,11 +14,16 @@ appId: ${APP_ID}
     visible: "New meetup"
     timeout: 20000
 - takeScreenshot: 01-your-meetups
+- scrollUntilVisible:
+    element: "Copy link"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 10-calendar-note
 
 # 02: a draft.
 - scrollUntilVisible:
     element: ".*Nairobi meetup: March 2027.*"
-    direction: DOWN
+    direction: UP
     timeout: 60000
 - tapOn: ".*Nairobi meetup: March 2027.*"
 - extendedWaitUntil:

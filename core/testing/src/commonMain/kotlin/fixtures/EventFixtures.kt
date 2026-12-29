@@ -29,10 +29,8 @@ import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.brian
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.compose
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.faith
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kevin
-import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kisumu
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kotlinMultiplatform
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.me
-import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.mombasa
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.nairobi
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.online
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.zawadi
@@ -59,30 +57,30 @@ internal object EventFixtures {
             mapUrl = "https://maps.example.com/westlands-tech-hub",
         )
 
-    /** A community hall in Nyali, used for the Mombasa meetup. */
-    val mombasaHall =
+    /** A community hall in Kilimani, used for the testing night. */
+    val communityHall =
         Venue(
-            id = VenueId("venue-nyali-community-hall"),
-            name = "Nyali Community Hall",
-            address = "Nyali, Mombasa",
+            id = VenueId("venue-kilimani-community-hall"),
+            name = "Kilimani Community Hall",
+            address = "Kilimani, Nairobi",
             directions = null,
             wifi = null,
             mapUrl = null,
         )
 
-    /** A lakeside room in Kisumu, used for the open study nights. */
-    val lakesideRoom =
+    /** A study room on Ngong Road, used for the open study nights. */
+    val studyRoom =
         Venue(
-            id = VenueId("venue-kisumu-lakeside-room"),
-            name = "Lakeside Room",
-            address = "Kisumu waterfront",
-            directions = "Use the side entrance facing the lake.",
+            id = VenueId("venue-ngong-road-study-room"),
+            name = "Study Room",
+            address = "Ngong Road, Nairobi",
+            directions = "Use the side entrance.",
             wifi = null,
             mapUrl = null,
         )
 
     /** Every venue. */
-    val venues: List<Venue> = listOf(techHub, mombasaHall, lakesideRoom)
+    val venues: List<Venue> = listOf(techHub, communityHall, studyRoom)
 
     // Speakers
 
@@ -166,7 +164,7 @@ internal object EventFixtures {
             location = EventLocation.InPerson(techHub),
             capacity = 100,
             attendees = CappedList(items = listOf(me.summary(), brian.summary(), faith.summary()), totalCount = 90),
-            sessionCount = 4,
+            sessionCount = 3,
             status = EventStatus.Scheduled,
             sponsors =
                 listOf(
@@ -178,17 +176,17 @@ internal object EventFixtures {
             organisers = listOf(me.summary(), brian.summary()),
         )
 
-    /** The March 2027 Mombasa meetup. Every seat is taken, so it is full. */
+    /** The March 2027 testing night. Every seat is taken, so it is full. */
     val fullEvent =
         Event(
-            id = EventId("event-mombasa-2027-03"),
-            chapterId = mombasa.id,
-            title = "Mombasa meetup: March 2027",
-            description = "A coast meetup on testing shared code, with a short talk and questions.",
+            id = EventId("event-testing-night-2027-03"),
+            chapterId = nairobi.id,
+            title = "Testing night: March 2027",
+            description = "An evening on testing shared code, with a short talk and questions.",
             startsAt = Instant.parse("2027-03-13T15:00:00Z"),
             endsAt = Instant.parse("2027-03-13T18:00:00Z"),
             doorsOpenAt = Instant.parse("2027-03-13T14:30:00Z"),
-            location = EventLocation.InPerson(mombasaHall),
+            location = EventLocation.InPerson(communityHall),
             capacity = 40,
             attendees = CappedList(items = listOf(faith.summary()), totalCount = 40),
             sessionCount = 0,
@@ -197,17 +195,17 @@ internal object EventFixtures {
             coverImageUrl = null,
         )
 
-    /** A Kisumu study night with no capacity limit. */
+    /** A study night with no capacity limit. */
     val openEvent =
         Event(
-            id = EventId("event-kisumu-2027-02-study"),
-            chapterId = kisumu.id,
-            title = "Kisumu open study night",
+            id = EventId("event-study-night-2027-02"),
+            chapterId = nairobi.id,
+            title = "Open study night",
             description = "Bring a laptop and a project. Come when you can and leave when you like.",
             startsAt = Instant.parse("2027-02-10T16:00:00Z"),
             endsAt = Instant.parse("2027-02-10T18:00:00Z"),
             doorsOpenAt = Instant.parse("2027-02-10T15:30:00Z"),
-            location = EventLocation.InPerson(lakesideRoom),
+            location = EventLocation.InPerson(studyRoom),
             capacity = null,
             attendees = CappedList(items = listOf(kevin.summary()), totalCount = 5),
             sessionCount = 0,

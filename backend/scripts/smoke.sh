@@ -321,7 +321,7 @@ call GET "/chapters/chp_nairobi/events?limit=1&cursor=$(jq -r '.nextCursor' <<<"
 expect "GET chapter events follows the cursor" 200 '(.items | length) == 1'
 call GET /events/evt_nairobi_next ""
 expect "GET /events/{id} returns the event" 200 \
-  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi.network == "Android254" and .sessionCount == 4 and .sponsors[0].role == "HOST"'
+  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi.network == "Android254" and .sessionCount == 3 and .sponsors[0].role == "HOST"'
 GOING_BEFORE="$(jq -r '.goingCount' <<<"$BODY")"
 call GET /events/evt_online_next ""
 expect "GET an online event has a join link" 200 '.location.type == "ONLINE" and (.location.joinUrl | startswith("https://")) and .capacity == null'

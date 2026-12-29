@@ -16,7 +16,7 @@ class ShownChapterTest {
     @Test
     fun `a member sees their home chapter`() =
         runTest {
-            val repository = FakeChapterRepository(FakeSession(), homeChapterId = Fixtures.mombasa.id)
+            val repository = FakeChapterRepository(FakeSession(), chapters = Fixtures.severalChapters, homeChapterId = Fixtures.mombasa.id)
 
             assertEquals(DomainResult.Success(Fixtures.mombasa), repository.observeShownChapter().first())
         }

@@ -48,7 +48,7 @@ class SettingsViewModelTest {
             showInNetwork = true,
         )
     private val members = FakeMemberRepository(session, members = listOf(me), conditions = conditions)
-    private val chapters = FakeChapterRepository(session, conditions = conditions)
+    private val chapters = FakeChapterRepository(session, chapters = Fixtures.severalChapters, conditions = conditions)
     private val themes = FakeThemeRepository()
     private val accounts = FakeAccountRepository(session, conditions)
     private val version = FakeAppVersionReader("2.4.0")

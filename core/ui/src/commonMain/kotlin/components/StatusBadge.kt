@@ -84,11 +84,16 @@ fun StatusBadge(
 ) {
     val colors = tone.colors(MaterialTheme.colorScheme, Android254Theme.extendedColors)
     val spacing = Android254Theme.spacing
+    val startPadding =
+        when {
+            showIcon -> spacing.space8
+            else -> spacing.space12
+        }
     Row(
         modifier
             .clip(Android254Theme.shapes.pill)
             .background(colors.container)
-            .padding(start = spacing.space8, top = spacing.space4, end = spacing.space12, bottom = spacing.space4),
+            .padding(start = startPadding, top = spacing.space4, end = spacing.space12, bottom = spacing.space4),
         horizontalArrangement = Arrangement.spacedBy(spacing.space4),
         verticalAlignment = Alignment.CenterVertically,
     ) {

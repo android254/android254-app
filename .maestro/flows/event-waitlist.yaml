@@ -49,26 +49,7 @@ appId: ${APP_ID}
 - takeScreenshot: 01-few-seats
 - tapOn: "Back"
 
-# 02: Mombasa is picked as the home chapter, so its March meetup is full.
-- tapOn: "Home"
-- extendedWaitUntil:
-    visible: "Change chapter, Nairobi chapter"
-    timeout: 20000
-- tapOn: "Change chapter, Nairobi chapter"
-- extendedWaitUntil:
-    visible: "YOUR HOME CHAPTER"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "YOUR HOME CHAPTER"
-    direction: UP
-- tapOn:
-    text: "Mombasa"
-    index: 0
-- tapOn: "Close"
-- extendedWaitUntil:
-    visible: "Change chapter, Mombasa chapter"
-    timeout: 10000
-- tapOn: "Events"
+# 02: the March testing night is full.
 - extendedWaitUntil:
     visible: "Upcoming"
     timeout: 20000
@@ -85,10 +66,10 @@ appId: ${APP_ID}
 - tapOn: "2027-03-13, 1 event.*"
 - tapOn: "Week"
 - scrollUntilVisible:
-    element: "Mombasa meetup: March 2027"
+    element: "Testing night: March 2027"
     direction: DOWN
     timeout: 20000
-- tapOn: "Mombasa meetup: March 2027"
+- tapOn: "Testing night: March 2027"
 - extendedWaitUntil:
     visible: "Full · Waitlist open"
     timeout: 20000
@@ -109,7 +90,7 @@ appId: ${APP_ID}
 - repeat:
     times: 25
     while:
-      notVisible: "Mombasa meetup: March 2027"
+      notVisible: "Testing night: March 2027"
     commands:
       - swipe:
           start: 50%, 45%

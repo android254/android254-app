@@ -257,8 +257,11 @@ private fun AnnouncementSection(
         title = stringResource(Android254Strings.OrganiseAnnouncement),
         overline = stringResource(Android254Strings.OrganiseAnnouncementSent).takeIf { announcement.sent },
     ) {
+        if (announcement.canSend) {
+            QuietText(stringResource(Android254Strings.OrganiseAnnouncementNotSent))
+        }
         InlineNote(
-            title = stringResource(Android254Strings.OrganiseAnnouncementTitle, title),
+            title = title,
             text =
                 when (venue) {
                     null -> stringResource(Android254Strings.OrganiseAnnouncementOnline, announcement.day, announcement.time)

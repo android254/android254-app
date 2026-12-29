@@ -31,7 +31,9 @@ values
   ('evt_off', 'chp_nairobi', 'Called off', 'Cancelled.', now() + interval '2 days', now() + interval '2 days 3 hours',
     now() + interval '2 days', 'IN_PERSON', 'ven_test', null, 'CANCELLED');
 insert into public.sessions (id, event_id, title, description, format, starts_at, ends_at)
-values ('ses_small', 'evt_small', 'Opening', 'Hello.', 'TALK', now() + interval '1 day', now() + interval '1 day 30 minutes');
+values
+  ('ses_small', 'evt_small', 'Opening', 'Hello.', 'TALK', now() + interval '1 day', now() + interval '1 day 30 minutes'),
+  ('ses_small_tea', 'evt_small', 'Tea break', 'Tea.', 'BREAK', now() + interval '1 day 30 minutes', now() + interval '1 day 1 hour');
 
 select throws_ok(
   $$insert into public.events (id, chapter_id, title, description, starts_at, ends_at, doors_open_at, location_type, join_url)
@@ -75,7 +77,7 @@ select is((select count(*)::integer from public.rsvps), 1, 'a member sees only t
 select results_eq(
   $$select going_count, session_count from public.event_counts(array['evt_small'])$$,
   $$values (2, 1)$$,
-  'event counts show going members and sessions'
+  'event counts show going members and sessions, without breaks'
 );
 
 select throws_ok(

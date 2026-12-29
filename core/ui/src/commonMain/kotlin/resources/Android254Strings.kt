@@ -1101,6 +1101,7 @@ object Android254Strings {
     val OrganiseNotAnnounced: StringResource get() = Res.string.organise_not_announced
     val OrganiseGoing: StringResource get() = Res.string.organise_going
     val OrganiseSeats: StringResource get() = Res.string.organise_seats
+    val OrganiseRsvpd: PluralStringResource get() = Res.plurals.organise_rsvpd
     val OrganiseErrorTitle: StringResource get() = Res.string.organise_error_title
     val OrganiseErrorBody: StringResource get() = Res.string.organise_error_body
     val OrganiseServerError: StringResource get() = Res.string.organise_server_error
@@ -1119,7 +1120,7 @@ object Android254Strings {
     val OrganisePublishNote: StringResource get() = Res.string.organise_publish_note
     val OrganiseAnnouncement: StringResource get() = Res.string.organise_announcement
     val OrganiseAnnouncementSent: StringResource get() = Res.string.organise_announcement_sent
-    val OrganiseAnnouncementTitle: StringResource get() = Res.string.organise_announcement_title
+    val OrganiseAnnouncementNotSent: StringResource get() = Res.string.organise_announcement_not_sent
     val OrganiseAnnouncementAtVenue: StringResource get() = Res.string.organise_announcement_at_venue
     val OrganiseAnnouncementOnline: StringResource get() = Res.string.organise_announcement_online
     val OrganiseAbout: StringResource get() = Res.string.organise_about

@@ -193,7 +193,7 @@ private fun ThemeSheetPreview() {
 @Android254ComponentPreviews
 @Composable
 private fun ChapterSheetPreview() {
-    val chapters = listOf("Mombasa", "Nairobi").map { SettingsChapter(ChapterId(it), it) }
+    val chapters = listOf("Nairobi").map { SettingsChapter(ChapterId(it), it) }
     SheetPreview("Chapter") {
         ChapterSheetBody(chapters = chapters, homeChapterId = chapters.last().id, onPick = {}, onRetry = {})
     }

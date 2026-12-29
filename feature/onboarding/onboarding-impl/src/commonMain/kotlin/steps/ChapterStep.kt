@@ -83,9 +83,6 @@ internal fun Int.grouped(): String =
 internal val previewChapters =
     listOf(
         Chapter(ChapterId("chapter-nairobi"), "Nairobi", "Nairobi", ChapterKind.City, 1240),
-        Chapter(ChapterId("chapter-kampala"), "Kampala", "Kampala", ChapterKind.City, 520),
-        Chapter(ChapterId("chapter-mombasa"), "Mombasa", "Mombasa", ChapterKind.City, 310),
-        Chapter(ChapterId("chapter-kisumu"), "Kisumu", "Kisumu", ChapterKind.City, 140),
         Chapter(ChapterId("chapter-online"), "Online", null, ChapterKind.Online, 230),
     )
 

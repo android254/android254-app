@@ -265,7 +265,7 @@ internal object CommunityFixtures {
             outline = "A short opening on the test setup, then the failures that only show on one platform.",
             level = TalkLevel.Intermediate,
             topics = listOf(testing, kotlinMultiplatform),
-            priorSpeaking = "Spoke about KMP testing at a Mombasa meetup.",
+            priorSpeaking = "Spoke about KMP testing at a Nairobi meetup.",
             isFirstTimeSpeaker = false,
             materialLinks = listOf("https://slides.example.com/testing-shared-kotlin"),
             ownRole = PanelRole.Moderator,
@@ -345,7 +345,7 @@ internal object CommunityFixtures {
             outline = "The write queue, idempotency keys, and a failure walkthrough.",
             level = TalkLevel.Intermediate,
             topics = listOf(kotlinMultiplatform),
-            priorSpeaking = "Gave this talk at a Kisumu study group.",
+            priorSpeaking = "Gave this talk at a study group.",
             isFirstTimeSpeaker = false,
             materialLinks = emptyList(),
             panelists = emptyList(),
@@ -418,12 +418,12 @@ internal object CommunityFixtures {
             target = NotificationTarget.Event(meetup.id),
         )
 
-    /** A seat opened at the Mombasa meetup and the member moved off the waiting list. Read. */
+    /** A seat opened at the testing night and the member moved off the waiting list. Read. */
     val waitlistPromoted =
         Notification(
             id = NotificationId("notification-waitlist-promoted"),
             type = NotificationType.WaitlistPromoted,
-            title = "You have a seat at the Mombasa meetup",
+            title = "You have a seat at the testing night",
             body = "A seat opened up, so you have moved off the waiting list and onto the guest list.",
             createdAt = Instant.parse("2026-12-18T08:30:00Z"),
             isRead = true,

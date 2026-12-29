@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,8 +17,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
+import ke.kotlinke.android254.core.ui.components.EventCardCompact
 import ke.kotlinke.android254.core.ui.components.InlineNote
-import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
@@ -40,7 +39,7 @@ import ke.kotlinke.android254.feature.organise.impl.mymeetups.viewmodel.MeetupRo
 import ke.kotlinke.android254.feature.organise.impl.mymeetups.viewmodel.MyMeetupsEvent
 import ke.kotlinke.android254.feature.organise.impl.mymeetups.viewmodel.MyMeetupsUiState
 import ke.kotlinke.android254.feature.organise.impl.seatsLabel
-import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_ROWS = 4
@@ -102,14 +101,14 @@ private fun LazyListScope.meetups(
     }
     if (state.drafts.isNotEmpty()) {
         item(key = "drafts") {
-            SectionHeader(
+            MeetupsHeader(
                 title = stringResource(Android254Strings.OrganiseDrafts),
                 overline = stringResource(Android254Strings.OrganiseDraftsNote),
             )
         }
         rows(state.drafts, onEvent)
     }
-    item(key = "upcoming") { SectionHeader(title = stringResource(Android254Strings.OrganiseUpcoming)) }
+    item(key = "upcoming") { MeetupsHeader(title = stringResource(Android254Strings.OrganiseUpcoming)) }
     if (state.upcoming.isEmpty()) {
         item(key = "upcoming-empty") {
             Text(
@@ -121,7 +120,7 @@ private fun LazyListScope.meetups(
     }
     rows(state.upcoming, onEvent)
     if (state.earlier.isNotEmpty()) {
-        item(key = "earlier") { SectionHeader(title = stringResource(Android254Strings.OrganiseEarlier)) }
+        item(key = "earlier") { MeetupsHeader(title = stringResource(Android254Strings.OrganiseEarlier)) }
         rows(state.earlier, onEvent)
     }
     if (state.hasCalendar) {
@@ -132,9 +131,22 @@ private fun LazyListScope.meetups(
                 icon = Android254Icons.CalendarMonth,
                 actionLabel = stringResource(Android254Strings.OrganiseCalendarCopy),
                 onAction = { onEvent(MyMeetupsEvent.CopyCalendarClicked) },
+                modifier = Modifier.padding(top = Android254Theme.spacing.space16),
             )
         }
     }
+}
+
+@Composable
+private fun MeetupsHeader(
+    title: String,
+    overline: String? = null,
+) {
+    SectionHeader(
+        title = title,
+        overline = overline,
+        modifier = Modifier.padding(top = Android254Theme.spacing.space16),
+    )
 }
 
 private fun LazyListScope.rows(
@@ -152,31 +164,48 @@ private fun MeetupListItem(
     onClick: () -> Unit,
 ) {
     val venue = meetup.venue ?: stringResource(Android254Strings.OrganiseOnline)
-    val place =
+    val attendance =
         when (meetup.stage) {
-            EventStageDomain.Draft -> venue
-            else -> "$venue · ${seatsLabel(meetup.goingCount, meetup.capacity)}"
+            EventStageDomain.Upcoming -> seatsLabel(meetup.goingCount, meetup.capacity)
+            EventStageDomain.Past -> pluralStringResource(Android254Strings.OrganiseRsvpd, meetup.goingCount, meetup.goingCount)
+            EventStageDomain.Draft, EventStageDomain.Cancelled -> null
         }
-    ListItem(
-        headline = meetup.title,
-        overline = meetup.date,
-        supporting = place,
-        status =
+    EventCardCompact(
+        month = meetup.month,
+        day = meetup.day,
+        title = meetup.title,
+        metaLine = "${meetup.timeOrYear} · $venue",
+        spotsBadge = attendance?.let { { AttendanceLine(it) } },
+        rsvpBadge =
             when {
                 meetup.stage == EventStageDomain.Past || meetup.stage == EventStageDomain.Cancelled -> {
                     { MeetupStageBadge(meetup.stage) }
                 }
 
                 meetup.stage == EventStageDomain.Upcoming && !meetup.announced -> {
-                    { StatusBadge(label = stringResource(Android254Strings.OrganiseNotAnnounced), tone = StatusBadgeTone.Primary) }
+                    {
+                        StatusBadge(
+                            label = stringResource(Android254Strings.OrganiseNotAnnounced),
+                            tone = StatusBadgeTone.Primary,
+                            maxLines = 2,
+                        )
+                    }
                 }
 
                 else -> {
                     null
                 }
             },
-        trailing = { Icon(painterResource(Android254Icons.ChevronRight), contentDescription = null) },
         onClick = onClick,
+    )
+}
+
+@Composable
+private fun AttendanceLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -184,7 +213,9 @@ private val previewUpcoming =
     MeetupRow(
         id = "january",
         title = "Nairobi meetup: January 2027",
-        date = "Sat 23 Jan 2027, 9:00 AM",
+        month = "JAN",
+        day = "23",
+        timeOrYear = "9:00 AM",
         venue = "Westlands Tech Hub",
         stage = EventStageDomain.Upcoming,
         announced = false,
@@ -200,7 +231,8 @@ private val previewState =
                 previewUpcoming.copy(
                     id = "march",
                     title = "Nairobi meetup: March 2027",
-                    date = "Sat 20 Mar 2027, 9:00 AM",
+                    month = "MAR",
+                    day = "20",
                     stage = EventStageDomain.Draft,
                     goingCount = 0,
                 ),
@@ -208,8 +240,24 @@ private val previewState =
         upcoming = listOf(previewUpcoming, previewUpcoming.copy(id = "clinic", title = "Compose testing clinic", venue = null, announced = true, capacity = null)),
         earlier =
             listOf(
-                previewUpcoming.copy(id = "february", title = "Nairobi meetup: February 2027", stage = EventStageDomain.Cancelled, goingCount = 0),
-                previewUpcoming.copy(id = "november", title = "Nairobi meetup: November 2026", stage = EventStageDomain.Past, goingCount = 80),
+                previewUpcoming.copy(
+                    id = "february",
+                    title = "Nairobi meetup: February 2027",
+                    month = "FEB",
+                    day = "20",
+                    timeOrYear = "2027",
+                    stage = EventStageDomain.Cancelled,
+                    goingCount = 0,
+                ),
+                previewUpcoming.copy(
+                    id = "november",
+                    title = "Nairobi meetup: November 2026",
+                    month = "NOV",
+                    day = "21",
+                    timeOrYear = "2026",
+                    stage = EventStageDomain.Past,
+                    goingCount = 80,
+                ),
             ),
         hasCalendar = true,
     )

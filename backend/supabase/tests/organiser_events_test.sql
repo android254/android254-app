@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(54);
+select plan(55);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 select
@@ -169,6 +169,14 @@ reset role;
 select is(
   (select count(*)::integer from public.rsvps where event_id = (select id from made where name = 'main') and status = 'GOING'),
   2, 'the waitlist fills the new seat'
+);
+select results_eq(
+  $$select distinct title, body from public.notifications where type = 'EVENT_ANNOUNCED' and title like 'Compose%'$$,
+  $$select 'Compose evening', format(
+      'New meetup on %s at %s, at Oe Hall. RSVP to save your spot.',
+      public.event_day_text(now() + interval '10 days'), public.event_time_text(now() + interval '10 days')
+    )$$,
+  'the announcement has the meetup''s name, then when and where it is'
 );
 insert into public.notification_settings (member_id, events) values ('eeeeeeee-0000-0000-0000-000000000004', false);
 select ok(

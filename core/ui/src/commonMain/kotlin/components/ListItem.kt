@@ -312,8 +312,8 @@ private fun RadioListItemPreview() {
                 onClick = {},
             )
             RadioListItem(
-                headline = "Mombasa",
-                supporting = "310 members · Next meetup TBC",
+                headline = "Online",
+                supporting = "230 members · Next meetup TBC",
                 selected = false,
                 onClick = {},
             )

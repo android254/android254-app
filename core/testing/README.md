@@ -41,10 +41,10 @@ implementation, change its line there. The other bindings stay as they are.
 ## fixtures
 
 - `ke.kotlinke.android254.core.testing.fixtures.Fixtures`: the sample data object, with the lists and named values below.
-- `Fixtures.chapters`: every chapter, in app order.
+- `Fixtures.chapters`: every chapter, in app order: Nairobi and Online.
+- `Fixtures.severalChapters`: chapters in several cities, for tests of picking between them.
 - `Fixtures.nairobi`: the Nairobi chapter, the default home chapter.
-- `Fixtures.mombasa`: the Mombasa chapter.
-- `Fixtures.kisumu`: the Kisumu chapter.
+- `Fixtures.mombasa`, `kisumu` and `kampala`: cities that are only in `severalChapters`. Android254 doesn't meet there.
 - `Fixtures.online`: the online chapter, with no city.
 - `Fixtures.topics`: every topic, in app order.
 - `Fixtures.compose`: the Jetpack Compose topic.
@@ -59,20 +59,20 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.members`: every member, with `me` first.
 - `Fixtures.me`: the signed-in member, the default session.
 - `Fixtures.brian`: a Nairobi member who is looking for work.
-- `Fixtures.faith`: a Mombasa member.
-- `Fixtures.kevin`: a Kisumu member.
+- `Fixtures.faith`: a Nairobi member who works on shared Kotlin code.
+- `Fixtures.kevin`: a Nairobi member who is looking for work.
 - `Fixtures.zawadi`: an online member with no tags.
 - `Fixtures.amani`: a Nairobi GDE and mentor (accepts mentees), sharing Compose and KMP with `me`.
 - `Fixtures.wanjiku`: a Nairobi KMP specialist.
 - `Fixtures.mercy`: a Nairobi writer.
-- `Fixtures.achieng`: a Mombasa mentor (accepts mentees).
-- `Fixtures.kevinMutua`: a Kisumu speaker.
+- `Fixtures.achieng`: a Nairobi mentor (accepts mentees).
+- `Fixtures.kevinMutua`: a Nairobi speaker.
 - `Fixtures.gdeTag`, `mentorTag`, `speakerTag`, `kmpSpecialistTag`, `writerTag`: the member tags. `brian` and `faith` are speakers, and `faith` is also a mentor.
 - `Fixtures.amaniUpcomingTalk` and `Fixtures.amaniPastTalk`: Amani's talks at the January 2027 meetup and in October 2026. `Fixtures.memberTalks` holds them by member ID.
 - `Fixtures.networkLinks`: which members know each other. The brian-kevin link only shows once both are connected.
 - `Fixtures.techHub`: the Westlands Tech Hub venue, with guest Wi-Fi.
-- `Fixtures.mombasaHall`: the Nyali Community Hall venue.
-- `Fixtures.lakesideRoom`: the Kisumu lakeside room venue.
+- `Fixtures.communityHall`: the Kilimani Community Hall venue.
+- `Fixtures.studyRoom`: the Ngong Road study room venue.
 - `Fixtures.venues`: every venue.
 - `Fixtures.amina`: a speaker who is not a member.
 - `Fixtures.faithSpeaker`: a speaker linked to the member `faith`.
@@ -82,8 +82,8 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.pwaniLabs`: the sponsor that supports events.
 - `Fixtures.sponsors`: every sponsor.
 - `Fixtures.meetup`: the 23 January 2027 Nairobi meetup, in person, with few seats left.
-- `Fixtures.fullEvent`: the March 2027 Mombasa meetup, which is full.
-- `Fixtures.openEvent`: the Kisumu study night, with no capacity limit.
+- `Fixtures.fullEvent`: the March 2027 testing night, which is full.
+- `Fixtures.openEvent`: the February 2027 study night, with no capacity limit.
 - `Fixtures.onlineEvent`: the online Compose testing clinic.
 - `Fixtures.pastEvent`: the November 2026 Nairobi meetup, which has ended.
 - `Fixtures.cancelledEvent`: the February 2027 Nairobi meetup, which was cancelled.
@@ -115,7 +115,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.talkSubmissions`: every talk submission.
 - `Fixtures.openTalkMonths`: the months a talk can be for, January to October 2027.
 - `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
-- `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.
+- `Fixtures.waitlistPromoted`: a read notice that a seat opened at the testing night, targeting the event.
 - `Fixtures.talkAcceptedNotice`: an unread notice that a talk was accepted, targeting the submission.
 - `Fixtures.connectionNotice`: a read notice about a new connection, targeting the member.
 - `Fixtures.notifications`: every notification, newest first.

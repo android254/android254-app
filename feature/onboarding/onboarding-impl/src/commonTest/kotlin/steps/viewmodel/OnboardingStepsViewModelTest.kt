@@ -48,8 +48,8 @@ class OnboardingStepsViewModelTest {
 
     private fun chapterRepository(hasHomeChapter: Boolean = true) =
         when (hasHomeChapter) {
-            true -> FakeChapterRepository(session, conditions = conditions)
-            false -> FakeChapterRepository(session, homeChapterId = null, conditions = conditions)
+            true -> FakeChapterRepository(session, chapters = Fixtures.severalChapters, conditions = conditions)
+            false -> FakeChapterRepository(session, chapters = Fixtures.severalChapters, homeChapterId = null, conditions = conditions)
         }
 
     private fun viewModel(
