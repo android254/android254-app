@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
@@ -47,9 +45,9 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MotionSpeed
+import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 /**
  * The Submit a talk screen without its ViewModel. The top bar with the step progress sits in the scaffold's top slot, and
@@ -66,7 +64,7 @@ internal fun SubmitTalkContent(
     if (state.showDiscardDialog) {
         ConfirmDialog(
             title = stringResource(Android254Strings.TalksEditDiscardTitle),
-            body = stringResource(Android254Strings.TalksEditDiscardBody, callClosesLabel(CallForSpeakers.closesAt)),
+            body = stringResource(Android254Strings.TalksEditDiscardBody),
             confirmLabel = stringResource(Android254Strings.TalksEditDiscard),
             dismissLabel = stringResource(Android254Strings.TalksEditKeepEditing),
             onConfirm = { onEvent(SubmitTalkEvent.DiscardClicked) },
@@ -162,7 +160,7 @@ private fun SubmitStepHeader(
     )
     if (state.mode == SubmitMode.EditSubmitted) {
         StatusBadge(
-            label = stringResource(Android254Strings.TalksEditBadge, callClosesLabel(CallForSpeakers.closesAt)),
+            label = stringResource(Android254Strings.TalksEditBadge),
             tone = StatusBadgeTone.Success,
             showIcon = true,
             modifier = Modifier.padding(top = spacing.space8, start = margin, end = margin),
@@ -255,7 +253,6 @@ private fun SubmitStepContent(
     padding: PaddingValues,
     onEvent: (SubmitTalkEvent) -> Unit,
 ) {
-    val now = remember { Clock.System.now() }
     val margin = layout.submitSideMargin(step)
     when (step) {
         SubmitTalkStep.Pitch -> {
@@ -267,11 +264,13 @@ private fun SubmitStepContent(
                     isReturningSpeaker = state.isReturningSpeaker,
                     greeting = state.greeting,
                     formatColumns = layout.formatColumns,
-                    closesAt = CallForSpeakers.closesAt,
                     editing = state.mode == SubmitMode.EditSubmitted,
-                    now = now,
+                    openMonths = state.openMonths,
+                    preferredMonth = state.preferredMonth,
+                    monthError = TalkField.PreferredMonth in state.fieldErrors,
                     onTitleChange = { onEvent(SubmitTalkEvent.TitleChanged(it)) },
                     onFormatSelect = { onEvent(SubmitTalkEvent.FormatSelected(it)) },
+                    onMonthSelect = { onEvent(SubmitTalkEvent.MonthSelected(it)) },
                     showTopics = state.topicsOnPitch,
                     topics = state.topics,
                     selectedTopics = state.selectedTopics,
@@ -398,10 +397,19 @@ private val previewTopics =
         Topic(TopicId("ai"), "AI & ML"),
     )
 
+private val previewMonths = (1..10).map { month -> YearMonth(2027, month) }
+
 private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiState> {
     override val values: Sequence<SubmitTalkUiState> =
         sequenceOf(
             SubmitTalkUiState(loading = false, topics = previewTopics),
+            SubmitTalkUiState(
+                loading = false,
+                topics = previewTopics,
+                title = PREVIEW_TITLE,
+                openMonths = previewMonths,
+                preferredMonth = previewMonths[2],
+            ),
             SubmitTalkUiState(loading = false, topics = previewTopics, fieldErrors = setOf(TalkField.Title)),
             SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true),
             SubmitTalkUiState(loading = false, topics = previewTopics, isReturningSpeaker = true, greeting = Greeting.Named("Amina")),

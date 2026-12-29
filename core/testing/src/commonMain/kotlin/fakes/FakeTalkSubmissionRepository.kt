@@ -10,7 +10,6 @@ import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -35,6 +34,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.YearMonth
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -60,8 +60,9 @@ private const val ALREADY_SUBMITTED = "This talk has already been submitted"
  *   It lets a test fail the submit itself, which the save before it would otherwise hide. Defaults to null, which is off.
  * @param editError when set, every [saveChanges] that passes its checks is rejected with this error: the edited talk is
  *   kept with `sync = Failed(error)` and the call fails. Defaults to null, which is off.
- * @param clock the time [saveChanges] stamps and checks against the close of the call for speakers. Defaults to a fixed
- *   clock at [Fixtures.fixedNow].
+ * @param openMonths the months a talk can be for. Saving or submitting a talk for any other month fails with
+ *   `Validation` on `preferredMonth`. Defaults to [Fixtures.openTalkMonths].
+ * @param clock the time [saveChanges] stamps. Defaults to a fixed clock at [Fixtures.fixedNow].
  */
 class FakeTalkSubmissionRepository(
     private val session: FakeSession,
@@ -72,6 +73,7 @@ class FakeTalkSubmissionRepository(
     private val queueSubmits: Boolean = false,
     private val submitError: DomainError? = null,
     private val editError: DomainError? = null,
+    private val openMonths: List<YearMonth> = Fixtures.openTalkMonths,
     private val clock: Clock =
         object : Clock {
             override fun now(): Instant = Fixtures.fixedNow
@@ -83,7 +85,7 @@ class FakeTalkSubmissionRepository(
     private var draftCount = 0
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> =
+    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> =
         combine(session.state, store) { state, all -> state to all }
             .flatMapLatest { (state, all) ->
                 conditions.pager(
@@ -94,9 +96,17 @@ class FakeTalkSubmissionRepository(
                             null
                         }
                     },
-                    items = { all.groupedByStatus(decidedFirst) },
+                    items = { all.groupedByStatus() },
                 )
             }
+
+    override suspend fun openMonths(): DomainResult<List<YearMonth>> =
+        conditions.call {
+            when (session.signedInMemberId) {
+                null -> DomainResult.Failure(DomainError.Unauthorized)
+                else -> DomainResult.Success(openMonths)
+            }
+        }
 
     override fun observeSubmission(id: TalkSubmissionId): Flow<DomainResult<TalkSubmission>> =
         conditions.read(
@@ -121,6 +131,26 @@ class FakeTalkSubmissionRepository(
     override suspend fun startSubmission(id: TalkSubmissionId?): DomainResult<SubmissionStart> = conditions.call { startSubmissionIfAllowed(id) }
 
     override suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { reuseAsDraftIfAllowed(id) }
+
+    override suspend fun delete(id: TalkSubmissionId): DomainResult<Boolean> =
+        conditions.call {
+            val talk = find(id)
+            when {
+                session.signedInMemberId == null -> {
+                    DomainResult.Failure(DomainError.Unauthorized)
+                }
+
+                talk?.status is TalkSubmissionStatus.Accepted -> {
+                    DomainResult.Failure(DomainError.Conflict(reason = "An accepted talk cannot be deleted"))
+                }
+
+                else -> {
+                    store.update { list -> list.filterNot { it.id == id } }
+                    serverCopies -= id
+                    DomainResult.Success(true)
+                }
+            }
+        }
 
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
@@ -163,6 +193,9 @@ class FakeTalkSubmissionRepository(
         if (existing != null && existing.status !is TalkSubmissionStatus.Draft) {
             return DomainResult.Failure(DomainError.Conflict(reason = ALREADY_SUBMITTED))
         }
+        if (submission.preferredMonth != existing?.preferredMonth && submission.monthIsClosed()) {
+            return DomainResult.Failure(MONTH_CLOSED)
+        }
         val saved =
             submission.copy(
                 id = existing?.id ?: newId(),
@@ -198,6 +231,9 @@ class FakeTalkSubmissionRepository(
                 DomainError.Validation(field = missing.fieldName(), reason = "The ${missing.fieldName()} is missing"),
             )
         }
+        if (talk.monthIsClosed()) {
+            return DomainResult.Failure(MONTH_CLOSED)
+        }
         val submitted =
             talk.copy(
                 status = TalkSubmissionStatus.Submitted(at = SUBMITTED_AT),
@@ -224,14 +260,13 @@ class FakeTalkSubmissionRepository(
         }
         val existing = find(submission.id) ?: return DomainResult.Failure(DomainError.NotFound)
         val status = existing.status as? TalkSubmissionStatus.Submitted
-        val now = clock.now()
         if (status == null) {
             return DomainResult.Failure(DomainError.Conflict(reason = "Only a submitted talk can be edited"))
         }
-        if (now > CallForSpeakers.closesAt) {
-            return DomainResult.Failure(DomainError.Conflict(reason = "The call for speakers has closed"))
+        if (submission.preferredMonth != existing.preferredMonth && submission.monthIsClosed()) {
+            return DomainResult.Failure(MONTH_CLOSED)
         }
-        val edited = submission.copy(status = status.copy(editedAt = now), sync = SyncStatus.Synced)
+        val edited = submission.copy(status = status.copy(editedAt = clock.now()), sync = SyncStatus.Synced)
         editError?.let { error ->
             replace(edited.copy(sync = SyncStatus.Failed(error)))
             return DomainResult.Failure(error)
@@ -292,9 +327,12 @@ class FakeTalkSubmissionRepository(
                 id = newId(),
                 panelists = emptyList(),
                 ownRole = PanelRole.Panelist,
+                preferredMonth = null,
             ),
         )
     }
+
+    private fun TalkSubmission.monthIsClosed(): Boolean = preferredMonth != null && preferredMonth !in openMonths
 
     private fun invitePanelistIfAllowed(
         id: TalkSubmissionId,
@@ -394,26 +432,6 @@ class FakeTalkSubmissionRepository(
 
     private fun find(id: TalkSubmissionId): TalkSubmission? = store.value.firstOrNull { it.id == id }
 
-    private fun List<TalkSubmission>.groupedByStatus(decidedFirst: Boolean): List<TalkSubmission> =
-        withIndex()
-            .sortedWith(compareBy({ it.value.status.listRank(decidedFirst) }, { -it.index }))
-            .map { it.value }
-
-    private fun TalkSubmissionStatus.listRank(decidedFirst: Boolean): Int {
-        val ranks =
-            when (this) {
-                is TalkSubmissionStatus.Draft -> 0 to 3
-                is TalkSubmissionStatus.Submitted -> 1 to 2
-                is TalkSubmissionStatus.Accepted -> 2 to 0
-                is TalkSubmissionStatus.Declined -> 3 to 1
-            }
-        return if (decidedFirst) {
-            ranks.second
-        } else {
-            ranks.first
-        }
-    }
-
     private fun replace(talk: TalkSubmission) {
         store.update { list ->
             list.map {
@@ -437,11 +455,25 @@ class FakeTalkSubmissionRepository(
         return id
     }
 
-    private fun TalkField.fieldName(): String = name.replaceFirstChar { it.lowercaseChar() }
-
     private companion object {
+        val MONTH_CLOSED = DomainError.Validation(field = "preferredMonth", reason = "Pick a month that is open for talks")
         val SAVED_AT: Instant = Instant.parse("2026-10-31T09:00:00Z")
         val SUBMITTED_AT: Instant = Instant.parse("2026-10-31T09:05:00Z")
         val INVITE_LIFETIME = 5.days
     }
 }
+
+private fun TalkField.fieldName(): String = name.replaceFirstChar { it.lowercaseChar() }
+
+private fun List<TalkSubmission>.groupedByStatus(): List<TalkSubmission> =
+    withIndex()
+        .sortedWith(compareBy({ it.value.status.listRank() }, { -it.index }))
+        .map { it.value }
+
+private fun TalkSubmissionStatus.listRank(): Int =
+    when (this) {
+        is TalkSubmissionStatus.Draft -> 0
+        is TalkSubmissionStatus.Submitted -> 1
+        is TalkSubmissionStatus.Accepted -> 2
+        is TalkSubmissionStatus.Declined -> 3
+    }

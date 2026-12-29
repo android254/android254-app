@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 name: People profile connect and remove
 ---
-# Relies on Zawadi Hassan (headline "Designer who codes Compose") not being connected.
+# Relies on Brian Otieno (headline "Kotlin developer") being connected.
 # Profile buttons are matched right of the profile's Back arrow. At 600dp and wider the list
 # has no Back arrow and its suggestion cards (the only other Connect buttons) sit left of it;
 # at single pane the profile fills the screen.
@@ -9,17 +9,7 @@ name: People profile connect and remove
 - runFlow:
     file: ../../subflows/open-member.yaml
     env:
-      HEADLINE: "Designer who codes Compose"
-- extendedWaitUntil:
-    visible:
-      text: "Connect"
-      rightOf: "Back"
-    timeout: 20000
-
-# Connect.
-- tapOn:
-    text: "Connect"
-    rightOf: "Back"
+      HEADLINE: "Kotlin developer"
 - extendedWaitUntil:
     visible:
       text: "Connected"

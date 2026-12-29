@@ -47,7 +47,6 @@ import ke.kotlinke.android254.feature.home.impl.home.viewmodel.TimeOfDay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Instant
 
 @Composable
 internal fun HomeHeaderSection(
@@ -220,7 +219,6 @@ internal fun OpeningSessionSection(
 @Composable
 internal fun ShortcutsSection(
     openRoles: Int?,
-    callForSpeakersClosesAt: Instant?,
     columns: Int,
     onJobsClick: () -> Unit,
     onPeopleClick: () -> Unit,
@@ -260,7 +258,7 @@ internal fun ShortcutsSection(
                 ShortcutTile(
                     label = stringResource(Android254Strings.TalksSubmitTitle),
                     icon = Android254Icons.Mic,
-                    meta = callForSpeakersClosesAt?.let { stringResource(Android254Strings.HomeSubmitTalkMeta, shortDateLabel(it)) },
+                    meta = stringResource(Android254Strings.HomeSubmitTalkMeta),
                     onClick = onSubmitTalkClick,
                     modifier = tileModifier,
                 )
@@ -343,7 +341,6 @@ private fun ShortcutsSectionPreview() {
     ComponentPreviewWrapper {
         ShortcutsSection(
             openRoles = 48,
-            callForSpeakersClosesAt = HomePreviewData.callClosesAt,
             columns = 2,
             onJobsClick = {},
             onPeopleClick = {},

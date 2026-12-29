@@ -271,7 +271,7 @@ class SelectableCardPreviewProvider : PreviewParameterProvider<SelectableCardSam
                 selected = true,
                 title = "A long option title that keeps going when the font is large",
                 description = "A description long enough to wrap onto several lines at the largest font scale.",
-                trailingBadge = "Closes Wed, 10 Feb",
+                trailingBadge = "Open all year",
             ),
             SelectableCardSample(
                 selected = true,

@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,12 +21,8 @@ import kotlin.time.Instant
 
 class MyTalksPresentationTest {
     private val now = Instant.parse("2026-12-10T09:00:00Z")
-    private val closesAt = Instant.parse("2027-02-10T09:00:00Z")
 
-    private fun row(
-        talk: TalkSubmission,
-        callClosed: Boolean = false,
-    ) = talk.toMyTalkRow(now, callClosed, closesAt)
+    private fun row(talk: TalkSubmission) = talk.toMyTalkRow(now)
 
     private fun text(
         resource: org.jetbrains.compose.resources.StringResource,
@@ -106,26 +103,23 @@ class MyTalksPresentationTest {
     private fun savedArg(ago: kotlin.time.Duration) = (savedText(ago) as MyTalkText.Text).args.single()
 
     @Test
-    fun submittedRowShowsEditDeadlineWhileOpen() {
+    fun submittedRowSaysItCanStillBeEdited() {
         val row = row(Fixtures.submittedTalk)
 
         assertEquals(Android254Icons.Schedule, row.icon)
         assertFalse(row.opensForm)
         assertEquals(listOf(text(Android254Strings.TalksMineSubmitted)), row.overline)
-        assertEquals(
-            text(Android254Strings.TalksMineEditUntil, MyTalkText.Verbatim("Wed, 10 Feb")),
-            row.supporting.last(),
-        )
+        assertEquals(text(Android254Strings.TalksMineStillEditable), row.supporting.last())
     }
 
     @Test
-    fun submittedRowSaysEditingClosedOnceCallCloses() {
-        val row = row(Fixtures.submittedTalk, callClosed = true)
+    fun draftAndSubmittedRowsShowTheChosenMonth() {
+        val month = YearMonth(2027, 3)
+        val submitted = row(Fixtures.submittedTalk.copy(preferredMonth = month))
+        val draft = row(Fixtures.draftTalk.copy(preferredMonth = month))
 
-        assertEquals(
-            listOf(text(Android254Strings.TalksMineEditingClosed), text(Android254Strings.TalksMineDecisionAfterReview)),
-            row.supporting.takeLast(2),
-        )
+        assertEquals(MyTalkText.Verbatim("Mar 2027"), submitted.supporting[2])
+        assertEquals(MyTalkText.Verbatim("Mar 2027"), draft.supporting[2])
     }
 
     @Test

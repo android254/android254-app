@@ -9,12 +9,15 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.safety.models.ReportReasonDomain
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeReportRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -431,6 +434,68 @@ class MemberProfileViewModelTest {
             )
         }
 
+    @Test
+    fun `reporting needs a reason and says when it's sent`() =
+        runTest {
+            val session = FakeSession()
+            val reports = FakeReportRepository(session)
+            val viewModel = viewModel(Fixtures.kevin, session = session, reports = reports)
+
+            viewModel.onEvent(MemberProfileEvent.Report)
+            viewModel.onEvent(MemberProfileEvent.SendReport)
+            assertEquals(emptyList(), reports.reported)
+
+            viewModel.onEvent(MemberProfileEvent.ReasonPicked(ReportReasonDomain.Spam))
+            viewModel.onEvent(MemberProfileEvent.SendReport)
+
+            assertEquals(MemberProfileEffect.ReportSent, viewModel.effects.flow.first())
+            assertEquals(listOf(Fixtures.kevin.id to ReportReasonDomain.Spam), reports.reported)
+            assertNull(viewModel.loaded().reporting)
+        }
+
+    @Test
+    fun `a report that fails keeps the sheet and the reason`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel = viewModel(Fixtures.kevin, conditions = conditions)
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(MemberProfileEvent.Report)
+            viewModel.onEvent(MemberProfileEvent.ReasonPicked(ReportReasonDomain.Harassment))
+            viewModel.onEvent(MemberProfileEvent.SendReport)
+
+            assertEquals(MemberProfileEffect.RequestActionFailed, viewModel.effects.flow.first())
+            assertEquals(ReportReasonDomain.Harassment, viewModel.loaded().reporting?.reason)
+            assertEquals(false, viewModel.loaded().reporting?.sending)
+        }
+
+    @Test
+    fun `blocking asks first and then closes the profile`() =
+        runTest {
+            val session = FakeSession()
+            val blocks = FakeBlockRepository(session)
+            val viewModel = viewModel(Fixtures.kevin, session = session, blocks = blocks)
+
+            viewModel.onEvent(MemberProfileEvent.Block)
+            assertTrue(viewModel.loaded().confirmingBlock)
+            viewModel.onEvent(MemberProfileEvent.CancelBlock)
+            viewModel.onEvent(MemberProfileEvent.ConfirmBlock)
+            assertEquals(emptyList(), blocks.blocked)
+
+            viewModel.onEvent(MemberProfileEvent.Block)
+            viewModel.onEvent(MemberProfileEvent.ConfirmBlock)
+
+            assertEquals(MemberProfileEffect.Blocked(Fixtures.kevin.displayName.substringBefore(' ')), viewModel.effects.flow.first())
+            assertEquals(listOf(Fixtures.kevin.id), blocks.blocked)
+        }
+
+    @Test
+    fun `only a signed-in viewer can report or block, and never themselves`() =
+        runTest {
+            assertTrue(viewModel(Fixtures.kevin).loaded().canReportOrBlock)
+            assertFalse(viewModel(Fixtures.me).loaded().canReportOrBlock)
+        }
+
     private fun MemberProfileViewModel.loaded(): MemberProfileUiState.Loaded = assertIs<MemberProfileUiState.Loaded>(state.value)
 
     private fun viewModel(
@@ -441,6 +506,8 @@ class MemberProfileViewModelTest {
         share: FakeShareService = FakeShareService(),
         members: List<Member> = Fixtures.members,
         received: ConnectionRequestDomain? = null,
+        blocks: FakeBlockRepository = FakeBlockRepository(session, members = members, conditions = conditions),
+        reports: FakeReportRepository = FakeReportRepository(session, members = members, conditions = conditions),
     ): MemberProfileViewModel {
         val connections =
             FakeConnectionRepository(
@@ -461,6 +528,8 @@ class MemberProfileViewModelTest {
             members = FakeMemberRepository(session, members = members, conditions = conditions),
             connections = connections,
             connectionRequests = requests,
+            blocks = blocks,
+            reports = reports,
             topics = FakeTopicRepository(session),
             auth = FakeAuthRepository(session),
             shareService = share,

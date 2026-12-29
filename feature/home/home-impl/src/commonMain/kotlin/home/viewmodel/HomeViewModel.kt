@@ -26,7 +26,6 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.platform.clipboard.ClipboardService
@@ -102,7 +101,7 @@ class HomeViewModel(
     private var meetupReadAt = Instant.DISTANT_PAST
 
     init {
-        refreshClockValues()
+        refreshTimeOfDay()
         observeGreeting()
         observeOpenRoles()
         observeChapterFeed()
@@ -137,7 +136,7 @@ class HomeViewModel(
     }
 
     private fun resume() {
-        refreshClockValues()
+        refreshTimeOfDay()
         retryFailed()
         if (clock.now() < meetupReadAt) {
             meetupQuery.update { MeetupQuery(rewinds = it.rewinds + 1) }
@@ -154,13 +153,8 @@ class HomeViewModel(
         }
     }
 
-    private fun refreshClockValues() {
-        setState {
-            copy(
-                greeting = greeting.copy(timeOfDay = timeOfDay()),
-                callForSpeakersClosesAt = CallForSpeakers.closesAt.takeIf { it > clock.now() },
-            )
-        }
+    private fun refreshTimeOfDay() {
+        setState { copy(greeting = greeting.copy(timeOfDay = timeOfDay())) }
     }
 
     private fun openForEventDay(action: (HomeEventDay) -> Unit) {

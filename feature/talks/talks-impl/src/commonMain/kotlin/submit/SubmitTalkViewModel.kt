@@ -14,7 +14,6 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
@@ -23,7 +22,6 @@ import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 
 /**
  * Drives the Submit a talk flow: starts or resumes the viewer's draft, checks each step before the author moves on,
@@ -34,7 +32,6 @@ import kotlin.time.Clock
  * @param topics the topics the author can pick from.
  * @param members the signed-in member, whose first name greets the author.
  * @param analytics records the draft saves and the submission.
- * @param clock tells whether the call for speakers has closed, which ends editing a submitted talk.
  */
 class SubmitTalkViewModel(
     private val submissionId: TalkSubmissionId?,
@@ -42,7 +39,6 @@ class SubmitTalkViewModel(
     private val topics: TopicRepository,
     private val members: MemberRepository,
     private val analytics: Analytics,
-    private val clock: Clock = Clock.System,
 ) : Android254ViewModel<SubmitTalkUiState, SubmitTalkEvent, SubmitTalkEffect>(SubmitTalkUiState()) {
     /** The submission being edited, which holds the fields the form doesn't show. Null until the draft starts. */
     private var draft: TalkSubmission? = null
@@ -87,6 +83,10 @@ class SubmitTalkViewModel(
 
             is SubmitTalkEvent.FormatSelected -> {
                 setState { copy(format = event.format) }
+            }
+
+            is SubmitTalkEvent.MonthSelected -> {
+                setState { copy(preferredMonth = event.month, fieldErrors = fieldErrors - TalkField.PreferredMonth) }
             }
 
             is SubmitTalkEvent.AbstractChanged -> {
@@ -222,15 +222,15 @@ class SubmitTalkViewModel(
 
     private fun load() {
         viewModelScope.launch {
+            talks.openMonths().onSuccess { months -> setState { copy(openMonths = months) } }
+        }
+        viewModelScope.launch {
             setState { copy(loading = true, error = false) }
             when (val result = talks.startSubmission(submissionId)) {
                 is DomainResult.Success -> {
                     val start = result.value
                     val status = start.draft.status
-                    val callClosed = clock.now() >= CallForSpeakers.closesAt
-                    if (status is TalkSubmissionStatus.Accepted || status is TalkSubmissionStatus.Declined ||
-                        (status is TalkSubmissionStatus.Submitted && callClosed)
-                    ) {
+                    if (status is TalkSubmissionStatus.Accepted || status is TalkSubmissionStatus.Declined) {
                         sendEffect(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(start.draft.id.value)))
                         return@launch
                     }
@@ -378,12 +378,17 @@ class SubmitTalkViewModel(
         if (snapshot.saving || draft == null || snapshot.mode == SubmitMode.EditSubmitted) {
             return
         }
+        if (snapshot.title.isBlank()) {
+            setState { copy(currentStep = SubmitTalkStep.Pitch, fieldErrors = setOf(TalkField.Title), linkErrors = emptySet()) }
+            return
+        }
         viewModelScope.launch {
             setState { copy(saving = true) }
             when (save(snapshot)) {
                 is DomainResult.Success -> {
                     setState { copy(saving = false) }
                     sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved))
+                    sendEffect(SubmitTalkEffect.Close)
                 }
 
                 is DomainResult.Failure -> {
@@ -531,6 +536,9 @@ private fun SubmitTalkUiState.stepErrors(
                         if (title.isBlank()) {
                             add(TalkField.Title)
                         }
+                        if (monthHasClosed()) {
+                            add(TalkField.PreferredMonth)
+                        }
                         if (topicsOnPitch && selectedTopics.isEmpty()) {
                             add(TalkField.Topics)
                         }
@@ -585,6 +593,8 @@ private fun SubmitTalkUiState.stepErrors(
         }
     }
 
+private fun SubmitTalkUiState.monthHasClosed(): Boolean = mode != SubmitMode.EditSubmitted && preferredMonth != null && openMonths.isNotEmpty() && preferredMonth !in openMonths
+
 /**
  * The form fields written onto [base], the submission the draft started from. Blank takeaways are dropped. Material links keep
  * their slot: slide deck is index 0 and demo repo index 1, so a blank slide deck stays blank (trailing blanks are dropped).
@@ -600,6 +610,7 @@ private fun SubmitTalkUiState.toSubmission(base: TalkSubmission): TalkSubmission
         priorSpeaking = priorSpeaking.trim(),
         isFirstTimeSpeaker = isFirstTimeSpeaker,
         ownRole = ownRole,
+        preferredMonth = preferredMonth,
         materialLinks = listOf(slideDeckLink, demoRepoLink).map { it.trim() }.dropLastWhile { it.isEmpty() },
     )
 
@@ -621,6 +632,7 @@ private fun SubmitTalkUiState.withDraft(draft: TalkSubmission): SubmitTalkUiStat
         priorSpeaking = draft.priorSpeaking,
         isFirstTimeSpeaker = draft.isFirstTimeSpeaker,
         ownRole = draft.ownRole,
+        preferredMonth = draft.preferredMonth,
         invites = draft.panelists,
         inviteFailed = false,
         slideDeckLink = draft.materialLinks.getOrElse(0) { "" },
@@ -656,7 +668,7 @@ private fun TalkField.stepIn(
 ): SubmitTalkStep {
     val step =
         when (this) {
-            TalkField.Title -> {
+            TalkField.Title, TalkField.PreferredMonth -> {
                 SubmitTalkStep.Pitch
             }
 
@@ -696,6 +708,7 @@ private fun talkFieldNamed(name: String): TalkField? =
         "topicIds", "topics" -> TalkField.Topics
         "panelists" -> TalkField.Panelists
         "moderator" -> TalkField.Moderator
+        "preferredMonth" -> TalkField.PreferredMonth
         else -> null
     }
 

@@ -4,6 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -28,6 +33,42 @@ private fun ReportReasonDomain.label(): StringResource =
         ReportReasonDomain.Harassment -> Android254Strings.PeopleReportReasonHarassment
         ReportReasonDomain.Other -> Android254Strings.PeopleReportReasonOther
     }
+
+private const val SHEET_SCRIM_ALPHA = 0.32f
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReportMemberSheet(
+    firstName: String,
+    selected: ReportReasonDomain?,
+    sending: Boolean,
+    onSelect: (ReportReasonDomain) -> Unit,
+    onSend: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = onCancel,
+        sheetState =
+            rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        shape = Android254Theme.shapes.sheet,
+        containerColor = colorScheme.surfaceContainerLow,
+        scrimColor = colorScheme.scrim.copy(alpha = SHEET_SCRIM_ALPHA),
+        dragHandle = null,
+    ) {
+        ReportMemberSheetContent(
+            firstName = firstName,
+            selected = selected,
+            onSelect = onSelect,
+            onSend = onSend,
+            onCancel = onCancel,
+            sending = sending,
+        )
+    }
+}
 
 @Composable
 fun ReportMemberSheetContent(

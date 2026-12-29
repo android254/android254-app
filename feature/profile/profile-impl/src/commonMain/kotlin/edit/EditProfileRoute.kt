@@ -7,6 +7,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.platform.photo.rememberPhotoPicker
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
@@ -26,6 +27,10 @@ internal fun EditProfileRoute() {
     val toasts = rememberToastController()
     val savedMessage = stringResource(Android254Strings.EditProfileSaved)
     val saveFailedMessage = stringResource(Android254Strings.EditProfileSaveFailed)
+    val photoSavedMessage = stringResource(Android254Strings.EditProfilePhotoSaved)
+    val photoFailedMessage = stringResource(Android254Strings.EditProfilePhotoFailed)
+    val photoUnreadableMessage = stringResource(Android254Strings.EditProfilePhotoUnreadable)
+    val photoPicker = rememberPhotoPicker { photo -> viewModel.onEvent(EditProfileEvent.PhotoPicked(photo)) }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         isBackEnabled = true,
@@ -45,7 +50,19 @@ internal fun EditProfileRoute() {
             EditProfileEffect.SaveFailed -> {
                 toasts.show(ToastMessage(saveFailedMessage, ToastTone.Error))
             }
+
+            EditProfileEffect.PhotoSaved -> {
+                toasts.show(ToastMessage(photoSavedMessage, ToastTone.Success))
+            }
+
+            EditProfileEffect.PhotoFailed -> {
+                toasts.show(ToastMessage(photoFailedMessage, ToastTone.Error))
+            }
+
+            EditProfileEffect.PhotoUnreadable -> {
+                toasts.show(ToastMessage(photoUnreadableMessage, ToastTone.Error))
+            }
         }
     }
-    EditProfileContent(state = state, onEvent = viewModel::onEvent)
+    EditProfileContent(state = state, onEvent = viewModel::onEvent, onPickPhoto = photoPicker::pick)
 }

@@ -18,6 +18,11 @@
 #         FIELD_BELOW: "\\d+/65"
 appId: ${APP_ID}
 ---
+# At 2.0 font on a short screen the element below the field can sit below the fold.
+- scrollUntilVisible:
+    element: ${FIELD_BELOW}
+    direction: DOWN
+    timeout: 60000
 - tapOn:
     below: ${FIELD_LABEL}
     above: ${FIELD_BELOW}

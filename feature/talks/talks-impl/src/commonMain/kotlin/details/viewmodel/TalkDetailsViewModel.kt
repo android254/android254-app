@@ -7,10 +7,10 @@ import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
@@ -20,11 +20,10 @@ import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
-import ke.kotlinke.android254.feature.talks.impl.submit.callClosesLabel
+import ke.kotlinke.android254.feature.talks.impl.dayLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 
 /**
  * Drives the Talk details screen: reads one of the viewer's submissions and, for a panel, lists its speakers with the
@@ -34,14 +33,12 @@ import kotlin.time.Clock
  * @param talks reads the submission.
  * @param members reads the signed-in member, who is the author's row on a panel.
  * @param shareService opens the share sheet for Share the news.
- * @param clock tells whether the call for speakers has closed.
  */
 class TalkDetailsViewModel(
     private val submissionId: TalkSubmissionId,
     private val talks: TalkSubmissionRepository,
     private val members: MemberRepository,
     private val shareService: ShareService,
-    private val clock: Clock = Clock.System,
 ) : Android254ViewModel<TalkDetailsUiState, TalkDetailsEvent, TalkDetailsEffect>(TalkDetailsUiState.Loading) {
     private var observeJob: Job? = null
 
@@ -85,7 +82,46 @@ class TalkDetailsViewModel(
                         .onFailure { sendEffect(TalkDetailsEffect.ShowToast(TalkDetailsMessage.ReuseFailed)) }
                 }
             }
+
+            TalkDetailsEvent.DeleteClicked -> {
+                updateLoaded { copy(confirmingDelete = canDelete) }
+            }
+
+            TalkDetailsEvent.DeleteDismissed -> {
+                updateLoaded { copy(confirmingDelete = false) }
+            }
+
+            TalkDetailsEvent.DeleteConfirmed -> {
+                delete()
+            }
         }
+    }
+
+    private fun delete() {
+        if (loadedOrNull()?.confirmingDelete != true) {
+            return
+        }
+        updateLoaded { copy(confirmingDelete = false, deleting = true) }
+        viewModelScope.launch {
+            talks
+                .delete(submissionId)
+                .onSuccess {
+                    sendEffect(TalkDetailsEffect.ShowToast(TalkDetailsMessage.Deleted))
+                    sendEffect(TalkDetailsEffect.Close)
+                }.onFailure { error ->
+                    updateLoaded { copy(deleting = false) }
+                    val message =
+                        when (error) {
+                            is DomainError.Conflict -> TalkDetailsMessage.DeleteRefused
+                            else -> TalkDetailsMessage.DeleteFailed
+                        }
+                    sendEffect(TalkDetailsEffect.ShowToast(message))
+                }
+        }
+    }
+
+    private fun updateLoaded(change: TalkDetailsUiState.Loaded.() -> TalkDetailsUiState.Loaded) {
+        setState { (this as? TalkDetailsUiState.Loaded)?.change() ?: this }
     }
 
     private fun loadedOrNull(): TalkDetailsUiState.Loaded? = state.value as? TalkDetailsUiState.Loaded
@@ -93,7 +129,7 @@ class TalkDetailsViewModel(
     private fun shareText(submission: TalkSubmission): String {
         val base = "I'm speaking at Android254: ${submission.title}"
         val slot = (submission.status as? TalkSubmissionStatus.Accepted)?.slot ?: return base
-        return "$base · ${slot.eventTitle}, ${callClosesLabel(slot.startsAt)}"
+        return "$base · ${slot.eventTitle}, ${dayLabel(slot.startsAt)}"
     }
 
     private fun observe() {
@@ -103,9 +139,22 @@ class TalkDetailsViewModel(
                 combine(talks.observeSubmission(submissionId), members.observeMe()) { submission, me -> submission to me }
                     .collect { (submission, me) ->
                         setState {
-                            when (submission) {
-                                is DomainResult.Success -> loaded(submission.value, (me as? DomainResult.Success)?.value)
-                                is DomainResult.Failure -> TalkDetailsUiState.Error
+                            val shown = this as? TalkDetailsUiState.Loaded
+                            when {
+                                submission is DomainResult.Success -> {
+                                    loaded(submission.value, (me as? DomainResult.Success)?.value).copy(
+                                        confirmingDelete = shown?.confirmingDelete == true,
+                                        deleting = shown?.deleting == true,
+                                    )
+                                }
+
+                                shown?.deleting == true -> {
+                                    shown
+                                }
+
+                                else -> {
+                                    TalkDetailsUiState.Error
+                                }
                             }
                         }
                     }
@@ -130,7 +179,7 @@ class TalkDetailsViewModel(
                     emptyList()
                 },
             isSending = submission.sync == SyncStatus.Pending,
-            callClosed = clock.now() >= CallForSpeakers.closesAt,
+            canDelete = submission.status !is TalkSubmissionStatus.Accepted,
         )
     }
 }

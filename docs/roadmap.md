@@ -261,7 +261,7 @@ gantt
 | 2 · The meetup | Events | Calendar and list, event detail, RSVP, cancel, waitlist, few seats left, session detail. |
 | | Event day + ticket | Event-day mode on Home, ticket QR, venue info and Wi-Fi copy, offline. |
 | | Check-in | Organiser scanner with the three result sheets and a manual code. Week 6 is spare capacity for this, the riskiest flow. |
-| 3 · Community | Call for Speakers | 4 steps, drafts, title validation, returning speaker, submitted. **Beta-ready by about Dec 11** (the CFP closes 10 Feb). |
+| 3 · Community | Call for Speakers | 4 steps, drafts, title validation, returning speaker, submitted. **Beta-ready by about Dec 11** (the call is open all year). |
 | | Jobs | Job board with featured roles (max 2, labelled), filters, job detail, save, applications closed. |
 | | People | Developer network search, member profile, connect and remove connection. |
 | | Quick connect | Scan, member found, connected, my code and reset, camera permission, sponsor booth sharing. |

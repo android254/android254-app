@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +20,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.safety.models.ReportReasonDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
-import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
@@ -45,7 +40,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_ROWS = 4
-private const val SHEET_SCRIM_ALPHA = 0.32f
 
 @Composable
 internal fun ConnectionRequestsContent(
@@ -91,16 +85,21 @@ internal fun ConnectionRequestsContent(
         }
     }
     if (state is ConnectionRequestsUiState.Loaded) {
-        state.reporting?.let { ReportSheet(it, onEvent) }
+        state.reporting?.let { reporting ->
+            ReportMemberSheet(
+                firstName = reporting.firstName,
+                selected = reporting.reason,
+                sending = reporting.sending,
+                onSelect = { onEvent(ConnectionRequestsEvent.ReasonPicked(it)) },
+                onSend = { onEvent(ConnectionRequestsEvent.SendReport) },
+                onCancel = { onEvent(ConnectionRequestsEvent.CancelReport) },
+            )
+        }
         state.confirmingBlock?.let { request ->
-            ConfirmDialog(
-                title = stringResource(Android254Strings.PeopleBlockTitle, request.firstName),
-                body = stringResource(Android254Strings.PeopleBlockBody, request.firstName),
-                confirmLabel = stringResource(Android254Strings.PeopleBlockConfirm),
-                dismissLabel = stringResource(Android254Strings.PeopleBlockCancel),
+            BlockMemberDialog(
+                firstName = request.firstName,
                 onConfirm = { onEvent(ConnectionRequestsEvent.ConfirmBlock) },
                 onDismiss = { onEvent(ConnectionRequestsEvent.CancelBlock) },
-                destructive = true,
             )
         }
     }
@@ -180,36 +179,6 @@ private fun SentRequestsRow(sentCount: Int) {
         },
         trailing = { Icon(painterResource(Android254Icons.ChevronRight), contentDescription = null) },
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReportSheet(
-    reporting: ReportModel,
-    onEvent: (ConnectionRequestsEvent) -> Unit,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = { onEvent(ConnectionRequestsEvent.CancelReport) },
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        shape = Android254Theme.shapes.sheet,
-        containerColor = colorScheme.surfaceContainerLow,
-        scrimColor = colorScheme.scrim.copy(alpha = SHEET_SCRIM_ALPHA),
-        dragHandle = null,
-    ) {
-        ReportMemberSheetContent(
-            firstName = reporting.firstName,
-            selected = reporting.reason,
-            onSelect = { onEvent(ConnectionRequestsEvent.ReasonPicked(it)) },
-            onSend = { onEvent(ConnectionRequestsEvent.SendReport) },
-            onCancel = { onEvent(ConnectionRequestsEvent.CancelReport) },
-            sending = reporting.sending,
-        )
-    }
 }
 
 private val previewBrian =

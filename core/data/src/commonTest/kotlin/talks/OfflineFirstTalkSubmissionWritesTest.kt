@@ -35,6 +35,7 @@ import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -320,20 +321,70 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
         }
 
     @Test
-    fun aChangeAfterTheCallClosesFailsWithConflictAndStoresNothing() =
+    fun aSubmittedTalkCanStillBeEditedAfterTheTenthOfFebruary() =
         runTest {
-            seedSubmitted("tsb_edit_closed")
-            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
-            val closedRepository = repositoryAt(at("2027-02-11T00:00:00Z"))
-
-            val result = closedRepository.saveChanges(draft("tsb_edit_closed", title = "Edited", topics = listOf(TOPIC)))
-            val observed = repository.observeSubmission(TalkSubmissionId("tsb_edit_closed")).first()
-
-            assertEquals(
-                DomainResult.Failure(DomainError.Conflict("The call for speakers has closed")),
-                result,
+            val editedAt = at("2027-02-11T00:00:00Z")
+            seedSubmitted("tsb_edit_late")
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(
+                    submissionDto(
+                        "tsb_edit_late",
+                        title = "Edited",
+                        topicIds = listOf(TOPIC_ID),
+                        status = TalkSubmissionStatusDto.Submitted(savedAt, editedAt),
+                    ),
+                ),
             )
-            assertEquals("Talk tsb_edit_closed", (observed as DomainResult.Success).value.title)
+
+            val result = repositoryAt(editedAt).saveChanges(draft("tsb_edit_late", title = "Edited", topics = listOf(TOPIC)))
+
+            val saved = (result as DomainResult.Success).value
+            assertEquals("Edited", saved.title)
+            assertEquals(TalkSubmissionStatus.Submitted(savedAt, editedAt = editedAt), saved.status)
+        }
+
+    @Test
+    fun aDraftSavedWithAMonthSendsItAndKeepsIt() =
+        runTest {
+            val month = YearMonth(2027, 3)
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(
+                NetworkResult.Success(submissionDto("tsb_month", status = draftStatus(savedAt)).copy(preferredMonth = month)),
+            )
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            repository.saveDraft(draft("tsb_month").copy(preferredMonth = month))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_month")).first()
+
+            assertEquals(month, talkSubmissionsApi.saveSubmissionBodies.single().preferredMonth)
+            assertEquals(month, (observed as DomainResult.Success).value.preferredMonth)
+        }
+
+    @Test
+    fun aMonthChosenOfflineIsKeptOnThisDevice() =
+        runTest {
+            val month = YearMonth(2027, 3)
+            repeat(3) { talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            repository.saveDraft(draft("tsb_month_offline").copy(preferredMonth = month))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_month_offline")).first()
+
+            assertEquals(month, (observed as DomainResult.Success).value.preferredMonth)
+        }
+
+    @Test
+    fun goingBackToAnyMonthClearsTheSavedMonth() =
+        runTest {
+            val saved = submissionDto("tsb_month_cleared", status = draftStatus(savedAt))
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Success(saved.copy(preferredMonth = YearMonth(2027, 3))))
+            talkSubmissionsApi.saveSubmissionReplies.enqueue(NetworkResult.Success(saved))
+            talkSubmissionsApi.getSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+            repository.saveDraft(draft("tsb_month_cleared").copy(preferredMonth = YearMonth(2027, 3)))
+
+            repository.saveDraft(draft("tsb_month_cleared"))
+            val observed = repository.observeSubmission(TalkSubmissionId("tsb_month_cleared")).first()
+
+            assertEquals(null, (observed as DomainResult.Success).value.preferredMonth)
         }
 
     @Test
@@ -452,7 +503,14 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(
                 NetworkResult.Success(
                     PageDto(
-                        items = listOf(submissionDto("tsb_reuse_declined", title = "Declined title", status = TalkSubmissionStatusDto.Declined(at("2026-03-01T00:00:00Z")))),
+                        items =
+                            listOf(
+                                submissionDto(
+                                    "tsb_reuse_declined",
+                                    title = "Declined title",
+                                    status = TalkSubmissionStatusDto.Declined(at("2026-03-01T00:00:00Z")),
+                                ).copy(preferredMonth = YearMonth(2026, 4)),
+                            ),
                         nextCursor = null,
                     ),
                 ),
@@ -465,6 +523,7 @@ class OfflineFirstTalkSubmissionWritesTest : RobolectricTests() {
             assertNotEquals(TalkSubmissionId("tsb_reuse_declined"), draft.id)
             assertEquals(TalkSubmissionStatus.Draft(savedAt), draft.status)
             assertEquals("Declined title", draft.title)
+            assertEquals(null, draft.preferredMonth)
             assertEquals(emptyList(), draft.panelists)
             assertEquals(PanelRole.Panelist, draft.ownRole)
         }

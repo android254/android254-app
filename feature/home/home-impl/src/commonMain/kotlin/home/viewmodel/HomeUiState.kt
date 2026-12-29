@@ -13,7 +13,6 @@ data class HomeUiState(
     val nextMeetup: HomeMeetup? = null,
     val openingSession: HomeSession? = null,
     val openRoles: Int? = null,
-    val callForSpeakersClosesAt: Instant? = null,
     val trendingTopics: List<HomeTopic> = emptyList(),
     val chapterSheet: HomeChapterSheet? = null,
     val eventDay: HomeEventDay? = null,

@@ -168,7 +168,7 @@ network models by field, not by import.
 - `PanelistWithMember`: a panelist row read with the invited member's cached summary.
 - `TalkSubmissionWithRelations`: a submission read with its topic links and panelists. `topicIds` and `panelists` sort them by position.
 - `TalkSubmissionGraph`: one submission with its topic IDs and panelists, written in one call.
-- `TalkSubmissionDao.pagingSource(decidedFirst)`: pages the submissions with their topics and panelists, grouped by status (Drafts, Submitted, Accepted, Declined, or Accepted, Declined, Submitted, Drafts with `decidedFirst`), each group in `position` order; an unsynced row keeps its place in its group.
+- `TalkSubmissionDao.pagingSource()`: pages the submissions with their topics and panelists, grouped by status (Drafts, Submitted, Accepted, Declined), each group in `position` order; an unsynced row keeps its place in its group.
 - `TalkSubmissionDao.observeSubmission(id)`: emits a submission with its topics and panelists, or `null` while none is cached, and re-emits on change.
 - `TalkSubmissionDao.submission(id)`: returns a submission with its topics and panelists, or `null` while none is cached.
 - `TalkSubmissionDao.unsynced()`: returns every unsynced submission, ordered by `position`.

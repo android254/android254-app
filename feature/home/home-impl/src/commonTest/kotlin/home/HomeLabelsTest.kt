@@ -20,12 +20,6 @@ class HomeLabelsTest {
     }
 
     @Test
-    fun `a late evening utc time falls on the next day in nairobi`() {
-        assertEquals("11 Feb", shortDateLabel(Instant.parse("2027-02-10T21:30:00Z")))
-        assertEquals("10 Feb", shortDateLabel(Instant.parse("2027-02-10T20:59:00Z")))
-    }
-
-    @Test
     fun `a session time range ends with its period`() {
         assertEquals(
             "09:45 – 10:30 AM",

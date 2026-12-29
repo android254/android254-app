@@ -2,7 +2,9 @@ package ke.kotlinke.android254.feature.people.impl.profile
 
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
+import ke.kotlinke.android254.core.domain.safety.models.ReportReasonDomain
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.viewmodel.ReportModel
 
 /** What the Member profile screen shows. */
 sealed interface MemberProfileUiState {
@@ -24,6 +26,10 @@ sealed interface MemberProfileUiState {
      * @property connectSheet the connect sheet while it's open, or null.
      * @property confirmingWithdraw whether the withdraw-request dialog is showing.
      * @property receivedRequest the request the member sent the viewer, or null.
+     * @property canReportOrBlock whether the menu with Report and Block shows: a signed-in viewer on someone else's profile.
+     * @property reporting the report sheet while it's open, or null.
+     * @property confirmingBlock whether the block dialog is showing.
+     * @property blocking whether the member is being blocked.
      */
     data class Loaded(
         val name: String,
@@ -41,6 +47,10 @@ sealed interface MemberProfileUiState {
         val connectSheet: ConnectSheetModel? = null,
         val confirmingWithdraw: Boolean = false,
         val receivedRequest: ReceivedRequestModel? = null,
+        val canReportOrBlock: Boolean = false,
+        val reporting: ReportModel? = null,
+        val confirmingBlock: Boolean = false,
+        val blocking: Boolean = false,
     ) : MemberProfileUiState
 }
 
@@ -114,6 +124,22 @@ sealed interface MemberProfileEvent {
 
     data object UndoIgnore : MemberProfileEvent
 
+    data object Report : MemberProfileEvent
+
+    data class ReasonPicked(
+        val reason: ReportReasonDomain,
+    ) : MemberProfileEvent
+
+    data object SendReport : MemberProfileEvent
+
+    data object CancelReport : MemberProfileEvent
+
+    data object Block : MemberProfileEvent
+
+    data object ConfirmBlock : MemberProfileEvent
+
+    data object CancelBlock : MemberProfileEvent
+
     data object RequestMentorship : MemberProfileEvent
 
     data object Share : MemberProfileEvent
@@ -167,6 +193,12 @@ sealed interface MemberProfileEffect {
     ) : MemberProfileEffect
 
     data object RequestActionFailed : MemberProfileEffect
+
+    data object ReportSent : MemberProfileEffect
+
+    data class Blocked(
+        val firstName: String,
+    ) : MemberProfileEffect
 
     /** "Mentorship requested". */
     data object MentorshipSent : MemberProfileEffect

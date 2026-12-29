@@ -6,8 +6,11 @@ import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
+import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
@@ -33,12 +36,11 @@ internal class MyTalksViewModel(
 
     val rows: Flow<PagingData<MyTalksItem>> =
         retries
-            .flatMapLatest { repository.observeMySubmissions(decidedFirst = state.value.callClosed) }
+            .flatMapLatest { repository.observeMySubmissions() }
             .map { page -> page.toItems() }
             .cachedIn(viewModelScope)
 
     init {
-        setState { copy(callClosed = clock.now() >= CallForSpeakers.closesAt) }
         viewModelScope.launch {
             connectivity.isOnline.collect { online -> setState { copy(offline = !online) } }
         }
@@ -59,17 +61,50 @@ internal class MyTalksViewModel(
                 sendEffect(MyTalksEffect.Navigate(key))
             }
 
+            is MyTalksEvent.EditClicked -> {
+                sendEffect(MyTalksEffect.Navigate(SubmitTalkKey(event.id)))
+            }
+
+            is MyTalksEvent.DeleteClicked -> {
+                setState { copy(confirmingDelete = event.talk) }
+            }
+
+            MyTalksEvent.DeleteDismissed -> {
+                setState { copy(confirmingDelete = null) }
+            }
+
+            MyTalksEvent.DeleteConfirmed -> {
+                deleteConfirmed()
+            }
+
             MyTalksEvent.RetryClicked -> {
                 retries.update { it + 1 }
             }
         }
     }
 
+    private fun deleteConfirmed() {
+        val id = state.value.confirmingDelete?.id ?: return
+        setState { copy(confirmingDelete = null, deletingIds = deletingIds + id) }
+        viewModelScope.launch {
+            repository
+                .delete(TalkSubmissionId(id))
+                .onSuccess { sendEffect(MyTalksEffect.ShowToast(MyTalksMessage.Deleted)) }
+                .onFailure { error -> sendEffect(MyTalksEffect.ShowToast(error.deleteMessage())) }
+            setState { copy(deletingIds = deletingIds - id) }
+        }
+    }
+
+    private fun DomainError.deleteMessage(): MyTalksMessage =
+        when (this) {
+            is DomainError.Conflict -> MyTalksMessage.DeleteRefused
+            else -> MyTalksMessage.DeleteFailed
+        }
+
     private fun PagingData<TalkSubmission>.toItems(): PagingData<MyTalksItem> {
         val now = clock.now()
-        val current = state.value
         return map<_, MyTalksItem.Row> { talk ->
-            MyTalksItem.Row(talk.toMyTalkRow(now, current.callClosed, current.closesAt), talk.section())
+            MyTalksItem.Row(talk.toMyTalkRow(now), talk.section())
         }.insertSeparators<MyTalksItem.Row, MyTalksItem> { before, after ->
             when {
                 after == null -> null

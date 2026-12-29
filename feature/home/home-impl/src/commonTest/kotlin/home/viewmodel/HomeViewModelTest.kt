@@ -21,7 +21,6 @@ import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
@@ -86,7 +85,7 @@ import kotlin.time.Instant
 
 private val MORNING_IN_NAIROBI = Instant.parse("2026-12-01T05:00:00Z")
 private val EVENING_IN_NAIROBI = Instant.parse("2026-12-01T15:00:00Z")
-private val AFTER_CALL_CLOSES = Instant.parse("2027-02-11T05:00:00Z")
+private val NEXT_MORNING_IN_NAIROBI = Instant.parse("2026-12-02T05:00:00Z")
 
 @Suppress("LargeClass")
 class HomeViewModelTest {
@@ -192,12 +191,6 @@ class HomeViewModelTest {
 
             assertEquals(expected, state.openRoles)
         }
-
-    @Test
-    fun `the submit a talk shortcut shows the close date only while the call is open`() {
-        assertEquals(CallForSpeakers.closesAt, viewModel().state.value.callForSpeakersClosesAt)
-        assertNull(viewModel(now = AFTER_CALL_CLOSES).state.value.callForSpeakersClosesAt)
-    }
 
     @Test
     fun `a failed read with nothing to show is an error`() {
@@ -880,7 +873,7 @@ class HomeViewModelTest {
         }
 
     @Test
-    fun `the greeting and the call for speakers follow the clock on resume`() =
+    fun `the greeting follows the clock on resume`() =
         runTest {
             val clock = JumpingClock(testScheduler, MORNING_IN_NAIROBI)
             val viewModel = viewModel(clock = clock)
@@ -890,13 +883,11 @@ class HomeViewModelTest {
             viewModel.onEvent(HomeEvent.Resumed)
 
             assertEquals(HomeGreeting(TimeOfDay.Evening, Fixtures.me.firstName), viewModel.state.value.greeting)
-            assertEquals(CallForSpeakers.closesAt, viewModel.state.value.callForSpeakersClosesAt)
 
-            clock.jumpTo(AFTER_CALL_CLOSES)
+            clock.jumpTo(NEXT_MORNING_IN_NAIROBI)
             viewModel.onEvent(HomeEvent.Resumed)
 
             assertEquals(TimeOfDay.Morning, viewModel.state.value.greeting.timeOfDay)
-            assertNull(viewModel.state.value.callForSpeakersClosesAt)
         }
 
     @Test

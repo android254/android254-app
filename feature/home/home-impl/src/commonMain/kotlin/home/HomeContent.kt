@@ -176,7 +176,6 @@ private fun HomeShortcuts(
 ) {
     ShortcutsSection(
         openRoles = state.openRoles,
-        callForSpeakersClosesAt = state.callForSpeakersClosesAt,
         columns = columns,
         onJobsClick = { onEvent(HomeEvent.JobsClicked) },
         onPeopleClick = { onEvent(HomeEvent.PeopleClicked) },
@@ -191,7 +190,7 @@ private class HomeStatePreviewProvider : PreviewParameterProvider<HomeUiState> {
         sequenceOf(
             HomePreviewData.state,
             HomePreviewData.state.copy(isOrganiser = true),
-            HomePreviewData.state.copy(trendingTopics = emptyList(), openRoles = null, callForSpeakersClosesAt = null),
+            HomePreviewData.state.copy(trendingTopics = emptyList(), openRoles = null),
             HomePreviewData.state.copy(
                 nextMeetup = null,
                 greeting = HomePreviewData.state.greeting.copy(newMember = true),

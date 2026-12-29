@@ -12,6 +12,8 @@ import ke.kotlinke.android254.core.network.client.AuthClientImpl
 import ke.kotlinke.android254.core.network.client.BackendClient
 import ke.kotlinke.android254.core.network.client.BackendClientImpl
 import ke.kotlinke.android254.core.network.client.HttpClientBuilderImpl
+import ke.kotlinke.android254.core.network.common.ItemsDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.respondJson
@@ -62,6 +64,42 @@ class SafetyContractTest {
                 )
 
             assertEquals(NetworkResult.Failure(NetworkError.Conflict("Already blocked.")), call("mem_11"))
+        }
+
+    @Test
+    fun `DELETE block sends to me blocks and gives Success Unit on a 204`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val call =
+                UnblockMemberImpl(
+                    backendClient { request ->
+                        sent += request
+                        respondJson("", HttpStatusCode.NoContent)
+                    },
+                )
+
+            assertEquals(NetworkResult.Success(Unit), call("mem_11"))
+            val request = sent.single()
+            assertEquals("DELETE", request.method.value)
+            assertEquals("/v1/me/blocks/mem_11", request.url.encodedPath)
+        }
+
+    @Test
+    fun `GET blocks gives the blocked members`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val call =
+                GetBlockedMembersImpl(
+                    backendClient { request ->
+                        sent += request
+                        respondJson("""{"items":[{"id":"mem_11","displayName":"Brian Otieno","githubHandle":"brian","avatarUrl":null,"tags":[]}]}""")
+                    },
+                )
+
+            assertEquals(NetworkResult.Success(ItemsDto(listOf(MemberSummaryDto("mem_11", "Brian Otieno", "brian", avatarUrl = null)))), call())
+            val request = sent.single()
+            assertEquals("GET", request.method.value)
+            assertEquals("/v1/me/blocks", request.url.encodedPath)
         }
 
     @Test

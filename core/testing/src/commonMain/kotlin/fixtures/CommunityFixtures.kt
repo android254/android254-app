@@ -47,6 +47,7 @@ import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kotlinMultipl
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.me
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.testing
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.zawadi
+import kotlinx.datetime.YearMonth
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -364,6 +365,8 @@ internal object CommunityFixtures {
 
     /** Every talk submission in the fixtures. */
     val talkSubmissions: List<TalkSubmission> = listOf(draftTalk, submittedPanel, acceptedTalk, submittedTalk, declinedTalk, scheduledTalk)
+
+    val openTalkMonths: List<YearMonth> = (1..10).map { month -> YearMonth(2027, month) }
 
     /** A panel by Kevin on mobile CI, with [me] invited as a Panelist (Pending) and Brian as the Moderator (Accepted). */
     val panelInvitationForMe =

@@ -17,9 +17,21 @@ appId: ${APP_ID}
     visible: ".*Developer network.*"
     timeout: 20000
 - assertVisible: ".*Everyone.*"
-- assertVisible: ".*Nairobi.*"
-- assertVisible: ".*njeri-mwangi.*"
+- assertVisible: ".*Blocked members.*"
 - takeScreenshot: 01-settings
+# At 2.0 font the later rows sit below the fold, so scroll to each one.
+- scrollUntilVisible:
+    element: ".*Nairobi.*"
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element: ".*njeri-mwangi.*"
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element: ".*Developer network.*"
+    direction: UP
+    timeout: 60000
 
 # 12: the notification settings, when this build has push. They're numbered last so the other shots keep their names.
 - runFlow:
@@ -37,6 +49,10 @@ appId: ${APP_ID}
           timeout: 20000
 
 # 02: pick the light theme, then the dark one. The whole app follows at once.
+- scrollUntilVisible:
+    element: ".*Theme.*"
+    direction: DOWN
+    timeout: 60000
 - tapOn: ".*Theme.*"
 - extendedWaitUntil:
     visible: ".*Follows your phone.*"
@@ -58,6 +74,10 @@ appId: ${APP_ID}
 - takeScreenshot: 04-dark
 
 # 05: leave member search.
+- scrollUntilVisible:
+    element: ".*Developer network.*"
+    direction: UP
+    timeout: 60000
 - tapOn: ".*Developer network.*"
 - extendedWaitUntil:
     visible: ".*You don’t appear in member search.*"
@@ -70,6 +90,10 @@ appId: ${APP_ID}
 - assertVisible: ".*No one.*"
 
 # 06: change chapter.
+- scrollUntilVisible:
+    element: ".*Chapter.*"
+    direction: DOWN
+    timeout: 60000
 - tapOn: ".*Chapter.*"
 - extendedWaitUntil:
     visible: "Mombasa"
@@ -119,9 +143,16 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     notVisible: "Delete your account\\?"
     timeout: 20000
-- assertVisible: ".*njeri-mwangi.*"
+- scrollUntilVisible:
+    element: ".*njeri-mwangi.*"
+    direction: UP
+    timeout: 60000
 
 # 11: confirm it. The app goes back to Welcome and keeps the dark theme.
+- scrollUntilVisible:
+    element: ".*Permanently remove your account.*"
+    direction: DOWN
+    timeout: 60000
 - tapOn: ".*Permanently remove your account.*"
 - extendedWaitUntil:
     visible: "Delete your account\\?"

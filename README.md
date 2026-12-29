@@ -125,7 +125,7 @@ The member's daily dashboard.
 - **Chapter switcher** (e.g. "NAIROBI CHAPTER ▾") opens a chapters bottom sheet. There is also a single-chapter variant.
 - **Greeting**: "Good morning, Zawadi".
 - **Your next meetup**: the featured EventCard shows date, venue, RSVP status, attendees ("+42 going"), session count and *View event & sessions*.
-- **Shortcut tiles**: Jobs (48 open roles), People (184 members), Quick connect (scan a code), Submit a talk (closes 10 Feb).
+- **Shortcut tiles**: Jobs (48 open roles), People (184 members), Quick connect (scan a code), Submit a talk (open all year).
 - **Promo slot** (one at a time): Call for Speakers, a ticket drop, a survey or a **sponsored challenge** (e.g. "Ship a Compose foldable layout", presented by Kasha Health).
 - **Trending topics**: chips with counts (Jetpack Compose, Coroutines, KMP, Architecture).
 - **States**: Default, Empty (new member), Loading (skeletons), Error, Dark, 200% font scale, Kiswahili.
@@ -177,7 +177,9 @@ A 4-step form for proposing a talk:
 3. **Experience**: prior speaking. First-time speakers get a mentor.
 4. **Materials**: slides and links.
 
-→ **Submitted** ("Talk submitted. We'll reply by 10 Feb.")
+→ **Submitted**
+
+The call for speakers is open all year. A speaker can choose the month they'd like to give the talk.
 
 - **Panel discussions (new)**: add panel speakers and invite members through a search sheet (states: no results, invite failed). Invites can be Pending, Accepted, Declined, Expired, or *Leave panel* (confirm).
 - **Speaking history**: `SpeakerHistoryCard` shows a speaker's track record to organisers.

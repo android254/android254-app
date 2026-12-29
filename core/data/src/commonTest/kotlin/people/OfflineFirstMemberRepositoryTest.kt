@@ -16,6 +16,7 @@ import ke.kotlinke.android254.core.domain.people.ProfileUpdate
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
@@ -117,6 +118,26 @@ class OfflineFirstMemberRepositoryTest : RobolectricTests() {
 
             assertEquals(DomainResult.Failure(DomainError.Validation("links", "bad url")), saved)
             assertEquals("Old headline", observed)
+        }
+
+    @Test
+    fun aNewPhotoShowsOnTheProfileAndRemovingItBringsTheOldOneBack() =
+        runTest {
+            seedViewer(memberDto())
+            api.photoReplies.enqueue(NetworkResult.Success(memberDto().copy(avatarUrl = "https://photos.test/new.jpg")))
+            api.photoReplies.enqueue(NetworkResult.Success(memberDto().copy(avatarUrl = "https://photos.test/github.jpg")))
+
+            assertEquals("https://photos.test/new.jpg", repository.setPhoto(byteArrayOf(1)).getOrNull()?.avatarUrl)
+            assertEquals("https://photos.test/github.jpg", repository.removePhoto().getOrNull()?.avatarUrl)
+        }
+
+    @Test
+    fun aPhotoThatCantBeSentFails() =
+        runTest {
+            seedViewer(memberDto())
+            api.photoReplies.enqueue(NetworkResult.Failure(NetworkError.Validation(field = "photo", message = "too big")))
+
+            assertEquals(DomainResult.Failure(DomainError.Validation("photo", "too big")), repository.setPhoto(byteArrayOf(1)))
         }
 
     @Test

@@ -1,7 +1,7 @@
 # core/platform
 
 `core/platform` holds the platform services that features need but that plain Compose can't provide: image loading, QR
-codes and scanning, the camera permission hook, and push token registration. It's a Kotlin Multiplatform library for
+codes and scanning, the photo picker, the camera permission hook, and push token registration. It's a Kotlin Multiplatform library for
 android, iosArm64 and iosSimulatorArm64.
 
 It depends on `core/domain`, `core/ui`, Compose, Koin and kotlinx-coroutines. Features may depend on `core/platform`;
@@ -204,6 +204,18 @@ class InviteViewModel(private val shareService: ShareService) : ViewModel() {
 
 - **Tests:** `FakeShareService` (in `core/testing`) records each text in `shared`. Feature ViewModel tests assert on
   `shared`; the platform share sheet itself is checked by hand on a device.
+
+## Photo picker
+
+`rememberPhotoPicker(onPicked: (DomainResult<ByteArray>) -> Unit): PhotoPicker` (`photo/PhotoPicker.kt`) lets the user pick
+one picture. Call `pick()` to open the phone's picker. It needs no permission.
+
+- **Result:** a 512×512 JPEG, cropped to a square (a little nearer the top, where faces are), upright, with white behind any
+  transparency. Saving it again also drops details such as where it was taken. `onPicked` runs on the main thread. It gets a
+  `Failure(Validation)` for a picture that can't be opened, and isn't called when the user picks nothing.
+- **Android:** `PickVisualMedia`, then `squarePhoto` off the main thread.
+- **iOS:** `PHPickerViewController`. It compiles, but hasn't been tried on an iPhone.
+- **Tests:** `SquarePhotoTest` (Robolectric) checks the size, the rotation and a file that isn't a picture.
 
 ## Clipboard
 

@@ -1,11 +1,13 @@
 package ke.kotlinke.android254.core.data.auth
 
 import ke.kotlinke.android254.core.data.connectionrequests.ConnectionRequestRepositoryImpl
+import ke.kotlinke.android254.core.data.safety.BlockRepositoryImpl
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.local.people.MemberEntity
@@ -58,6 +60,14 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             memberDao = database.memberDao(),
             transactionRunner = DirectTransactionRunner,
         )
+    private val blocks =
+        BlockRepositoryImpl(
+            blockMember = { NetworkResult.Success(Unit) },
+            unblockMember = { NetworkResult.Success(Unit) },
+            getBlockedMembers = { NetworkResult.Failure(NetworkError.Unreachable) },
+            connectionDao = database.connectionDao(),
+            connectionRequests = requests,
+        )
     private val cleaner =
         ViewerDataCleanerImpl(
             transactionRunner = DirectTransactionRunner,
@@ -71,6 +81,7 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             memberActivityDao = database.memberActivityDao(),
             appPreferences = preferences,
             connectionRequests = requests,
+            blocks = blocks,
         )
 
     @AfterTest
@@ -78,6 +89,17 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
         database.close()
         FileSystem.SYSTEM.delete(preferencesPath, mustExist = false)
     }
+
+    @Test
+    fun clearingForgetsWhoTheViewerBlocked() =
+        runTest {
+            blocks.block(MemberId("mem_ada"))
+            assertEquals(setOf(MemberId("mem_ada")), blocks.knownBlockedIds.value)
+
+            cleaner.clear()
+
+            assertEquals(emptySet(), blocks.knownBlockedIds.value)
+        }
 
     @Test
     fun clearingRemovesTheSignedInViewer() =

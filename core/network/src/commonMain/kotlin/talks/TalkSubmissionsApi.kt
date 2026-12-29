@@ -7,11 +7,16 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import ke.kotlinke.android254.core.network.NetworkJson
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.common.idempotencyKey
 import ke.kotlinke.android254.core.network.common.page
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.result.safeRequest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The talk submission endpoints of `docs/api/contract.md` → Talks and notifications → Talk submissions. All need a
@@ -30,6 +35,8 @@ interface TalkSubmissionsApi {
         limit: Int?,
     ): NetworkResult<PageDto<TalkSubmissionDto>>
 
+    suspend fun getTalkMonths(): NetworkResult<TalkMonthsDto>
+
     /**
      * `GET /v1/me/talk-submissions/{id}`: one of the signed-in member's submissions.
      *
@@ -38,15 +45,18 @@ interface TalkSubmissionsApi {
     suspend fun getSubmission(id: String): NetworkResult<TalkSubmissionDto>
 
     /**
-     * `PUT /v1/me/talk-submissions/{id}`: saves a draft. The backend answers `CONFLICT` once the talk is submitted.
+     * `PUT /v1/me/talk-submissions/{id}`: saves a draft, or edits a submitted talk. The backend answers `CONFLICT` once
+     * the talk is decided.
      *
      * @param id the submission to save. The app generates the ID of a new draft.
-     * @param body the full draft, with status `DRAFT`.
+     * @param body the full talk, with status `DRAFT` or `SUBMITTED`.
      */
     suspend fun saveSubmission(
         id: String,
         body: TalkSubmissionDto,
     ): NetworkResult<TalkSubmissionDto>
+
+    suspend fun deleteSubmission(id: String): NetworkResult<Unit>
 
     /**
      * `POST /v1/me/talk-submissions/{id}/submit`: submits a draft. The backend checks the required fields.
@@ -117,6 +127,12 @@ internal class KtorTalkSubmissionsApi(
             decode = { response -> response.body<PageDto<TalkSubmissionDto>>() },
         )
 
+    override suspend fun getTalkMonths(): NetworkResult<TalkMonthsDto> =
+        safeRequest(
+            block = { client.get("me/talk-months") },
+            decode = { response -> response.body<TalkMonthsDto>() },
+        )
+
     override suspend fun getSubmission(id: String): NetworkResult<TalkSubmissionDto> =
         safeRequest(
             block = { client.get(submissionPath(id)) },
@@ -130,10 +146,15 @@ internal class KtorTalkSubmissionsApi(
         safeRequest(
             block = {
                 client.put(submissionPath(id)) {
-                    setBody(body)
+                    setBody(body.withExplicitMonth())
                 }
             },
             decode = { response -> response.body<TalkSubmissionDto>() },
+        )
+
+    override suspend fun deleteSubmission(id: String): NetworkResult<Unit> =
+        safeRequest(
+            block = { client.delete(submissionPath(id)) },
         )
 
     override suspend fun submit(
@@ -189,6 +210,12 @@ internal class KtorTalkSubmissionsApi(
             decode = { response -> response.body<PanelInvitationDto>() },
         )
 }
+
+// NetworkJson leaves nulls out, and the backend keeps the saved month when the field is missing, so "any month" is sent as null.
+private fun TalkSubmissionDto.withExplicitMonth(): JsonObject =
+    JsonObject(
+        NetworkJson.encodeToJsonElement(this).jsonObject + ("preferredMonth" to JsonPrimitive(preferredMonth?.toString())),
+    )
 
 /** The path of one of the signed-in member's talk submissions, under `/v1/`. */
 private fun submissionPath(id: String): String = "me/talk-submissions/$id"

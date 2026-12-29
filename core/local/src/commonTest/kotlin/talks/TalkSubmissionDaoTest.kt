@@ -41,10 +41,6 @@ class TalkSubmissionDaoTest : RobolectricTests() {
             dao.upsertLocal(talk("draft-unsynced", position = 5, synced = false), emptyList(), emptyList())
 
             assertEquals(listOf("draft-synced", "draft-unsynced", "submitted", "accepted", "declined"), pagedIds())
-            assertEquals(
-                listOf("accepted", "declined", "submitted", "draft-synced", "draft-unsynced"),
-                pagedIds(decidedFirst = true),
-            )
         }
 
     @Test
@@ -236,8 +232,8 @@ class TalkSubmissionDaoTest : RobolectricTests() {
         )
     }
 
-    private suspend fun pagedIds(decidedFirst: Boolean = false): List<String> =
-        Pager(PagingConfig(pageSize = 10, enablePlaceholders = false)) { dao.pagingSource(decidedFirst) }
+    private suspend fun pagedIds(): List<String> =
+        Pager(PagingConfig(pageSize = 10, enablePlaceholders = false)) { dao.pagingSource() }
             .flow
             .asSnapshot()
             .map { it.submission.id }

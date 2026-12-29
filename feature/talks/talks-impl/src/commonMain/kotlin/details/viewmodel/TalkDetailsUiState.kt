@@ -1,10 +1,8 @@
 package ke.kotlinke.android254.feature.talks.impl.details.viewmodel
 
 import androidx.navigation3.runtime.NavKey
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
-import kotlin.time.Instant
 
 /** What the Talk details screen shows. */
 sealed interface TalkDetailsUiState {
@@ -20,15 +18,17 @@ sealed interface TalkDetailsUiState {
      * @property submission the submission as last read.
      * @property speakers who speaks on a panel: the author first, then each invite. Empty for a single talk.
      * @property isSending true while the latest change is queued and hasn't reached the server.
-     * @property callClosed true once the call for speakers has closed, so editing is no longer offered.
-     * @property closesAt when the call for speakers closes.
+     * @property canDelete false once the talk is accepted.
+     * @property confirmingDelete true while the "Delete this talk?" dialog is on screen.
+     * @property deleting true while the talk is being deleted.
      */
     data class Loaded(
         val submission: TalkSubmission,
         val speakers: List<PanelSpeaker>,
         val isSending: Boolean,
-        val callClosed: Boolean = false,
-        val closesAt: Instant = CallForSpeakers.closesAt,
+        val canDelete: Boolean = false,
+        val confirmingDelete: Boolean = false,
+        val deleting: Boolean = false,
     ) : TalkDetailsUiState
 }
 
@@ -54,6 +54,12 @@ sealed interface TalkDetailsEvent {
 
     /** Reuse as a new draft was tapped. */
     data object ReuseClicked : TalkDetailsEvent
+
+    data object DeleteClicked : TalkDetailsEvent
+
+    data object DeleteConfirmed : TalkDetailsEvent
+
+    data object DeleteDismissed : TalkDetailsEvent
 }
 
 /** What the Talk details screen does once, outside its state. */
@@ -84,6 +90,8 @@ sealed interface TalkDetailsEffect {
     data class ShowToast(
         val message: TalkDetailsMessage,
     ) : TalkDetailsEffect
+
+    data object Close : TalkDetailsEffect
 }
 
 /** The toasts the Talk details screen can show. The screen turns each into its text. */
@@ -93,4 +101,10 @@ enum class TalkDetailsMessage {
 
     /** The talk could not be reused as a draft. */
     ReuseFailed,
+
+    Deleted,
+
+    DeleteFailed,
+
+    DeleteRefused,
 }

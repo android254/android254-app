@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
@@ -31,9 +32,12 @@ import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.people.impl.connect.ConnectRequestSheetContent
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.BlockMemberDialog
 import ke.kotlinke.android254.feature.people.impl.connectionrequests.ConnectionRequestCard
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.ReportMemberSheet
 import ke.kotlinke.android254.feature.people.impl.connectionrequests.SharedTopicsLabels
 import ke.kotlinke.android254.feature.people.impl.connectionrequests.sharedTopicsLine
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.viewmodel.ReportModel
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -55,7 +59,11 @@ internal fun MemberProfileContent(
         modifier = modifier,
         topBar = {
             TopBar(
-                title = stringResource(Android254Strings.PeopleProfileTitle),
+                title =
+                    when ((state as? MemberProfileUiState.Loaded)?.blocking) {
+                        true -> stringResource(Android254Strings.PeopleBlockBlocking)
+                        else -> stringResource(Android254Strings.PeopleProfileTitle)
+                    },
                 onBack = onBack,
                 actions = {
                     IconButton(
@@ -63,14 +71,17 @@ internal fun MemberProfileContent(
                         contentDescription = stringResource(Android254Strings.PeopleProfileShare),
                         onClick = { onEvent(MemberProfileEvent.Share) },
                     )
-                    if (state is MemberProfileUiState.Loaded && !state.isMe) {
+                    if (state is MemberProfileUiState.Loaded && state.canReportOrBlock && !state.blocking) {
                         OverflowMenuButton(
                             items =
                                 listOf(
-                                    MenuItem(stringResource(Android254Strings.PeopleRequestReport), onClick = {}),
+                                    MenuItem(
+                                        stringResource(Android254Strings.PeopleRequestReport),
+                                        onClick = { onEvent(MemberProfileEvent.Report) },
+                                    ),
                                     MenuItem(
                                         stringResource(Android254Strings.PeopleRequestBlock, state.name.trim().substringBefore(' ')),
-                                        onClick = {},
+                                        onClick = { onEvent(MemberProfileEvent.Block) },
                                         destructive = true,
                                     ),
                                 ),
@@ -187,6 +198,23 @@ private fun MemberProfileBody(
             onDismiss = { onEvent(MemberProfileEvent.KeepRequest) },
         )
     }
+    if (state.confirmingBlock) {
+        BlockMemberDialog(
+            firstName = firstName,
+            onConfirm = { onEvent(MemberProfileEvent.ConfirmBlock) },
+            onDismiss = { onEvent(MemberProfileEvent.CancelBlock) },
+        )
+    }
+    state.reporting?.let { reporting ->
+        ReportMemberSheet(
+            firstName = reporting.firstName,
+            selected = reporting.reason,
+            sending = reporting.sending,
+            onSelect = { onEvent(MemberProfileEvent.ReasonPicked(it)) },
+            onSend = { onEvent(MemberProfileEvent.SendReport) },
+            onCancel = { onEvent(MemberProfileEvent.CancelReport) },
+        )
+    }
     if (state.connectSheet != null) {
         ConnectSheet(
             sheet = state.connectSheet,
@@ -267,6 +295,7 @@ private val previewNotConnected =
             ),
         mentorshipVisible = false,
         requestingMentorship = false,
+        canReportOrBlock = true,
     )
 
 private val previewReceivedRequest =
@@ -286,7 +315,10 @@ private class MemberProfilePreviewProvider : PreviewParameterProvider<MemberProf
             ),
             previewNotConnected.copy(connection = ConnectionStatus.Requested, confirmingWithdraw = true),
             previewNotConnected.copy(connection = ConnectionStatus.RequestReceived, receivedRequest = previewReceivedRequest),
-            previewNotConnected.copy(isMe = true),
+            previewNotConnected.copy(reporting = ReportModel(MemberId("amani"), "Amani")),
+            previewNotConnected.copy(confirmingBlock = true),
+            previewNotConnected.copy(blocking = true),
+            previewNotConnected.copy(isMe = true, canReportOrBlock = false),
             MemberProfileUiState.Loading,
             MemberProfileUiState.Error,
         )

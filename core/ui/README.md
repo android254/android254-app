@@ -878,7 +878,7 @@ PromoCard(
     actionLabel = "Submit a talk",
     onAction = onSubmitTalk,
     modifier = Modifier.fillMaxWidth(),
-    badge = { StatusBadge("Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) },
+    badge = { StatusBadge("All year", tone = StatusBadgeTone.Success, showIcon = true) },
 )
 ```
 

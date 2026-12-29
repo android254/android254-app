@@ -35,6 +35,7 @@ import ke.kotlinke.android254.core.network.talks.PanelSpeakerDto
 import ke.kotlinke.android254.core.network.talks.TalkSlotDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
+import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.network.talks.PanelInviteStatus as PanelInviteStatusDto
 import ke.kotlinke.android254.core.network.talks.TalkFormat as TalkFormatDto
@@ -74,6 +75,7 @@ internal fun TalkSubmissionDto.toEntities(position: Int): TalkSubmissionRows {
             isFirstTimeSpeaker = isFirstTimeSpeaker,
             materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
             ownRole = ownRole.toDomain().name,
+            preferredMonth = preferredMonth?.toString(),
             statusType = statusType,
             statusAt = status.statusAt(),
             editedAt = (status as? TalkSubmissionStatusDto.Submitted)?.editedAt,
@@ -134,6 +136,7 @@ internal fun TalkSubmissionWithRelations.toDomain(topics: Map<String, TopicEntit
         materialLinks = submission.materialLinks.toLinks(),
         panelists = panelists.map { it.toDomain() },
         ownRole = PanelRole.valueOf(submission.ownRole),
+        preferredMonth = submission.preferredMonth?.let(YearMonth::parse),
         status = toStatus(),
         sync = toSyncStatus(),
     )
@@ -249,6 +252,7 @@ internal fun TalkSubmission.toDto(): TalkSubmissionDto =
         materialLinks = materialLinks,
         panelists = emptyList(),
         ownRole = ownRole.toDto(),
+        preferredMonth = preferredMonth,
         status = status.toDto(),
     )
 
@@ -275,6 +279,7 @@ internal fun TalkSubmission.toLocalDraftRow(
                 isFirstTimeSpeaker = isFirstTimeSpeaker,
                 materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
                 ownRole = ownRole.name,
+                preferredMonth = preferredMonth?.toString(),
                 statusType = STATUS_DRAFT,
                 statusAt = savedAt,
                 synced = false,
@@ -306,6 +311,7 @@ internal fun TalkSubmission.toLocalEditRow(
                 priorSpeaking = priorSpeaking,
                 isFirstTimeSpeaker = isFirstTimeSpeaker,
                 materialLinks = materialLinks.joinToString(separator = LINK_SEPARATOR),
+                preferredMonth = preferredMonth?.toString(),
                 editedAt = editedAt,
                 synced = false,
                 pendingOp = PENDING_EDIT,

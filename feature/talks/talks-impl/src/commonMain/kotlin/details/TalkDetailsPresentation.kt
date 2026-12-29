@@ -11,8 +11,9 @@ import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.StatusTimelineStepState
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.talks.impl.dayLabel
+import ke.kotlinke.android254.feature.talks.impl.monthLabel
 import ke.kotlinke.android254.feature.talks.impl.mytalks.MyTalkText
-import ke.kotlinke.android254.feature.talks.impl.submit.callClosesLabel
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Instant
@@ -49,6 +50,7 @@ internal fun TalkSubmission.metaLine(): List<MyTalkText> =
         MyTalkText.Text(formatTitle(format)),
         MyTalkText.Text(Android254Strings.TalksFormatMinutes, listOf(format.minutes)),
         level?.let { MyTalkText.Text(levelTitle(it)) },
+        preferredMonth?.let { MyTalkText.Verbatim(monthLabel(it)) },
     )
 
 private fun formatTitle(format: TalkFormat): StringResource =
@@ -71,9 +73,14 @@ private fun TalkSubmission.rejected(): Boolean = sync is SyncStatus.Failed
 private fun TalkSubmission.rejectedField(): String? =
     ((sync as? SyncStatus.Failed)?.error as? DomainError.Validation)
         ?.field
-        ?.replaceFirstChar { it.uppercase() }
+        ?.let { field ->
+            when (field) {
+                "preferredMonth" -> "Month"
+                else -> field.replaceFirstChar { it.uppercase() }
+            }
+        }
 
-internal fun TalkSubmission.badge(closesAt: Instant): TalkBadge =
+internal fun TalkSubmission.badge(): TalkBadge =
     when (status) {
         is TalkSubmissionStatus.Draft -> {
             TalkBadge(MyTalkText.Text(Android254Strings.TalksDetailsStatusDraft), StatusBadgeTone.Neutral)
@@ -90,10 +97,7 @@ internal fun TalkSubmission.badge(closesAt: Instant): TalkBadge =
                 }
 
                 else -> {
-                    TalkBadge(
-                        MyTalkText.Text(Android254Strings.TalksDetailsStatusSubmitted, listOf(callClosesLabel(closesAt))),
-                        StatusBadgeTone.Primary,
-                    )
+                    TalkBadge(MyTalkText.Text(Android254Strings.TalksDetailsStatusSubmitted), StatusBadgeTone.Primary)
                 }
             }
         }
@@ -107,17 +111,14 @@ internal fun TalkSubmission.badge(closesAt: Instant): TalkBadge =
         }
     }
 
-internal fun TalkSubmission.note(
-    callClosed: Boolean,
-    closesAt: Instant,
-): TalkNote? =
+internal fun TalkSubmission.note(): TalkNote? =
     when (val current = status) {
         is TalkSubmissionStatus.Draft -> {
             null
         }
 
         is TalkSubmissionStatus.Submitted -> {
-            submittedNote(callClosed, closesAt)
+            submittedNote()
         }
 
         is TalkSubmissionStatus.Accepted -> {
@@ -152,11 +153,7 @@ internal fun TalkSubmission.note(
         }
     }
 
-private fun TalkSubmission.submittedNote(
-    callClosed: Boolean,
-    closesAt: Instant,
-): TalkNote {
-    val date = MyTalkText.Verbatim(callClosesLabel(closesAt))
+private fun TalkSubmission.submittedNote(): TalkNote {
     val field = rejectedField()
     return when {
         rejected() -> {
@@ -171,18 +168,9 @@ private fun TalkSubmission.submittedNote(
             )
         }
 
-        callClosed -> {
-            TalkNote(
-                MyTalkText.Text(Android254Strings.TalksYourNoteClosedTitle, listOf(date)),
-                MyTalkText.Text(Android254Strings.TalksYourNoteClosedBody),
-                InlineNoteTone.Neutral,
-                Android254Icons.Lock,
-            )
-        }
-
         else -> {
             TalkNote(
-                MyTalkText.Text(Android254Strings.TalksYourNoteEditTitle, listOf(date)),
+                MyTalkText.Text(Android254Strings.TalksYourNoteEditTitle),
                 MyTalkText.Text(Android254Strings.TalksYourNoteEditBody),
                 InlineNoteTone.Neutral,
                 Android254Icons.Edit,
@@ -191,10 +179,10 @@ private fun TalkSubmission.submittedNote(
     }
 }
 
-internal fun TalkSubmission.actions(callClosed: Boolean): List<TalkAction> =
+internal fun TalkSubmission.actions(): List<TalkAction> =
     when (val current = status) {
         is TalkSubmissionStatus.Draft -> {
-            emptyList()
+            listOf(TalkAction(TalkActionKind.EditTalk, TalkActionStyle.Filled))
         }
 
         is TalkSubmissionStatus.Submitted -> {
@@ -204,10 +192,6 @@ internal fun TalkSubmission.actions(callClosed: Boolean): List<TalkAction> =
                         TalkAction(TalkActionKind.DiscardChange, TalkActionStyle.Outlined),
                         TalkAction(TalkActionKind.FixAndResend, TalkActionStyle.Filled),
                     )
-                }
-
-                callClosed -> {
-                    emptyList()
                 }
 
                 else -> {
@@ -244,10 +228,7 @@ internal data class TalkTimelineStep(
 
 private fun label(resource: StringResource) = MyTalkText.Text(resource)
 
-internal fun TalkSubmission.timeline(
-    now: Instant,
-    closesAt: Instant,
-): List<TalkTimelineStep> {
+internal fun TalkSubmission.timeline(): List<TalkTimelineStep> {
     val current = status
     val submittedAt =
         when (current) {
@@ -258,53 +239,26 @@ internal fun TalkSubmission.timeline(
         }
     val editedAt = (current as? TalkSubmissionStatus.Submitted)?.editedAt
     val undecided = current is TalkSubmissionStatus.Submitted
-    val callOpen = undecided && now < closesAt
     val submitted =
         TalkTimelineStep(
             label(Android254Strings.TalksYourTimelineSubmitted),
             when (editedAt) {
                 null -> {
-                    MyTalkText.Verbatim(callClosesLabel(submittedAt))
+                    MyTalkText.Verbatim(dayLabel(submittedAt))
                 }
 
                 else -> {
                     MyTalkText.Text(
                         Android254Strings.TalksYourTimelineSubmittedEdited,
-                        listOf(callClosesLabel(submittedAt), callClosesLabel(editedAt)),
+                        listOf(dayLabel(submittedAt), dayLabel(editedAt)),
                     )
                 }
             },
             StatusTimelineStepState.Done,
         )
-    val call =
-        when {
-            callOpen -> {
-                TalkTimelineStep(
-                    label(Android254Strings.TalksYourTimelineOpenTitle),
-                    MyTalkText.Text(Android254Strings.TalksYourTimelineOpenBody, listOf(callClosesLabel(closesAt))),
-                    StatusTimelineStepState.Current,
-                )
-            }
-
-            else -> {
-                TalkTimelineStep(
-                    label(Android254Strings.TalksYourTimelineCallClosed),
-                    MyTalkText.Verbatim(fullDate(closesAt)),
-                    StatusTimelineStepState.Done,
-                )
-            }
-        }
     val inReview = label(Android254Strings.TalksYourTimelineInReview)
     val review =
         when {
-            callOpen -> {
-                TalkTimelineStep(
-                    inReview,
-                    label(Android254Strings.TalksYourTimelineReviewUpcoming),
-                    StatusTimelineStepState.Upcoming,
-                )
-            }
-
             undecided -> {
                 TalkTimelineStep(
                     inReview,
@@ -379,13 +333,13 @@ internal fun TalkSubmission.timeline(
                 )
             }
         }
-    return listOf(submitted, call, review, decision, programme)
+    return listOf(submitted, review, decision, programme)
 }
 
 private const val EAST_AFRICA_OFFSET_MILLIS = 3 * 60 * 60 * 1000L
 private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
 
-private fun fullDate(instant: Instant): String = "${callClosesLabel(instant)} ${yearOf(instant)}"
+private fun fullDate(instant: Instant): String = "${dayLabel(instant)} ${yearOf(instant)}"
 
 private fun yearOf(instant: Instant): Long {
     val z = (instant.toEpochMilliseconds() + EAST_AFRICA_OFFSET_MILLIS) / DAY_MILLIS + 719_468
@@ -418,5 +372,5 @@ internal fun slotLabel(startsAt: Instant): String {
         } else {
             "PM"
         }
-    return "${callClosesLabel(startsAt).uppercase()} · $hour12:${minute.toString().padStart(2, '0')} $period"
+    return "${dayLabel(startsAt).uppercase()} · $hour12:${minute.toString().padStart(2, '0')} $period"
 }
