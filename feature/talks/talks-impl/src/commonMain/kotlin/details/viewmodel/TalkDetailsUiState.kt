@@ -18,11 +18,17 @@ sealed interface TalkDetailsUiState {
      * @property submission the submission as last read.
      * @property speakers who speaks on a panel: the author first, then each invite. Empty for a single talk.
      * @property isSending true while the latest change is queued and hasn't reached the server.
+     * @property canDelete false once the talk is accepted.
+     * @property confirmingDelete true while the "Delete this talk?" dialog is on screen.
+     * @property deleting true while the talk is being deleted.
      */
     data class Loaded(
         val submission: TalkSubmission,
         val speakers: List<PanelSpeaker>,
         val isSending: Boolean,
+        val canDelete: Boolean = false,
+        val confirmingDelete: Boolean = false,
+        val deleting: Boolean = false,
     ) : TalkDetailsUiState
 }
 
@@ -48,6 +54,12 @@ sealed interface TalkDetailsEvent {
 
     /** Reuse as a new draft was tapped. */
     data object ReuseClicked : TalkDetailsEvent
+
+    data object DeleteClicked : TalkDetailsEvent
+
+    data object DeleteConfirmed : TalkDetailsEvent
+
+    data object DeleteDismissed : TalkDetailsEvent
 }
 
 /** What the Talk details screen does once, outside its state. */
@@ -78,6 +90,8 @@ sealed interface TalkDetailsEffect {
     data class ShowToast(
         val message: TalkDetailsMessage,
     ) : TalkDetailsEffect
+
+    data object Close : TalkDetailsEffect
 }
 
 /** The toasts the Talk details screen can show. The screen turns each into its text. */
@@ -87,4 +101,10 @@ enum class TalkDetailsMessage {
 
     /** The talk could not be reused as a draft. */
     ReuseFailed,
+
+    Deleted,
+
+    DeleteFailed,
+
+    DeleteRefused,
 }

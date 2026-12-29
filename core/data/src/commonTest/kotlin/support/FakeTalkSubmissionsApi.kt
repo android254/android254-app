@@ -21,6 +21,7 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
     val getSubmissionReplies = Replies<TalkSubmissionDto>("getSubmission")
     val getTalkMonthsReplies = Replies<TalkMonthsDto>("getTalkMonths")
     val saveSubmissionReplies = Replies<TalkSubmissionDto>("saveSubmission")
+    val deleteSubmissionReplies = Replies<Unit>("deleteSubmission")
     val submitReplies = Replies<TalkSubmissionDto>("submit")
     val invitePanelistReplies = Replies<PanelInviteDto>("invitePanelist")
     val leavePanelReplies = Replies<Unit>("leavePanel")
@@ -61,6 +62,8 @@ class FakeTalkSubmissionsApi : TalkSubmissionsApi {
         saveSubmissionBodies += body
         return saveSubmissionReplies.next()
     }
+
+    override suspend fun deleteSubmission(id: String): NetworkResult<Unit> = deleteSubmissionReplies.next()
 
     override suspend fun submit(
         id: String,

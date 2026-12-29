@@ -254,21 +254,34 @@ class SubmitTalkViewModelTest {
         }
 
     @Test
-    fun `every successful save sends the draft saved toast, even with no edit in between`() =
+    fun `saving a draft leaves the form`() =
         runTest {
             val viewModel = viewModel(draft = Fixtures.talkSubmissions.first())
 
             viewModel.onEvent(SubmitTalkEvent.SaveDraft)
-            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
 
-            val toasts =
+            val effects =
                 viewModel.effects.flow
                     .take(2)
                     .toList()
             assertEquals(
-                listOf(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved), SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved)),
-                toasts,
+                listOf(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved), SubmitTalkEffect.Close),
+                effects,
             )
+        }
+
+    @Test
+    fun `a draft without a title isn't saved and asks for one`() =
+        runTest {
+            val analytics = RecordingAnalytics()
+            val viewModel = viewModel(draft = Fixtures.talkSubmissions.first(), analytics = analytics)
+
+            viewModel.onEvent(SubmitTalkEvent.TitleChanged("  "))
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+
+            assertEquals(setOf(TalkField.Title), viewModel.state.value.fieldErrors)
+            assertEquals(SubmitTalkStep.Pitch, viewModel.state.value.currentStep)
+            assertEquals(emptyList(), analytics.events)
         }
 
     @Test

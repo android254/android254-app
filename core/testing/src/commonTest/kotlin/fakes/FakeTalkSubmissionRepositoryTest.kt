@@ -394,6 +394,19 @@ class FakeTalkSubmissionRepositoryTest {
         }
 
     @Test
+    fun `a talk can be deleted until it is accepted`() =
+        runTest {
+            val repository = FakeTalkSubmissionRepository(FakeSession())
+
+            val deleted = repository.delete(Fixtures.submittedTalk.id)
+            val refused = repository.delete(Fixtures.acceptedTalk.id)
+
+            assertEquals(DomainResult.Success(true), deleted)
+            assertEquals(DomainResult.Failure(DomainError.NotFound), repository.observeSubmission(Fixtures.submittedTalk.id).first())
+            assertIs<DomainError.Conflict>(assertIs<DomainResult.Failure>(refused).error)
+        }
+
+    @Test
     fun `leaving a panel nobody invited the viewer to fails with NotFound`() =
         runTest {
             val repository = FakeTalkSubmissionRepository(FakeSession())

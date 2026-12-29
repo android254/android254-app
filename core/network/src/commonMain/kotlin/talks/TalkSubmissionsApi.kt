@@ -56,6 +56,8 @@ interface TalkSubmissionsApi {
         body: TalkSubmissionDto,
     ): NetworkResult<TalkSubmissionDto>
 
+    suspend fun deleteSubmission(id: String): NetworkResult<Unit>
+
     /**
      * `POST /v1/me/talk-submissions/{id}/submit`: submits a draft. The backend checks the required fields.
      *
@@ -148,6 +150,11 @@ internal class KtorTalkSubmissionsApi(
                 }
             },
             decode = { response -> response.body<TalkSubmissionDto>() },
+        )
+
+    override suspend fun deleteSubmission(id: String): NetworkResult<Unit> =
+        safeRequest(
+            block = { client.delete(submissionPath(id)) },
         )
 
     override suspend fun submit(

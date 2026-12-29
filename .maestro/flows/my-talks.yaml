@@ -57,7 +57,58 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: ".*STEP 1 OF 4.*"
     timeout: 20000
+
+# 04: Save draft on an untouched form asks for a title and saves nothing.
+- tapOn: "Save draft"
+- scrollUntilVisible:
+    element: "Enter a talk title, up to 65 characters"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 04-draft-needs-title
 - back
 - extendedWaitUntil:
     visible: "My talks"
     timeout: 20000
+
+# 05: the first row is the draft. Its menu has Edit and Delete.
+- scrollUntilVisible:
+    element: "More options"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "More options"
+    index: 0
+- extendedWaitUntil:
+    visible: "Delete talk"
+    timeout: 20000
+- assertVisible: "Edit talk"
+- takeScreenshot: 05-talk-menu
+
+# 06: Delete asks first, and Keep it changes nothing.
+- tapOn: "Delete talk"
+- extendedWaitUntil:
+    visible: "Delete this talk\\?"
+    timeout: 20000
+- takeScreenshot: 06-delete-confirm
+- tapOn: "Keep it"
+- extendedWaitUntil:
+    visible: ".*Previews that earn their place.*"
+    timeout: 20000
+
+# 07: delete it for good.
+- tapOn:
+    text: "More options"
+    index: 0
+- extendedWaitUntil:
+    visible: "Delete talk"
+    timeout: 20000
+- tapOn: "Delete talk"
+- extendedWaitUntil:
+    visible: "Delete this talk\\?"
+    timeout: 20000
+- tapOn: "Delete talk"
+- extendedWaitUntil:
+    visible: "Talk deleted"
+    timeout: 20000
+- assertNotVisible: ".*Previews that earn their place.*"
+- takeScreenshot: 07-deleted

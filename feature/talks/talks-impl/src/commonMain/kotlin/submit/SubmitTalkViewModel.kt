@@ -378,12 +378,17 @@ class SubmitTalkViewModel(
         if (snapshot.saving || draft == null || snapshot.mode == SubmitMode.EditSubmitted) {
             return
         }
+        if (snapshot.title.isBlank()) {
+            setState { copy(currentStep = SubmitTalkStep.Pitch, fieldErrors = setOf(TalkField.Title), linkErrors = emptySet()) }
+            return
+        }
         viewModelScope.launch {
             setState { copy(saving = true) }
             when (save(snapshot)) {
                 is DomainResult.Success -> {
                     setState { copy(saving = false) }
                     sendEffect(SubmitTalkEffect.ShowToast(SubmitTalkMessage.DraftSaved))
+                    sendEffect(SubmitTalkEffect.Close)
                 }
 
                 is DomainResult.Failure -> {

@@ -389,6 +389,25 @@ class TalkSubmissionsApiContractTest {
         }
 
     @Test
+    fun `DELETE submission sends the talk's path and succeeds on 204`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorTalkSubmissionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson("", HttpStatusCode.NoContent)
+                    },
+                )
+
+            val result = api.deleteSubmission("tsb_02")
+
+            assertEquals(NetworkResult.Success(Unit), result)
+            assertEquals("DELETE", sent.single().method.value)
+            assertEquals("/v1/me/talk-submissions/tsb_02", sent.single().url.encodedPath)
+        }
+
+    @Test
     fun `GET submission decodes every format the contract lists`() =
         runTest {
             val cases =

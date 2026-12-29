@@ -33,6 +33,7 @@ import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
+import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
@@ -43,6 +44,7 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.talks.impl.DeleteTalkDialog
 import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsEvent
 import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsUiState
 import kotlinx.datetime.YearMonth
@@ -61,12 +63,25 @@ internal fun TalkDetailsContent(
         modifier = modifier,
         topBar = {
             TopBar(
-                title = stringResource(Android254Strings.TalksSubmittedBarTitle),
+                title =
+                    when (loaded?.deleting) {
+                        true -> stringResource(Android254Strings.TalksDeleteDeleting)
+                        else -> stringResource(Android254Strings.TalksSubmittedBarTitle)
+                    },
                 onBack = onBack,
+                actions = {
+                    if (loaded?.canDelete == true && !loaded.deleting) {
+                        IconButton(
+                            icon = Android254Icons.Delete,
+                            contentDescription = stringResource(Android254Strings.TalksDeleteAction),
+                            onClick = { onEvent(TalkDetailsEvent.DeleteClicked) },
+                        )
+                    }
+                },
             )
         },
         bottomBar = {
-            loaded?.let { TalkDetailsActionBar(state = it, onEvent = onEvent) }
+            loaded?.takeUnless { it.deleting }?.let { TalkDetailsActionBar(state = it, onEvent = onEvent) }
         },
     ) { padding ->
         when (state) {
@@ -89,6 +104,14 @@ internal fun TalkDetailsContent(
                 TalkDetailsLoaded(state = state, padding = padding)
             }
         }
+    }
+    if (loaded?.confirmingDelete == true) {
+        DeleteTalkDialog(
+            title = loaded.submission.title,
+            submitted = loaded.submission.status is TalkSubmissionStatus.Submitted,
+            onConfirm = { onEvent(TalkDetailsEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(TalkDetailsEvent.DeleteDismissed) },
+        )
     }
 }
 
@@ -276,6 +299,7 @@ private fun previewLoaded(
     submission = submission,
     speakers = speakers,
     isSending = submission.sync is SyncStatus.Pending,
+    canDelete = submission.status !is TalkSubmissionStatus.Accepted,
 )
 
 private val previewSubmitted = TalkSubmissionStatus.Submitted(at = previewSubmittedAt)
@@ -308,6 +332,7 @@ private class TalkDetailsStatePreviewProvider : PreviewParameterProvider<TalkDet
             previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Declined(previewSubmittedAt))),
             previewPanel,
+            previewLoaded(previewSubmission(previewSubmitted)).copy(deleting = true),
             TalkDetailsUiState.Loading,
             TalkDetailsUiState.Error,
         )

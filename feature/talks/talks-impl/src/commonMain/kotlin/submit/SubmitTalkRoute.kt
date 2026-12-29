@@ -87,8 +87,12 @@ internal fun SubmitTalkRoute(submissionId: TalkSubmissionId? = null) {
                     }
                 val toast = ToastMessage(message = text, tone = tone)
                 when (effect.message) {
-                    // OpenDetails follows right away and pops this form, so these toasts have to outlive it.
-                    SubmitTalkMessage.Submitted, SubmitTalkMessage.SubmittedQueued, SubmitTalkMessage.ChangesSaved -> toasts.showAppScoped(toast)
+                    // The form can close right after these, so they have to outlive it.
+                    SubmitTalkMessage.DraftSaved,
+                    SubmitTalkMessage.Submitted,
+                    SubmitTalkMessage.SubmittedQueued,
+                    SubmitTalkMessage.ChangesSaved,
+                    -> toasts.showAppScoped(toast)
 
                     else -> toasts.show(toast)
                 }

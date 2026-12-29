@@ -6,6 +6,14 @@ import ke.kotlinke.android254.feature.talks.impl.mytalks.MyTalksSection
 
 internal data class MyTalksUiState(
     val offline: Boolean = false,
+    val confirmingDelete: TalkToDelete? = null,
+    val deletingIds: Set<String> = emptySet(),
+)
+
+internal data class TalkToDelete(
+    val id: String,
+    val title: String,
+    val submitted: Boolean,
 )
 
 internal sealed interface MyTalksItem {
@@ -27,6 +35,18 @@ internal sealed interface MyTalksEvent {
         val opensForm: Boolean,
     ) : MyTalksEvent
 
+    data class EditClicked(
+        val id: String,
+    ) : MyTalksEvent
+
+    data class DeleteClicked(
+        val talk: TalkToDelete,
+    ) : MyTalksEvent
+
+    data object DeleteConfirmed : MyTalksEvent
+
+    data object DeleteDismissed : MyTalksEvent
+
     data object RetryClicked : MyTalksEvent
 }
 
@@ -34,4 +54,10 @@ internal sealed interface MyTalksEffect {
     data class Navigate(
         val key: NavKey,
     ) : MyTalksEffect
+
+    data class ShowToast(
+        val message: MyTalksMessage,
+    ) : MyTalksEffect
 }
+
+internal enum class MyTalksMessage { Deleted, DeleteFailed, DeleteRefused }

@@ -25,6 +25,9 @@ internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
     val toasts = rememberToastController()
     val discardFailedMessage = stringResource(Android254Strings.TalksYourDiscardFailed)
     val reuseFailedMessage = stringResource(Android254Strings.TalksYourReuseFailed)
+    val deletedMessage = stringResource(Android254Strings.TalksDeleteDeleted)
+    val deleteFailedMessage = stringResource(Android254Strings.TalksDeleteFailed)
+    val deleteRefusedMessage = stringResource(Android254Strings.TalksDeleteAccepted)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is TalkDetailsEffect.Navigate -> {
@@ -37,13 +40,23 @@ internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
                 navigator.push(effect.key)
             }
 
+            TalkDetailsEffect.Close -> {
+                navigator.goBack()
+            }
+
             is TalkDetailsEffect.ShowToast -> {
-                val text =
-                    when (effect.message) {
-                        TalkDetailsMessage.DiscardFailed -> discardFailedMessage
-                        TalkDetailsMessage.ReuseFailed -> reuseFailedMessage
-                    }
-                toasts.show(ToastMessage(message = text, tone = ToastTone.Error))
+                when (effect.message) {
+                    // Close follows right away, so this toast has to outlive the screen.
+                    TalkDetailsMessage.Deleted -> toasts.showAppScoped(ToastMessage(message = deletedMessage, tone = ToastTone.Success))
+
+                    TalkDetailsMessage.DiscardFailed -> toasts.show(ToastMessage(message = discardFailedMessage, tone = ToastTone.Error))
+
+                    TalkDetailsMessage.ReuseFailed -> toasts.show(ToastMessage(message = reuseFailedMessage, tone = ToastTone.Error))
+
+                    TalkDetailsMessage.DeleteFailed -> toasts.show(ToastMessage(message = deleteFailedMessage, tone = ToastTone.Error))
+
+                    TalkDetailsMessage.DeleteRefused -> toasts.show(ToastMessage(message = deleteRefusedMessage, tone = ToastTone.Error))
+                }
             }
         }
     }

@@ -43,6 +43,9 @@ internal data class MyTalkRow(
     val overline: List<MyTalkText>,
     val supporting: List<MyTalkText>,
     val opensForm: Boolean,
+    val canEdit: Boolean = false,
+    val canDelete: Boolean = false,
+    val submitted: Boolean = false,
 )
 
 internal enum class MyTalksSection { Drafts, Submitted, Decided }
@@ -99,6 +102,9 @@ internal fun TalkSubmission.toMyTalkRow(now: Instant): MyTalkRow {
         overline = overline,
         supporting = supporting,
         opensForm = draft,
+        canEdit = draft || status is TalkSubmissionStatus.Submitted,
+        canDelete = status !is TalkSubmissionStatus.Accepted,
+        submitted = status is TalkSubmissionStatus.Submitted,
     )
 }
 

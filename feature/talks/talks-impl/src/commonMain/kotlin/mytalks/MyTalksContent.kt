@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.talks.impl.mytalks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -23,6 +25,8 @@ import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
+import ke.kotlinke.android254.core.ui.components.MenuItem
+import ke.kotlinke.android254.core.ui.components.OverflowMenuButton
 import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
@@ -33,9 +37,11 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.talks.impl.DeleteTalkDialog
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksEvent
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksItem
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksUiState
+import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.TalkToDelete
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -120,7 +126,15 @@ internal fun MyTalksContent(
                             }
 
                             is MyTalksItem.Row -> {
-                                MyTalkListItem(row = item.row, onClick = { onEvent(MyTalksEvent.RowClicked(item.row.id, item.row.opensForm)) })
+                                MyTalkListItem(
+                                    row = item.row,
+                                    deleting = item.row.id in state.deletingIds,
+                                    onClick = { onEvent(MyTalksEvent.RowClicked(item.row.id, item.row.opensForm)) },
+                                    onEditClick = { onEvent(MyTalksEvent.EditClicked(item.row.id)) },
+                                    onDeleteClick = {
+                                        onEvent(MyTalksEvent.DeleteClicked(TalkToDelete(item.row.id, item.row.title, item.row.submitted)))
+                                    },
+                                )
                             }
 
                             null -> {}
@@ -128,6 +142,14 @@ internal fun MyTalksContent(
                     }
                 }
             }
+        }
+        state.confirmingDelete?.let { talk ->
+            DeleteTalkDialog(
+                title = talk.title,
+                submitted = talk.submitted,
+                onConfirm = { onEvent(MyTalksEvent.DeleteConfirmed) },
+                onDismiss = { onEvent(MyTalksEvent.DeleteDismissed) },
+            )
         }
     }
 }
@@ -170,27 +192,55 @@ private fun MyTalksNote(offline: Boolean) {
 @Composable
 private fun MyTalkListItem(
     row: MyTalkRow,
+    deleting: Boolean,
     onClick: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     val overlineColor =
         when (row.tone) {
             MyTalkTone.Normal -> MaterialTheme.colorScheme.primary
             MyTalkTone.Error -> MaterialTheme.colorScheme.error
         }
-    ListItem(
-        headline = row.title,
-        supporting = row.supporting.joined(),
-        status = {
-            Text(
-                text = row.overline.joined().uppercase(),
-                style = Android254Theme.monoTypography.overline,
-                color = overlineColor,
-            )
-        },
-        leading = { ListItemIcon(icon = row.icon) },
-        trailing = { Icon(painterResource(Android254Icons.ChevronRight), contentDescription = null) },
-        onClick = onClick,
-    )
+    val overline =
+        when (deleting) {
+            true -> stringResource(Android254Strings.TalksDeleteDeleting)
+            false -> row.overline.joined()
+        }
+    val menuItems =
+        buildList {
+            if (row.canEdit) {
+                add(MenuItem(stringResource(Android254Strings.TalksYourActionEdit), onClick = onEditClick))
+            }
+            if (row.canDelete) {
+                add(MenuItem(stringResource(Android254Strings.TalksDeleteAction), onClick = onDeleteClick, destructive = true))
+            }
+        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ListItem(
+            headline = row.title.ifBlank { stringResource(Android254Strings.TalksMineUntitled) },
+            modifier = Modifier.weight(1f),
+            supporting = row.supporting.joined(),
+            status = {
+                Text(
+                    text = overline.uppercase(),
+                    style = Android254Theme.monoTypography.overline,
+                    color = overlineColor,
+                )
+            },
+            leading = { ListItemIcon(icon = row.icon) },
+            trailing =
+                if (menuItems.isEmpty()) {
+                    { Icon(painterResource(Android254Icons.ChevronRight), contentDescription = null) }
+                } else {
+                    null
+                },
+            onClick = onClick.takeUnless { deleting },
+        )
+        if (menuItems.isNotEmpty() && !deleting) {
+            OverflowMenuButton(items = menuItems)
+        }
+    }
 }
 
 @Composable
@@ -234,7 +284,11 @@ private fun previewRow(
     supporting: List<MyTalkText>,
     tone: MyTalkTone = MyTalkTone.Normal,
     opensForm: Boolean = false,
-) = MyTalksItem.Row(MyTalkRow(id, title, icon, tone, overline, supporting, opensForm), MyTalksSection.Submitted)
+    canChange: Boolean = true,
+) = MyTalksItem.Row(
+    MyTalkRow(id, title, icon, tone, overline, supporting, opensForm, canEdit = canChange, canDelete = canChange),
+    MyTalksSection.Submitted,
+)
 
 private fun verbatim(vararg values: String) = values.map { MyTalkText.Verbatim(it) }
 
@@ -280,6 +334,7 @@ private val previewDecided =
             Android254Icons.CheckCircle,
             verbatim("Accepted"),
             verbatim("Droidcon Nairobi", "Fri, 20 Mar, 2:00 pm"),
+            canChange = false,
         ),
         previewRow(
             "declined",
@@ -321,6 +376,7 @@ private class MyTalksPreviewProvider : PreviewParameterProvider<MyTalksSample> {
     override val values =
         sequenceOf(
             previewDefault,
+            previewDefault.copy(state = MyTalksUiState(deletingIds = setOf("panel"))),
             previewNotSent,
             MyTalksSample(MyTalksUiState(), emptyList()),
             MyTalksSample(MyTalksUiState(), emptyList(), LoadState.Error(IllegalStateException("Preview failure"))),

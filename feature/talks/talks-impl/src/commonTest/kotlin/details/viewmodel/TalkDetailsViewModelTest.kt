@@ -195,6 +195,51 @@ class TalkDetailsViewModelTest {
             assertEquals(talk.title, draft.title)
         }
 
+    @Test
+    fun `deleting a talk asks first, then leaves with a toast`() =
+        runTest {
+            val talk = Fixtures.submittedTalk
+            val repository = repository(talk)
+            val viewModel = viewModel(talk, repository = repository)
+
+            viewModel.onEvent(TalkDetailsEvent.DeleteConfirmed)
+            assertFalse(loaded(viewModel).deleting)
+            viewModel.onEvent(TalkDetailsEvent.DeleteClicked)
+            assertTrue(loaded(viewModel).confirmingDelete)
+            viewModel.onEvent(TalkDetailsEvent.DeleteConfirmed)
+
+            assertEquals(TalkDetailsEffect.ShowToast(TalkDetailsMessage.Deleted), viewModel.effects.flow.first())
+            assertEquals(TalkDetailsEffect.Close, viewModel.effects.flow.first())
+            assertEquals(DomainResult.Failure(DomainError.NotFound), repository.observeSubmission(talk.id).first())
+        }
+
+    @Test
+    fun `a delete that fails keeps the talk on screen`() =
+        runTest {
+            val talk = Fixtures.submittedTalk
+            val conditions = FakeConditions()
+            val viewModel = viewModel(talk, conditions = conditions)
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+
+            viewModel.onEvent(TalkDetailsEvent.DeleteClicked)
+            viewModel.onEvent(TalkDetailsEvent.DeleteConfirmed)
+
+            assertEquals(TalkDetailsEffect.ShowToast(TalkDetailsMessage.DeleteFailed), viewModel.effects.flow.first())
+            assertEquals(talk, loaded(viewModel).submission)
+            assertFalse(loaded(viewModel).deleting)
+        }
+
+    @Test
+    fun `an accepted talk can't be deleted`() =
+        runTest {
+            val viewModel = viewModel(Fixtures.acceptedTalk)
+
+            viewModel.onEvent(TalkDetailsEvent.DeleteClicked)
+
+            assertFalse(loaded(viewModel).canDelete)
+            assertFalse(loaded(viewModel).confirmingDelete)
+        }
+
     private fun loaded(viewModel: TalkDetailsViewModel): TalkDetailsUiState.Loaded = assertIs<TalkDetailsUiState.Loaded>(viewModel.state.value)
 
     private fun repository(

@@ -342,6 +342,56 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun `a deleted talk leaves the cache`() =
+        runTest {
+            seedTalk("tsb_gone")
+            talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Success(Unit))
+
+            val deleted = repository.delete(TalkSubmissionId("tsb_gone"))
+
+            assertEquals(DomainResult.Success(true), deleted)
+            assertEquals(null, database.talkSubmissionDao().submission("tsb_gone"))
+        }
+
+    @Test
+    fun `a talk the server doesn't have is deleted from the cache`() =
+        runTest {
+            seedTalk("tsb_never_sent")
+            talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            val deleted = repository.delete(TalkSubmissionId("tsb_never_sent"))
+
+            assertEquals(DomainResult.Success(true), deleted)
+            assertEquals(null, database.talkSubmissionDao().submission("tsb_never_sent"))
+        }
+
+    @Test
+    fun `a talk stays when it can't be deleted`() =
+        runTest {
+            seedTalk("tsb_kept")
+            repeat(3) { talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Accepted")))
+
+            val offline = repository.delete(TalkSubmissionId("tsb_kept"))
+            val accepted = repository.delete(TalkSubmissionId("tsb_kept"))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), offline)
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Accepted")), accepted)
+            assertEquals(
+                "tsb_kept",
+                database
+                    .talkSubmissionDao()
+                    .submission("tsb_kept")
+                    ?.submission
+                    ?.id,
+            )
+        }
+
+    private suspend fun seedTalk(id: String) {
+        database.talkSubmissionDao().upsertFromServer(listOf(submissionDto(id).toEntities(0).graph))
+    }
+
+    @Test
     fun `every status keeps its edit time, submission time and slot`() =
         runTest {
             val slotDto = TalkSlotDto("evt_05", "ses_12", "February meetup", at("2027-02-23T15:30:00Z"), "Main hall")

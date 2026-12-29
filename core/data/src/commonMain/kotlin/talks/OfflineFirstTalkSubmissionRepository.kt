@@ -23,6 +23,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -303,6 +304,24 @@ class OfflineFirstTalkSubmissionRepository(
                 preferredMonth = null,
             ),
         )
+    }
+
+    override suspend fun delete(id: TalkSubmissionId): DomainResult<Boolean> {
+        val result =
+            write(
+                strategy = WriteStrategy.Persistent,
+                remotePush = { talkSubmissionsApi.deleteSubmission(id.value) },
+                onSynced = { talkSubmissionDao.delete(id.value) },
+                onNeedsAttention = { error ->
+                    if (error == DomainError.NotFound) {
+                        talkSubmissionDao.delete(id.value)
+                    }
+                },
+            )
+        return when {
+            result is WriteResult.NeedsAttention && result.error == DomainError.NotFound -> DomainResult.Success(true)
+            else -> result.toDomainResult().map { true }
+        }
     }
 
     /**

@@ -125,6 +125,8 @@ interface TalkSubmissionRepository {
      */
     suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission>
 
+    suspend fun delete(id: TalkSubmissionId): DomainResult<Boolean>
+
     /**
      * Invites a member to a panel submission.
      *

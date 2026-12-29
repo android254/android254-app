@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -81,7 +82,46 @@ class TalkDetailsViewModel(
                         .onFailure { sendEffect(TalkDetailsEffect.ShowToast(TalkDetailsMessage.ReuseFailed)) }
                 }
             }
+
+            TalkDetailsEvent.DeleteClicked -> {
+                updateLoaded { copy(confirmingDelete = canDelete) }
+            }
+
+            TalkDetailsEvent.DeleteDismissed -> {
+                updateLoaded { copy(confirmingDelete = false) }
+            }
+
+            TalkDetailsEvent.DeleteConfirmed -> {
+                delete()
+            }
         }
+    }
+
+    private fun delete() {
+        if (loadedOrNull()?.confirmingDelete != true) {
+            return
+        }
+        updateLoaded { copy(confirmingDelete = false, deleting = true) }
+        viewModelScope.launch {
+            talks
+                .delete(submissionId)
+                .onSuccess {
+                    sendEffect(TalkDetailsEffect.ShowToast(TalkDetailsMessage.Deleted))
+                    sendEffect(TalkDetailsEffect.Close)
+                }.onFailure { error ->
+                    updateLoaded { copy(deleting = false) }
+                    val message =
+                        when (error) {
+                            is DomainError.Conflict -> TalkDetailsMessage.DeleteRefused
+                            else -> TalkDetailsMessage.DeleteFailed
+                        }
+                    sendEffect(TalkDetailsEffect.ShowToast(message))
+                }
+        }
+    }
+
+    private fun updateLoaded(change: TalkDetailsUiState.Loaded.() -> TalkDetailsUiState.Loaded) {
+        setState { (this as? TalkDetailsUiState.Loaded)?.change() ?: this }
     }
 
     private fun loadedOrNull(): TalkDetailsUiState.Loaded? = state.value as? TalkDetailsUiState.Loaded
@@ -99,9 +139,22 @@ class TalkDetailsViewModel(
                 combine(talks.observeSubmission(submissionId), members.observeMe()) { submission, me -> submission to me }
                     .collect { (submission, me) ->
                         setState {
-                            when (submission) {
-                                is DomainResult.Success -> loaded(submission.value, (me as? DomainResult.Success)?.value)
-                                is DomainResult.Failure -> TalkDetailsUiState.Error
+                            val shown = this as? TalkDetailsUiState.Loaded
+                            when {
+                                submission is DomainResult.Success -> {
+                                    loaded(submission.value, (me as? DomainResult.Success)?.value).copy(
+                                        confirmingDelete = shown?.confirmingDelete == true,
+                                        deleting = shown?.deleting == true,
+                                    )
+                                }
+
+                                shown?.deleting == true -> {
+                                    shown
+                                }
+
+                                else -> {
+                                    TalkDetailsUiState.Error
+                                }
                             }
                         }
                     }
@@ -126,6 +179,7 @@ class TalkDetailsViewModel(
                     emptyList()
                 },
             isSending = submission.sync == SyncStatus.Pending,
+            canDelete = submission.status !is TalkSubmissionStatus.Accepted,
         )
     }
 }

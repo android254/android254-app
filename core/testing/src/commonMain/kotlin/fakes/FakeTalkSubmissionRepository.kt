@@ -132,6 +132,26 @@ class FakeTalkSubmissionRepository(
 
     override suspend fun reuseAsDraft(id: TalkSubmissionId): DomainResult<TalkSubmission> = conditions.call { reuseAsDraftIfAllowed(id) }
 
+    override suspend fun delete(id: TalkSubmissionId): DomainResult<Boolean> =
+        conditions.call {
+            val talk = find(id)
+            when {
+                session.signedInMemberId == null -> {
+                    DomainResult.Failure(DomainError.Unauthorized)
+                }
+
+                talk?.status is TalkSubmissionStatus.Accepted -> {
+                    DomainResult.Failure(DomainError.Conflict(reason = "An accepted talk cannot be deleted"))
+                }
+
+                else -> {
+                    store.update { list -> list.filterNot { it.id == id } }
+                    serverCopies -= id
+                    DomainResult.Success(true)
+                }
+            }
+        }
+
     override suspend fun invitePanelist(
         id: TalkSubmissionId,
         memberId: MemberId,

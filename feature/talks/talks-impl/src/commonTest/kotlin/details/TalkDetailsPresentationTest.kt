@@ -80,6 +80,11 @@ class TalkDetailsPresentationTest {
     }
 
     @Test
+    fun aDraftCanBeEdited() {
+        assertEquals(listOf(TalkAction(TalkActionKind.EditTalk, TalkActionStyle.Filled)), Fixtures.draftTalk.actions())
+    }
+
+    @Test
     fun submittedCanBeEditedWhileInReview() {
         val talk = Fixtures.submittedTalk
 
@@ -255,11 +260,10 @@ class TalkDetailsPresentationTest {
     }
 
     @Test
-    fun draftHasNoNoteActionsOrTimeline() {
+    fun draftHasNoNoteOrTimeline() {
         val talk = Fixtures.draftTalk
 
         assertNull(talk.note())
-        assertEquals(emptyList(), talk.actions())
         assertEquals(emptyList(), talk.timeline())
     }
 }

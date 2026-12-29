@@ -182,7 +182,7 @@ private fun TalkSubmission.submittedNote(): TalkNote {
 internal fun TalkSubmission.actions(): List<TalkAction> =
     when (val current = status) {
         is TalkSubmissionStatus.Draft -> {
-            emptyList()
+            listOf(TalkAction(TalkActionKind.EditTalk, TalkActionStyle.Filled))
         }
 
         is TalkSubmissionStatus.Submitted -> {
