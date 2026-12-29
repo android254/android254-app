@@ -1,7 +1,7 @@
 # core/platform
 
 `core/platform` holds the platform services that features need but that plain Compose can't provide: image loading, QR
-codes and scanning, the camera permission hook, and push token registration. It's a Kotlin Multiplatform library for
+codes and scanning, the photo picker, the camera permission hook, and push token registration. It's a Kotlin Multiplatform library for
 android, iosArm64 and iosSimulatorArm64.
 
 It depends on `core/domain`, `core/ui`, Compose, Koin and kotlinx-coroutines. Features may depend on `core/platform`;
@@ -47,9 +47,17 @@ with qrose, filling `modifier`'s size. Error correction is level M. Dark modules
   show it in each card's slot. They use `@Android254ComponentPreviews`.
 - **Tests:** the decode test is deferred. Robolectric can't render the QR painter (the Compose test rule fails under this toolchain, and native graphics draws it almost blank), so scanning a ticket with a phone is the manual check.
 
-`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier)` shows the camera and calls `onScanned` with each QR
+`QrScanner(onScanned: (String) -> Unit, modifier: Modifier = Modifier, torchOn: Boolean = false, onReady: (hasTorch: Boolean) -> Unit = {}, onError: () -> Unit = {})` shows the camera and calls `onScanned` with each QR
 payload it reads. It reads QR codes only.
 
+- **Torch and readiness:** `torchOn` switches the torch while the camera runs, and the torch goes off when the scanner
+  leaves. `onReady` is called on the main thread once the camera delivers frames, with whether it has a torch. iOS never
+  calls it.
+- **Errors:** `onError` is called on the main thread when the camera can't start (no back camera, or CameraX fails to set
+  up) or its `CameraState` reports an error. CameraX retries recoverable errors itself, such as the camera being in use,
+  so keep the scanner composed: `onReady` is called again once frames return. Other failures need a new `QrScanner`, for
+  example by changing its `key`. Closing when the app goes to the background isn't an error. There is no error for a
+  camera that never delivers frames, so time that out in the caller. iOS never calls it.
 - **Permission:** it assumes the camera permission is granted. Check `rememberCameraPermission()` first (see Camera
   permission) and show the scanner only when the status is `Granted`.
 - **Dedup rule:** `ScanDeduplicator` (common code) accepts a payload it hasn't accepted in the last 2 s, and rejects a
@@ -87,10 +95,28 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
 - **iOS:** sets the windows' `overrideUserInterfaceStyle`, or clears it when `followsSystem` is true. Unverified on a device.
 - **Tests:** none in code. Check it on a device: choose the theme the phone isn't using, and read the status bar.
 
+`LightSystemBarIcons(navigationBar: Boolean = true)` (`appearance/LightSystemBarIcons.kt`) is for a screen that is dark in both themes, such as the
+check-in scanner. While it is in the composition, the status and navigation bar icons are light and the navigation bar
+has no scrim; leaving restores what was there. Pass `navigationBar = false` while a sheet in the app's theme covers the
+bottom of the screen, so the navigation icons keep that theme's colour.
+
+- **Android:** changes the Activity window through `WindowInsetsControllerCompat`. With no Activity it does nothing.
+- **iOS:** overrides the windows' style to dark and restores it. Unverified on a device.
+- **Tests:** none in code. Check it on a device in the light theme.
+
+`ResizeForKeyboard()` (`appearance/ResizeForKeyboard.kt`) is for a screen whose text field sits low, such as the
+check-in code sheet. While it is in the composition, the keyboard only changes the window insets, so the screen must use
+`imePadding()` or `WindowInsets.safeDrawing`. Without it, Android may also slide the whole window up.
+
+- **Android:** sets the Activity window's soft input mode to `ADJUST_RESIZE` and restores the previous mode on
+  leaving. It asks twice, because Android drops a change made while the screen first appears, such as after a rotation.
+- **iOS:** does nothing.
+- **Tests:** none in code. Check it on a device by opening the keyboard for a field near the bottom.
+
 ## Camera permission
 
 `rememberCameraPermission(): CameraPermissionState` remembers the camera permission for the calling composable. It exposes
-`status` (`CameraPermissionStatus`), `request()` and `openSettings()`.
+`status` (`CameraPermissionStatus`), `hasAnswered`, `request()` and `openSettings()`.
 
 - **Status:** `Granted`; `NotGranted(shouldShowRationale, permanentlyDenied)`, where `shouldShowRationale` is true when Android
   suggests explaining the camera before asking again, and `permanentlyDenied` is true once a request has been refused and
@@ -102,6 +128,8 @@ screen the app doesn't draw match the app's theme. `AppTheme` in `shared` calls 
   details settings (with `FLAG_ACTIVITY_NEW_TASK` when the context isn't an Activity). The status is read again each time
   the app resumes, so returning from settings updates it. `androidApp`'s manifest declares the permission, with
   `android.hardware.camera` not required, so devices without a camera still install.
+- **Answered:** `hasAnswered` turns true once a `request()` is answered, including a refusal Android gives without a dialog,
+  and survives recreation. It is always false on iOS.
 - **Check before `QrScanner`:** show the scanner only when the status is `Granted`. Otherwise offer `request()`, or
   `openSettings()` when `permanentlyDenied` is true.
 
@@ -185,6 +213,18 @@ class InviteViewModel(private val shareService: ShareService) : ViewModel() {
 
 - **Tests:** `FakeShareService` (in `core/testing`) records each text in `shared`. Feature ViewModel tests assert on
   `shared`; the platform share sheet itself is checked by hand on a device.
+
+## Photo picker
+
+`rememberPhotoPicker(onPicked: (DomainResult<ByteArray>) -> Unit): PhotoPicker` (`photo/PhotoPicker.kt`) lets the user pick
+one picture. Call `pick()` to open the phone's picker. It needs no permission.
+
+- **Result:** a 512×512 JPEG, cropped to a square (a little nearer the top, where faces are), upright, with white behind any
+  transparency. Saving it again also drops details such as where it was taken. `onPicked` runs on the main thread. It gets a
+  `Failure(Validation)` for a picture that can't be opened, and isn't called when the user picks nothing.
+- **Android:** `PickVisualMedia`, then `squarePhoto` off the main thread.
+- **iOS:** `PHPickerViewController`. It compiles, but hasn't been tried on an iPhone.
+- **Tests:** `SquarePhotoTest` (Robolectric) checks the size, the rotation and a file that isn't a picture.
 
 ## Clipboard
 

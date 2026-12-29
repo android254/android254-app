@@ -29,7 +29,7 @@ Read the tokens like this:
 | Token | Where it comes from | Example |
 |---|---|---|
 | Colour roles | `MaterialTheme.colorScheme` | `MaterialTheme.colorScheme.primary` |
-| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes), `.cameraSurface` (black camera area in both themes), `.onCameraSurface` (white content on it, both themes) |
+| Status and card colours | `Android254Theme.extendedColors` | `Android254Theme.extendedColors.success`, `.successContainer`, `.warning`, `.warningContainer`, `.surfaceCard`, `.checkInCardContainer` (organiser check-in card: primaryContainer in light, grey surfaceVariant in dark), `.qrPlate` (white behind a QR in both themes), `.qrModule` (black QR modules in both themes), `.cameraSurface` (black camera area in both themes), `.onCameraSurface` (white content on it, both themes) |
 | Brand accent | `Android254Theme.brand` | `Android254Theme.brand.kotlinGradient` (accents only), `.onGradient` (white content on it, both themes) |
 | K mark gradient | `Android254Theme.brand` | `Android254Theme.brand.kotlinMark` is the K's radial gradient, for `AppLogo` and launcher art only |
 | Type | `MaterialTheme.typography` | `MaterialTheme.typography.bodyLarge` |
@@ -37,7 +37,8 @@ Read the tokens like this:
 | Material shapes | `MaterialTheme.shapes` | `.small`, `.medium`, `.large` |
 | Semantic shapes | `Android254Theme.shapes` | `.card` (24dp), `.tile` (16dp), `.iconTile` (10dp), `.mark` (6dp), `.checkbox` (2dp), `.sheet` (top corners 24dp), `.toast`, `.button`, `.pill` |
 | Spacing | `Android254Theme.spacing` | `.space4` to `.space64`, `.screenMargin`, `.cardPadding`, `.stackGap`, `.inlineGap`, `.sectionGap` |
-| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine` |
+| Component sizes | `Android254Theme.sizes` | `.touchMin`, `.iconContainer`, `.listItemOneLine`, `.listItemTwoLines`, `.listItemThreeLines`, `.iconSm`, `.iconMd`, `.iconLg`, `.stateIconTile`, `.toastMinHeight`, `.outlineBorder`, `.focusRing`, `.focusGap`, `.cardMaxWidth`, `.shortcutTileMinHeight`, `.shortcutTilePaddingStart`, `.shortcutIconTile`, `.chipHeight`, `.chipCountHeight`, `.segmentedHeight`, `.segmentedCheck`, `.fieldMinHeight`, `.fieldMultilineMinHeight`, `.fieldFocusBorder`, `.switchWidth`, `.switchHeight`, `.switchThumbChecked`, `.switchThumbUnchecked`, `.switchTrackBorder`, `.switchInsetChecked`, `.switchInsetUnchecked`, `.avatarXs` to `.avatarXl`, `.avatarStackOverlap`, `.avatarStackBorder`, `.eventDateBlockWidth`, `.eventDateBlockHeight`, `.badgeDot`, `.badgeCountMin`, `.logoTile`, `.sponsorMark`, `.sponsorMarkWide`, `.sponsorOverflowWidth`, `.topBarHeight`, `.stepProgressHeight`, `.statusTimelineMarker`, `.statusTimelineStroke`, `.selectableRadio`, `.selectableRadioBorder`, `.selectableRadioDot`, `.selectedCardBorder`, `.selectableCheckbox`, `.selectableCheck`, `.networkSpokeMin`, `.networkSpokeMax`, `.networkLinkStroke`, `.networkLinkDash`, `.networkCentreRing`, `.networkLegendLine`, `.scannerFrame`, `.scannerFrameMin`, `.scannerCorner`, `.scannerStroke`, `.scannerIndicator` |
+| State layers | `Android254StateLayer` | `.DISABLED_CONTENT_OPACITY` (0.38), for a drawing a screen shows as not ready yet; `.SCANNER_SURROUND_OPACITY` (0.60), for the dark scheme's `scrim` over the camera outside the scanner frame |
 | Elevation | `Android254Theme.elevation` | `.level1`, `.level2`, `.level3`, `.primaryGlow` |
 | Motion tokens | `Android254Theme.motion` | `.DURATION_SHORT_MILLIS` (150), `.DURATION_MEDIUM_MILLIS` (300), `.STAGGER_STEP_MILLIS` (40), `.toastTravel` (24dp), `.BADGE_POP_FROM_SCALE`, `.swipeDismissDistance`, `.TOAST_TIMEOUT_MILLIS`, `.LONG_TOAST_TIMEOUT_MILLIS`, `.toastSpring()`, `.spatial(speed)`, `.effects(speed)` (springs, see Motion) |
 | Logo backdrop | `Android254Theme.logoBackdrop` | `.MIN_CONTRAST_RATIO` (3f), `.SAMPLE_SIZE` (32 px), `.ALPHA_THRESHOLD` (128): the wide sponsor logo's plate choice |
@@ -161,6 +162,7 @@ App resources live in `core/ui/src/resources` (package `ke.kotlinke.android254.c
 
 - Each accessor is a `DrawableResource`, such as `Android254Icons.Event` or `Android254Icons.BrandGithub`. Draw one with `painterResource`, or pass it to a component's `icon` parameter.
 - `IconCatalog()` shows every icon with its Figma name. Its preview is the check that the set matches Figma.
+- `Icon/open_in_full` isn’t in Figma. It is the Material glyph, for the button that opens a sheet as a full screen.
 - To add an icon, export it from Figma as an Android vector drawable named `ic_<name>.xml` in snake_case after the Figma name, then add an accessor to `Android254Icons` and an entry to the catalog.
 
 ```kotlin
@@ -418,8 +420,8 @@ A labelled text field for a form, single-line or multiline, from Figma's TextFie
 
 States, from Figma: Enabled, Focused, Error and Disabled. The field has a 12dp radius and a `surfaceContainerLowest` fill. Enabled draws a 1dp `outline` border, Focused draws 2dp `primary`, and Error draws 2dp `error`, with a trailing error icon and the error text. Disabled draws a `surfaceContainerHighest` fill, an `outlineVariant` border, and the whole field at 60%. Single-line fields are at least 56dp tall, and multiline fields at least 136dp. The field grows with its text.
 
-- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default)`.
-- `keyboardOptions` goes to the underlying text field. Pass `KeyboardType.Uri` with `autoCorrectEnabled = false` and `KeyboardCapitalization.None` for a link field, so Gboard doesn't insert a space after the period. The default is the plain text keyboard.
+- `TextField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, supportingText: String? = null, errorText: String? = null, singleLine: Boolean = true, minLines: Int = 1, enabled: Boolean = true, maxLength: Int? = null, placeholder: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default)`.
+- `keyboardOptions` and `keyboardActions` go to the underlying text field. Pass `KeyboardType.Uri` with `autoCorrectEnabled = false` and `KeyboardCapitalization.None` for a link field, so Gboard doesn't insert a space after the period. The default is the plain text keyboard.
 - `placeholder` is a hint in `onSurfaceVariant` at `bodyLarge`, drawn only while `value` is empty (`showPlaceholder(value, placeholder)`, unit-tested). Figma's Enabled variant shows one.
 - Semantics, as Material 3 does it: the label and the field are merged into one node (`mergeDescendants`), with the error on that node. TalkBack reads the label, then the value. While the value is empty it reads the placeholder instead, because the placeholder is only composed then. Nothing is announced twice. No `contentDescription` is set on the text field, so the typed value is never replaced.
 - `errorText` puts the field in the Error state, and replaces `supportingText` with the error text. The error is also announced to TalkBack.
@@ -462,6 +464,31 @@ SearchField(
     placeholder = "Search roles, companies, skills",
     onFilters = onOpenFilters,
     appliedFilters = activeFilterCount,
+)
+```
+
+### ManualCodeField
+
+A `TextField` for a six-character code, as in Figma's check-in frames: a label above, a placeholder, and a help line below. It's for typing a short code, such as a ticket code at the door.
+
+- **Use when** a screen needs a short alphanumeric code typed by hand, such as a ticket code the scanner can't read.
+- **Don't use when** the input is free text (use `TextField`), a search (use `SearchField`), or the code can be scanned.
+
+- `ManualCodeField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, supportingText: String? = null, errorText: String? = null, enabled: Boolean = true, onDone: () -> Unit = {})`.
+- The field keeps only letters and digits, uppercases them and stops at six characters before `onValueChange` is called. `filterManualCode(input)` does that filtering, and `MANUAL_CODE_LENGTH` is the length. Both are public, so a ViewModel can apply the same rule.
+- The keyboard starts in capitals with autocorrect off, and its action is Done. `onDone` runs when Done is pressed, so a caller can submit the code there.
+- Focus, error and disabled states and TalkBack come from `TextField`. A disabled field loses focus, so keep it enabled while a code is being checked if the keyboard should stay up.
+- Previews: empty, partial (`M4X`), full (`M4XK7Q`), error and disabled, in `@Android254ComponentPreviews`.
+
+```kotlin
+var code by remember { mutableStateOf("") }
+
+ManualCodeField(
+    value = code,
+    onValueChange = { code = it },
+    label = "Ticket code",
+    placeholder = "e.g. KK7F3Q",
+    onDone = onCheckIn,
 )
 ```
 
@@ -719,7 +746,7 @@ Two event cards from Figma (Cards, Event). `EventCardFeatured` is the hero card 
 - **Use when** an event needs a card: Featured for the one upcoming event to highlight, and Compact in a list of events.
 - **Don't use when** the item is a job, a session or a talk (use `JobCard` or `SessionCard` when they exist), or a ticket (use `TicketCard`).
 
-- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String, onAction: () -> Unit, onClick: () -> Unit)`. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
+- `EventCardFeatured(overline, title, venueLine, modifier, rsvpBadge: (@Composable () -> Unit)? = null, attendees: List<String> = emptyList(), extraAttendees: Int = 0, sessionsLabel: String? = null, actionLabel: String?, onAction: () -> Unit, onClick: () -> Unit)`. With a null `actionLabel` the card has no button. The overline is Mono/Overline in primary, the title is `headlineSmall`, and the venue line is `bodySmall` with a 16dp location icon. `rsvpBadge` is a `StatusBadge`, usually with `Success` and `showIcon`. The overline, venue line and sessions label wrap rather than truncate, so at 200% font the card grows taller (Figma: Home / Font scale 200%). The sessions label takes the width left after the avatars and "+N going", end-aligned.
 - The Featured card has a 4dp brand strip along its top edge (`Android254Theme.brand.kotlinGradient`), clipped to the card's corners. The strip is decorative.
 - The information above the button is one button node: TalkBack reads the overline, title, venue, RSVP state, and "+N going" with the button role, and `onClick` runs on tap. The primary button is its own node, so TalkBack reaches it separately. The card's 16dp padding isn't part of that target.
 - The attendee stack shows at most three avatars (`avatarStack`), 32dp, overlapping by 8dp, each with a 2dp `surfaceCard` ring. The avatars are decorative and cleared from TalkBack. `extraAttendees` and any names past three make up the "+N going" label, which carries the meaning. `sessionsLabel` is Mono/Meta on the right.
@@ -851,7 +878,27 @@ PromoCard(
     actionLabel = "Submit a talk",
     onAction = onSubmitTalk,
     modifier = Modifier.fillMaxWidth(),
-    badge = { StatusBadge("Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) },
+    badge = { StatusBadge("All year", tone = StatusBadgeTone.Success, showIcon = true) },
+)
+```
+
+### OrganiserCheckInCard
+
+The organiser's door check-in card on an event, from Figma's Event detail (Organiser). It shows the check-in state for the day and opens the scanner. It holds no domain types, so Home's event day can reuse it.
+
+- **Use when** an organiser needs to see door check-in progress for an in-person event on its day, and start scanning.
+- **Don't use when** the viewer isn't an organiser, or the event is online. The caller decides who sees it.
+
+- `OrganiserCheckInCard(state: OrganiserCheckInCardState, onOpenScanner: () -> Unit, modifier: Modifier = Modifier)`.
+- `OrganiserCheckInCardState` has three states. `BeforeDoors(opensAt, expected)` reads "Check-in opens 9:15 AM" and "141 expected", with no progress bar. `Open(checkedIn, total)` reads "Check-in open" and "12 of 141 checked in" with a progress bar. `Closed(checkedIn, total)` reads "Check-in closed" with the same count line and no button. `checkedIn` is null while the count hasn't loaded or failed, which hides the bar. The count line is hidden too, unless `Open` or `Closed` has `countFailed = true`, where it reads "Couldn’t load the check-in count". A `checkedIn` value is shown whatever `countFailed` says. The card has no retry button, so the caller retries. `opensAt` is already formatted by the caller.
+- It's a card at 24dp corners with an outline border. It draws `extendedColors.checkInCardContainer`: primaryContainer in light, and a grey surfaceVariant in dark, where the lavender onPrimaryContainer text and the lavender primary button stay legible. The top row has a primary icon tile with the scanner glyph, the mono "ORGANISER" overline and a `titleMedium` title. The filled "Open check-in scanner" button is full width, and shows in `BeforeDoors` and `Open`.
+- The progress is `checkedIn / total`, or 0 when `total` is 0.
+
+```kotlin
+OrganiserCheckInCard(
+    state = OrganiserCheckInCardState.Open(checkedIn = 12, total = 141),
+    onOpenScanner = onOpenScanner,
+    modifier = Modifier.fillMaxWidth(),
 )
 ```
 
@@ -895,6 +942,17 @@ Overloads and parameters:
 Skeleton(Modifier.fillMaxWidth().height(Android254Theme.spacing.space64), shape = Android254Theme.shapes.card)
 SkeletonListItem()
 ```
+
+### PullToRefresh
+
+Pull to refresh with a rubber band, in `components/PullToRefresh.kt`. It is `PullToRefresh(refreshing, onRefresh, refreshDescription, modifier, content)`, built on Material's `PullToRefreshBox`.
+
+- **Use when** a whole page refreshes on a pull. The content follows the finger with growing resistance, the spinner shows in the gap above it, and the content springs back. While `refreshing` is true the content rests below the spinner.
+- **Don't use when** the content doesn't scroll vertically (the pull comes from the scroll), or the list should stay still under a floating spinner. Use Material's `PullToRefreshBox` for that, as Notifications does.
+- **Content:** it fills the component, which clips it. Make it a `verticalScroll` or a lazy list that fills the size, so a short page can be pulled too.
+- **Accessibility:** the spinner carries `refreshDescription` while pulled or refreshing.
+- **Reduce motion:** the content still follows the finger, and it snaps instead of springing back.
+- **Previews:** `PullToRefreshPreview` (`PullToRefreshPreviewProvider`) covers at rest and refreshing.
 
 ### StateMessage
 
@@ -1310,9 +1368,9 @@ A non-interactive status label as a pill, in five tones from Figma: `Primary`, `
 - **Use when** a short status needs a label and a colour, such as "Going" or "Open".
 - **Don't use when** the status can be changed by the user (use a `Chip`), or when the text is a count (use `CountIndicator`).
 
-`StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false)`.
+`StatusBadge(label: String, modifier: Modifier = Modifier, tone: StatusBadgeTone = StatusBadgeTone.Neutral, showIcon: Boolean = false, maxLines: Int = 1)`.
 
-- The label is single-line and truncates with an ellipsis at 200% font, so the pill keeps its height. The label has no weight, so the badge's width follows its content, and it works in a `LazyRow`, `horizontalScroll` and `IntrinsicSize` parents.
+- The label is single-line by default and truncates with an ellipsis at 200% font, so the pill keeps its height. `maxLines` raises that cap: pass `Int.MAX_VALUE` where the label must wrap in full, such as the RSVP and cancelled badges on event cards. The label has no weight, so the badge's width follows its content, and it works in a `LazyRow`, `horizontalScroll` and `IntrinsicSize` parents.
 - `showIcon = true` draws the tone's fixed glyph before the label: Primary bolt, Success check_circle, Warning schedule, Error error, Neutral info. The glyph can't be changed, so a status is never shown by colour alone. It's decorative, because the label carries the meaning.
 - Tone colours come from `StatusBadgeTone.colors(colorScheme, extendedColors)`: Primary uses primaryContainer, Success and Warning use the extended container colours, Error uses errorContainer, and Neutral uses surfaceContainerHighest with onSurfaceVariant text.
 - Pure helpers, unit-tested in `StatusBadgeTest`: `colors`, `icon()` and `countLabel(count)`.
@@ -1382,6 +1440,7 @@ Theme values for the sheet's handle, handle opacity and scrim are in `theme/Andr
 - **Elevation:** no Figma Level 3 shadow is drawn. Material's modal has no upward shadow, and a drop shadow on `modifier` lands at the sheet's un-offset bounds (the top of the screen) rather than on the sheet. A shadow inside the content would be clipped by the sheet shape. Drawing it needs a custom overlay that tracks the sheet offset, which isn't built yet.
 - **Hiding:** the ✕ and the primary and secondary actions hide the sheet first, then call `onDismissRequest`. Dragging down or tapping the scrim calls it too. The caller removes the sheet from composition there.
 - **`paneTitle`:** TalkBack announces it when the sheet opens. It defaults to `title`, and `null` skips it.
+- **`lightStatusBarIcons`:** `false` by default. Pass `true` for a sheet that opens over a dark top bar, so the status bar icons stay light while it is open; the navigation bar icons still follow the sheet's own colour. Android only.
 - **`sheetState`:** defaults to `rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))`, so the sheet opens fully and skips the partially expanded state.
 
 ```kotlin

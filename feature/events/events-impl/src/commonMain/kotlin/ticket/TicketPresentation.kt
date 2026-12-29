@@ -1,9 +1,9 @@
 package ke.kotlinke.android254.feature.events.impl.ticket
 
 import ke.kotlinke.android254.core.domain.attendance.EntryType
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
-import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.isoDayNumber
@@ -15,7 +15,7 @@ internal fun ticketDay(startsAt: Instant): String {
     return "${weekday(date.dayOfWeek.isoDayNumber)} ${date.day} ${month(date.month)}"
 }
 
-internal fun ticketDateLine(startsAt: Instant): String = "${ticketDay(startsAt)}, ${formatEatTime(startsAt)}"
+internal fun ticketDateLine(startsAt: Instant): String = "${ticketDay(startsAt)}, ${startsAt.formatEatClockTime()}"
 
 internal fun ticketDetailLine(
     title: String,

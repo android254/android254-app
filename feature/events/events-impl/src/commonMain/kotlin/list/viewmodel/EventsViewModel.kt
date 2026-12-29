@@ -1,8 +1,10 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -10,9 +12,13 @@ import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.observeShownChapter
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
@@ -24,6 +30,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -40,31 +47,108 @@ class EventsViewModel(
     private val eventsRepository: EventRepository,
     private val rsvpRepository: RsvpRepository,
     private val chapters: ChapterRepository,
+    private val memberRepository: MemberRepository,
+    private val checkInAvailability: CheckInAvailability,
     private val clock: Clock = Clock.System,
 ) : Android254ViewModel<EventsUiState, EventsEvent, EventsEffect>(
-        EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now()),
+        EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now(), roleKnown = !checkInAvailability.isAvailable),
     ) {
     private val homeChapter = MutableStateFlow<Chapter?>(null)
     private var refreshJob: Job? = null
     private var refreshSettled = false
     private var windowSettled = false
+    private val roleAttempts = MutableStateFlow(0)
+    private var roleFailed = false
 
     init {
         observeHomeChapter()
         observeWindowEvents()
         observeMarks()
+        observeRole()
     }
 
     override fun onEvent(event: EventsEvent) {
         when (event) {
-            is EventsEvent.SelectDate -> setState { copy(selectedDate = event.date, dateChosen = true) }
-            EventsEvent.Previous -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1), dateChosen = true) }
-            EventsEvent.Next -> setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1), dateChosen = true) }
-            is EventsEvent.SetCalendarMode -> setState { copy(calendarMode = event.mode) }
-            is EventsEvent.SetTimeFilter -> setState { copy(timeFilter = event.filter) }
-            is EventsEvent.OpenEventClicked -> sendEffect(EventsEffect.OpenEvent(event.eventId))
-            is EventsEvent.ShowTicketClicked -> sendEffect(EventsEffect.OpenTicket(event.eventId))
-            EventsEvent.Retry -> homeChapter.value?.let { refresh(it.id) }
+            is EventsEvent.SelectDate -> {
+                setState { copy(selectedDate = event.date, dateChosen = true) }
+            }
+
+            EventsEvent.Previous -> {
+                setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1), dateChosen = true) }
+            }
+
+            EventsEvent.Next -> {
+                setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1), dateChosen = true) }
+            }
+
+            is EventsEvent.SetCalendarMode -> {
+                setState { copy(calendarMode = event.mode) }
+            }
+
+            is EventsEvent.SetTimeFilter -> {
+                setState { copy(timeFilter = event.filter) }
+            }
+
+            is EventsEvent.OpenEventClicked -> {
+                sendEffect(EventsEffect.OpenEvent(event.eventId))
+            }
+
+            is EventsEvent.ShowTicketClicked -> {
+                showTicket(event.eventId)
+            }
+
+            is EventsEvent.OpenScannerClicked -> {
+                openScanner(event.eventId)
+            }
+
+            EventsEvent.Retry -> {
+                retryRole()
+                homeChapter.value?.let { refresh(it.id) }
+            }
+
+            EventsEvent.Resumed -> {
+                retryRole()
+                setState { copy(now = clock.now()) }
+            }
+        }
+    }
+
+    private fun showTicket(eventId: EventId) {
+        if (state.value.roleKnown && !state.value.isOrganiser) {
+            sendEffect(EventsEffect.OpenTicket(eventId))
+        }
+    }
+
+    private fun openScanner(eventId: EventId) {
+        setState { copy(now = clock.now()) }
+        val current = state.value
+        val ended = current.windowEvents.any { it.id == eventId && hasEnded(it, current.now) }
+        if (current.isOrganiser && !ended) {
+            sendEffect(EventsEffect.OpenCheckIn(eventId))
+        }
+    }
+
+    private fun retryRole() {
+        if (roleFailed) {
+            roleAttempts.value += 1
+        }
+    }
+
+    private fun observeRole() {
+        viewModelScope.launch {
+            roleAttempts
+                .flatMapLatest { memberRepository.observeMe().catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) } }
+                .collect { result ->
+                    result
+                        .onSuccess { member ->
+                            roleFailed = false
+                            setState { copy(isOrganiser = member.isOrganiser && checkInAvailability.isAvailable, roleKnown = true) }
+                        }.onFailure { error ->
+                            val guest = error == DomainError.Unauthorized
+                            roleFailed = !guest && checkInAvailability.isAvailable
+                            setState { copy(isOrganiser = isOrganiser && !guest, roleKnown = true) }
+                        }
+                }
         }
     }
 
@@ -123,7 +207,7 @@ class EventsViewModel(
                     val now = clock.now()
                     setState { copy(windowEvents = events, now = now) }
                     windowSettled = true
-                    if (events.any { it.endsAt >= now } || refreshSettled) {
+                    if (events.any { it.status != EventStatus.Cancelled && !hasEnded(it, now) } || refreshSettled) {
                         chooseInitialDate()
                     }
                 }

@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.network.people
 
 import io.ktor.client.request.HttpRequestData
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import ke.kotlinke.android254.core.network.common.ItemsDto
@@ -404,6 +405,47 @@ class MembersApiContractTest {
             val result = api.getMe() as NetworkResult.Success
 
             assertEquals(true, result.value.isOrganiser)
+        }
+
+    @Test
+    fun `PUT photo sends the picture itself as a JPEG`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorMembersApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(MEMBER_JSON)
+                    },
+                )
+
+            assertEquals(NetworkResult.Success(expectedMember), api.setPhoto(byteArrayOf(1, 2, 3)))
+
+            val request = sent.single()
+            val body = request.body as OutgoingContent.ByteArrayContent
+            assertEquals("PUT", request.method.value)
+            assertEquals("/v1/me/photo", request.url.encodedPath)
+            assertEquals(ContentType.Image.JPEG, body.contentType)
+            assertEquals(listOf<Byte>(1, 2, 3), body.bytes().toList())
+        }
+
+    @Test
+    fun `DELETE photo gives the member back`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorMembersApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(MEMBER_JSON)
+                    },
+                )
+
+            assertEquals(NetworkResult.Success(expectedMember), api.removePhoto())
+
+            val request = sent.single()
+            assertEquals("DELETE", request.method.value)
+            assertEquals("/v1/me/photo", request.url.encodedPath)
         }
 
     /** The request body as parsed JSON, so key order and whitespace don't matter. */

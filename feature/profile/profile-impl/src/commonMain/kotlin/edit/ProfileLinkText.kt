@@ -8,6 +8,9 @@ private const val MAX_SLUG_LENGTH = 100
 private val LINKEDIN = Regex("""^(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([^/?#\s@:]+)/?(?:[?#]\S*)?$""", RegexOption.IGNORE_CASE)
 private val X_LINK = Regex("""^(?:https?://)?(?:www\.|mobile\.)?(?:x|twitter)\.com/@?([A-Za-z0-9_]{1,15})/?(?:[?#]\S*)?$""", RegexOption.IGNORE_CASE)
 private val X_HANDLE = Regex("""^@?([A-Za-z0-9_]{1,15})$""")
+private const val MAX_WEBSITE_LENGTH = 500
+private val WEBSITE = Regex("""^https?://[^\s/]+\.[^\s/]+(/\S*)?$""", RegexOption.IGNORE_CASE)
+private val HAS_SCHEME = Regex("""^https?://""", RegexOption.IGNORE_CASE)
 private val SCHEME = Regex("""^https?://(?:www\.)?""", RegexOption.IGNORE_CASE)
 
 internal fun linkedinUrl(text: String): DomainResult<String> {
@@ -28,6 +31,22 @@ internal fun xUrl(text: String): DomainResult<String> {
         DomainResult.Failure(DomainError.Validation(field = ProfileLinkType.X.name, reason = "Not an X handle."))
     }
 }
+
+internal fun websiteUrl(text: String): DomainResult<String> {
+    val value = text.trim()
+    val url =
+        when {
+            HAS_SCHEME.containsMatchIn(value) -> value
+            else -> "https://$value"
+        }
+    return if (WEBSITE.matches(url) && url.length <= MAX_WEBSITE_LENGTH) {
+        DomainResult.Success(url)
+    } else {
+        DomainResult.Failure(DomainError.Validation(field = ProfileLinkType.Website.name, reason = "Not a web address."))
+    }
+}
+
+internal fun websiteText(url: String): String = url.replace(SCHEME, "").removeSuffix("/")
 
 internal fun linkedinText(url: String): String = url.replace(SCHEME, "").removeSuffix("/")
 

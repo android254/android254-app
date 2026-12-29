@@ -18,9 +18,12 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.safety.BlockRepository
+import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
+import ke.kotlinke.android254.feature.people.impl.connectionrequests.viewmodel.ReportModel
 import ke.kotlinke.android254.feature.people.impl.tagBadge
 import ke.kotlinke.android254.feature.people.impl.talkMeta
 import ke.kotlinke.android254.feature.people.impl.talkOverline
@@ -55,6 +58,8 @@ private const val PROFILE_BASE_URL = "https://android254.dev/members"
  * @param members reads the member and their talks, and sends mentorship requests.
  * @param connections reads and changes the connection.
  * @param connectionRequests sends, withdraws, accepts and ignores connection requests.
+ * @param blocks blocks the member.
+ * @param reports reports the member to the organisers.
  * @param topics reads the viewer's topics, for what they have in common.
  * @param auth tells who the viewer is.
  * @param shareService opens the share sheet.
@@ -67,6 +72,8 @@ class MemberProfileViewModel(
     private val members: MemberRepository,
     private val connections: ConnectionRepository,
     private val connectionRequests: ConnectionRequestRepository,
+    private val blocks: BlockRepository,
+    private val reports: ReportRepository,
     private val topics: TopicRepository,
     private val auth: AuthRepository,
     private val shareService: ShareService,
@@ -142,6 +149,34 @@ class MemberProfileViewModel(
 
             MemberProfileEvent.CancelRemove -> {
                 confirmingRemove.value = false
+            }
+
+            MemberProfileEvent.Report -> {
+                startReport()
+            }
+
+            is MemberProfileEvent.ReasonPicked -> {
+                requestUi.update { ui -> ui.copy(reporting = ui.reporting?.copy(reason = event.reason)) }
+            }
+
+            MemberProfileEvent.SendReport -> {
+                sendReport()
+            }
+
+            MemberProfileEvent.CancelReport -> {
+                requestUi.update { it.copy(reporting = null) }
+            }
+
+            MemberProfileEvent.Block -> {
+                requestUi.update { it.copy(confirmingBlock = !it.blocking) }
+            }
+
+            MemberProfileEvent.ConfirmBlock -> {
+                confirmBlock()
+            }
+
+            MemberProfileEvent.CancelBlock -> {
+                requestUi.update { it.copy(confirmingBlock = false) }
             }
 
             MemberProfileEvent.RequestMentorship -> {
@@ -234,6 +269,10 @@ class MemberProfileViewModel(
             connectSheet = ui.sheet,
             confirmingWithdraw = ui.confirmingWithdraw,
             receivedRequest = received?.let { ReceivedRequestModel(it.note, (now - it.sentAt).toAge()) },
+            canReportOrBlock = authState is AuthDomain.SignedIn && !isMe,
+            reporting = ui.reporting,
+            confirmingBlock = ui.confirmingBlock,
+            blocking = ui.blocking,
         )
     }
 
@@ -383,6 +422,48 @@ class MemberProfileViewModel(
         }
     }
 
+    private fun startReport() {
+        val firstName = loaded()?.name?.firstWord() ?: return
+        requestUi.update { it.copy(reporting = ReportModel(memberId, firstName)) }
+    }
+
+    private fun sendReport() {
+        val reporting = requestUi.value.reporting ?: return
+        val reason = reporting.reason ?: return
+        if (reporting.sending) {
+            return
+        }
+        viewModelScope.launch {
+            requestUi.update { it.copy(reporting = reporting.copy(sending = true)) }
+            reports
+                .report(memberId, reason)
+                .onSuccess {
+                    requestUi.update { it.copy(reporting = null) }
+                    sendEffect(MemberProfileEffect.ReportSent)
+                }.onFailure {
+                    requestUi.update { it.copy(reporting = reporting.copy(sending = false)) }
+                    sendEffect(MemberProfileEffect.RequestActionFailed)
+                }
+        }
+    }
+
+    private fun confirmBlock() {
+        if (!requestUi.value.confirmingBlock) {
+            return
+        }
+        val firstName = loaded()?.name?.firstWord().orEmpty()
+        viewModelScope.launch {
+            requestUi.update { it.copy(confirmingBlock = false, blocking = true) }
+            blocks
+                .block(memberId)
+                .onSuccess { sendEffect(MemberProfileEffect.Blocked(firstName)) }
+                .onFailure {
+                    requestUi.update { it.copy(blocking = false) }
+                    sendEffect(MemberProfileEffect.RequestActionFailed)
+                }
+        }
+    }
+
     private fun share() {
         val current = loaded() ?: return
         shareService.shareText("${current.name} on Android254: $PROFILE_BASE_URL/${memberId.value}")
@@ -403,6 +484,9 @@ class MemberProfileViewModel(
         val sheet: ConnectSheetModel? = null,
         val confirmingWithdraw: Boolean = false,
         val override: ConnectionState? = null,
+        val reporting: ReportModel? = null,
+        val confirmingBlock: Boolean = false,
+        val blocking: Boolean = false,
     )
 
     private class Sources(

@@ -33,6 +33,7 @@ import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
+import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
@@ -43,15 +44,16 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.talks.impl.DeleteTalkDialog
 import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsEvent
 import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsUiState
+import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
 @Composable
 internal fun TalkDetailsContent(
     state: TalkDetailsUiState,
-    now: Instant,
     onEvent: (TalkDetailsEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -61,12 +63,25 @@ internal fun TalkDetailsContent(
         modifier = modifier,
         topBar = {
             TopBar(
-                title = stringResource(Android254Strings.TalksSubmittedBarTitle),
+                title =
+                    when (loaded?.deleting) {
+                        true -> stringResource(Android254Strings.TalksDeleteDeleting)
+                        else -> stringResource(Android254Strings.TalksSubmittedBarTitle)
+                    },
                 onBack = onBack,
+                actions = {
+                    if (loaded?.canDelete == true && !loaded.deleting) {
+                        IconButton(
+                            icon = Android254Icons.Delete,
+                            contentDescription = stringResource(Android254Strings.TalksDeleteAction),
+                            onClick = { onEvent(TalkDetailsEvent.DeleteClicked) },
+                        )
+                    }
+                },
             )
         },
         bottomBar = {
-            loaded?.let { TalkDetailsActionBar(state = it, onEvent = onEvent) }
+            loaded?.takeUnless { it.deleting }?.let { TalkDetailsActionBar(state = it, onEvent = onEvent) }
         },
     ) { padding ->
         when (state) {
@@ -86,9 +101,17 @@ internal fun TalkDetailsContent(
             }
 
             is TalkDetailsUiState.Loaded -> {
-                TalkDetailsLoaded(state = state, now = now, padding = padding)
+                TalkDetailsLoaded(state = state, padding = padding)
             }
         }
+    }
+    if (loaded?.confirmingDelete == true) {
+        DeleteTalkDialog(
+            title = loaded.submission.title,
+            submitted = loaded.submission.status is TalkSubmissionStatus.Submitted,
+            onConfirm = { onEvent(TalkDetailsEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(TalkDetailsEvent.DeleteDismissed) },
+        )
     }
 }
 
@@ -97,7 +120,7 @@ private fun TalkDetailsActionBar(
     state: TalkDetailsUiState.Loaded,
     onEvent: (TalkDetailsEvent) -> Unit,
 ) {
-    val actions = state.submission.actions(state.callClosed)
+    val actions = state.submission.actions()
     val first = actions.firstOrNull() ?: return
     val second = actions.getOrNull(1)
     if (second == null) {
@@ -164,15 +187,14 @@ private fun TalkDetailsSkeleton(padding: PaddingValues) {
 @Composable
 private fun TalkDetailsLoaded(
     state: TalkDetailsUiState.Loaded,
-    now: Instant,
     padding: PaddingValues,
 ) {
     val spacing = Android254Theme.spacing
     val submission = state.submission
     val margin = Modifier.padding(horizontal = spacing.screenMargin)
     val slot = (submission.status as? TalkSubmissionStatus.Accepted)?.slot
-    val note = submission.note(state.callClosed, state.closesAt)
-    val steps = submission.timeline(now, state.closesAt)
+    val note = submission.note()
+    val steps = submission.timeline()
     val takeaways =
         submission.outline
             .lines()
@@ -197,7 +219,7 @@ private fun TalkDetailsLoaded(
         verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
     ) {
         TalkHeaderSection(
-            badge = submission.badge(state.closesAt),
+            badge = submission.badge(),
             title = submission.title,
             meta = submission.metaLine(),
             modifier = margin,
@@ -231,8 +253,7 @@ private fun TalkDetailsLoaded(
 
 private const val SKELETON_BADGE_FRACTION = 0.4f
 
-private val previewNow = Instant.fromEpochSeconds(1_770_000_000)
-private val previewClosesAt = Instant.fromEpochSeconds(1_770_700_000)
+private val previewEditedAt = Instant.fromEpochSeconds(1_770_000_000)
 private val previewSubmittedAt = Instant.fromEpochSeconds(1_769_000_000)
 
 private val previewSlot =
@@ -274,13 +295,11 @@ private fun previewSpeaker(
 private fun previewLoaded(
     submission: TalkSubmission,
     speakers: List<PanelSpeaker> = emptyList(),
-    callClosed: Boolean = false,
 ) = TalkDetailsUiState.Loaded(
     submission = submission,
     speakers = speakers,
     isSending = submission.sync is SyncStatus.Pending,
-    callClosed = callClosed,
-    closesAt = previewClosesAt,
+    canDelete = submission.status !is TalkSubmissionStatus.Accepted,
 )
 
 private val previewSubmitted = TalkSubmissionStatus.Submitted(at = previewSubmittedAt)
@@ -300,8 +319,8 @@ private class TalkDetailsStatePreviewProvider : PreviewParameterProvider<TalkDet
     override val values: Sequence<TalkDetailsUiState> =
         sequenceOf(
             previewLoaded(previewSubmission(previewSubmitted)),
-            previewLoaded(previewSubmission(TalkSubmissionStatus.Submitted(previewSubmittedAt, editedAt = previewNow))),
-            previewLoaded(previewSubmission(previewSubmitted), callClosed = true),
+            previewLoaded(previewSubmission(TalkSubmissionStatus.Submitted(previewSubmittedAt, editedAt = previewEditedAt))),
+            previewLoaded(previewSubmission(previewSubmitted).copy(preferredMonth = YearMonth(2027, 3))),
             previewLoaded(previewSubmission(previewSubmitted, sync = SyncStatus.Pending)),
             previewLoaded(
                 previewSubmission(
@@ -309,10 +328,11 @@ private class TalkDetailsStatePreviewProvider : PreviewParameterProvider<TalkDet
                     sync = SyncStatus.Failed(DomainError.Validation(field = "title", reason = "too long")),
                 ),
             ),
-            previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt)), callClosed = true),
-            previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot)), callClosed = true),
-            previewLoaded(previewSubmission(TalkSubmissionStatus.Declined(previewSubmittedAt)), callClosed = true),
+            previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt))),
+            previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))),
+            previewLoaded(previewSubmission(TalkSubmissionStatus.Declined(previewSubmittedAt))),
             previewPanel,
+            previewLoaded(previewSubmission(previewSubmitted)).copy(deleting = true),
             TalkDetailsUiState.Loading,
             TalkDetailsUiState.Error,
         )
@@ -324,7 +344,7 @@ private fun TalkDetailsContentPreview(
     @PreviewParameter(TalkDetailsStatePreviewProvider::class) state: TalkDetailsUiState,
 ) {
     ScreenPreviewWrapper {
-        TalkDetailsContent(state = state, now = previewNow, onEvent = {}, onBack = {})
+        TalkDetailsContent(state = state, onEvent = {}, onBack = {})
     }
 }
 
@@ -334,7 +354,7 @@ private fun TalkDetailsContentWidePreview(
     @PreviewParameter(TalkDetailsWidePreviewProvider::class) state: TalkDetailsUiState,
 ) {
     ScreenPreviewWrapper {
-        TalkDetailsContent(state = state, now = previewNow, onEvent = {}, onBack = {})
+        TalkDetailsContent(state = state, onEvent = {}, onBack = {})
     }
 }
 

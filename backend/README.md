@@ -25,7 +25,7 @@ backend/supabase/
 | Project | Android254 App, ref `tzrxirfqqifvoglskouh`, region Europe |
 | URL | `https://tzrxirfqqifvoglskouh.supabase.co` |
 | Auth | GitHub (OAuth app owned by the `android254` GitHub org), anonymous sign-ins, manual linking. Email off. |
-| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| Redirect URLs | `android254://auth/callback` (also the Site URL). See "Where sign-in can return to" below. |
 | RLS | Enabled automatically on new `public` tables (`migrations/20261120140000_rls_auto_enable.sql`) |
 
 Release builds read the URL and publishable key from `androidApp/assets/supabase.properties` (gitignored), which the release workflow writes from the `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` secrets. The `service_role` key, the database password, access tokens and the GitHub client secret never go in the repo or the app.
@@ -38,7 +38,7 @@ Release builds read the URL and publishable key from `androidApp/assets/supabase
 | Project | ref `rwboreklayxvslsliztx`, region Paris |
 | URL | `https://rwboreklayxvslsliztx.supabase.co` |
 | Auth | Same as production, with its own GitHub OAuth app, `Android254 (staging)`. Changed by hand in the dashboard. |
-| Redirect URL | `android254://auth/callback` (also the Site URL) |
+| Redirect URLs | `android254://auth/callback` (also the Site URL), and the website's two. See "Where sign-in can return to" below. |
 | Data | The sample events from `seed.sql`, and test accounts. No real members. |
 
 Debug builds use staging once its values are loaded: see "Which backend the app uses" in the [README](../README.md).
@@ -61,6 +61,21 @@ backend/scripts/smoke.sh --public-only https://rwboreklayxvslsliztx.supabase.co
 ```
 
 If `db push` fails with "no route to host", add `--dns-resolver https`.
+
+## Where sign-in can return to
+
+After GitHub sign-in, Supabase only sends people back to an address on its list. The app and the [website](https://github.com/android254/android254-web) share the same accounts, so both are listed:
+
+| Address | Used by | Local | Staging | Production |
+|---|---|---|---|---|
+| `android254://auth/callback` | The app (also the Site URL) | Yes | Yes | Yes |
+| `http://localhost:5173/auth/callback` | The website on a developer's computer | Yes | Yes | Never |
+| `https://www.android254.workers.dev/auth/callback` | The deployed website, which uses staging | No | Yes | Not until the website uses production data |
+
+- **Exact addresses only.** No `*`: a wildcard could send someone's sign-in to a site that isn't ours.
+- An address that isn't listed, or has anything added to it such as `?next=/talks`, goes to the Site URL instead, which opens the app. The website has to remember the page to go back to itself, not put it in the address.
+- **Local** addresses are in `supabase/config.toml`. Restart the stack after changing them.
+- **Staging and production** addresses are changed by hand in the dashboard, under Authentication → URL Configuration → Redirect URLs. A deploy doesn't change them. Leave the Site URL as it is.
 
 ## Prerequisites
 
@@ -166,7 +181,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
 | `me` | `GET /v1/me/talk-submissions` | `listMyTalkSubmissions` | The member's talks, most recently changed first (the later of `last_saved_at` and `edited_at`), paged; panelists nest the full `Member` |
 | `me` | `GET /v1/me/talk-submissions/{id}` | `getTalkSubmission` | One of the member's talks; another member's talk is `NOT_FOUND` |
-| `me` | `PUT /v1/me/talk-submissions/{id}` | `saveTalkSubmission` | Creates a draft under the app's ID, updates it, or edits a `SUBMITTED` talk (sets `editedAt`) while the call is open; ignores `panelists`; a submitted talk sent as `DRAFT`, or edited after the close date, is `CONFLICT` |
+| `me` | `PUT /v1/me/talk-submissions/{id}` | `saveTalkSubmission` | Creates a draft under the app's ID, updates it, or edits a `SUBMITTED` talk (sets `editedAt`); ignores `panelists`; a submitted talk sent as `DRAFT`, or one that's been accepted or declined, is `CONFLICT` |
 | `me` | `POST /v1/me/talk-submissions/{id}/submit` | `submitTalkSubmission` | Submits a draft; the first missing field is `VALIDATION_FAILED` (`field`), a repeat is `CONFLICT`; honours `Idempotency-Key` |
 | `me` | `POST /v1/me/talk-submissions/{id}/panelists` | `invitePanelist` | Invites a member to a panel (`201`, `PanelInvite`); not a panel or no such member is `VALIDATION_FAILED`, already invited `CONFLICT`; honours `Idempotency-Key` |
 | `me` | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | `leavePanel` | The member leaves a panel they're on (`204`); not on it is `NOT_FOUND` |
@@ -199,6 +214,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - To add a created topic to our list, write a migration that clears `is_custom` and sets a category.
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
 - `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
+- `migrations/20261229000000_profile_photos.sql` adds the public `avatars` bucket for members' own photos. Only the `me` function writes to it, and it sets `members.avatar_url`. Files aren't rows with a foreign key, so `DELETE /me` removes them before it deletes the account.
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
 - `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
@@ -245,7 +261,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - A member reads the mentorship requests they sent or received. Nobody writes the table directly; `request_mentorship(mentor_id)` does, for `authenticated` members only. An unknown member is `NOT_FOUND` (`P0002`), yourself or a member who doesn't accept mentees is `VALIDATION_FAILED` (`AN422`, `memberId` in `detail`), and a repeat is `CONFLICT` (`23505`). The table goes with the member (`on delete cascade`).
 - `migrations/20261221140000_talk_submissions.sql` adds `talk_submissions`, `talk_submission_topics`, `panel_invites` and `call_for_speakers`:
   - A member reads their own talks, the talks they're invited to, and the invites on their own talks or addressed to them. Nobody writes the tables directly; the functions `save_talk_submission(json)`, `submit_talk_submission(id)`, `invite_panelist(id, member_id, role)`, `leave_panel(id)` and `respond_to_panel_invite(id, accept)` do, for `authenticated` members only. All four tables go with the member (`on delete cascade`).
-  - `call_for_speakers` holds one row, `closes_at` = 10 Feb 2027 23:59 EAT. After it, editing a `SUBMITTED` talk and submitting are `CONFLICT` (`23505`); drafts can still be saved.
+  - The call for speakers never closes. `closed_talk_months` has the months without talks, as numbers from 1 to 12 (November and December). `open_talk_months()` returns the next 12 months without them, and a talk's `preferred_month` must be one of those, or null for any month. To close or open a month, add a migration that inserts or deletes its row.
   - The panel rule: exactly one moderator (the submitter's `own_role`, or one `MODERATOR` invite) and 2 to 4 active invites (`PENDING` and not expired, or `ACCEPTED`). `submit_talk_submission` checks all of it; `invite_panelist` checks the upper bounds (4 panelists, one moderator). A broken rule is `VALIDATION_FAILED` (`AN422`) with `panelists` in `detail`. A missing submit field has its name in `detail`, in the order `title`, `abstract`, `outline`, `level`, `topicIds`, `panelists`.
   - An invite expires 7 days after `sent_at`. Answering an expired or already-answered invite is `CONFLICT`; another member's talk, or a talk you aren't invited to, is `NOT_FOUND` (`P0002`). Leaving a panel sets the invite to `DECLINED`.
   - `seed.sql` has no talks: they need a member (see connections above). The tests and `scripts/smoke.sh` make their own.

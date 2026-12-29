@@ -56,7 +56,7 @@ internal fun LazyPagingItems<TalkSubmission>.toProfileTalks(): ProfileTalks =
 @Composable
 internal fun ProfileTalksSection(
     talks: ProfileTalks,
-    onSubmitClick: () -> Unit,
+    onAllTalksClick: () -> Unit,
     onTalkClick: (TalkSubmissionId) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,8 +64,8 @@ internal fun ProfileTalksSection(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
         SectionHeader(
             title = stringResource(Android254Strings.ProfileTalks),
-            actionLabel = stringResource(Android254Strings.ProfileSubmitTalk),
-            onAction = onSubmitClick,
+            actionLabel = stringResource(Android254Strings.ProfileAllTalks),
+            onAction = onAllTalksClick,
         )
         when {
             talks.items.isNotEmpty() -> {
@@ -151,7 +151,7 @@ private fun TalkFormat.label(): StringResource =
 @Composable
 private fun ProfileTalksSectionPreview() {
     ComponentPreviewWrapper {
-        ProfileTalksSection(talks = ProfilePreviewData.talks, onSubmitClick = {}, onTalkClick = {}, onRetryClick = {})
+        ProfileTalksSection(talks = ProfilePreviewData.talks, onAllTalksClick = {}, onTalkClick = {}, onRetryClick = {})
     }
 }
 
@@ -159,7 +159,7 @@ private fun ProfileTalksSectionPreview() {
 @Composable
 private fun ProfileNoTalksPreview() {
     ComponentPreviewWrapper {
-        ProfileTalksSection(talks = ProfileTalks(), onSubmitClick = {}, onTalkClick = {}, onRetryClick = {})
+        ProfileTalksSection(talks = ProfileTalks(), onAllTalksClick = {}, onTalkClick = {}, onRetryClick = {})
     }
 }
 
@@ -167,6 +167,6 @@ private fun ProfileNoTalksPreview() {
 @Composable
 private fun ProfileTalksErrorPreview() {
     ComponentPreviewWrapper {
-        ProfileTalksSection(talks = ProfileTalks(failed = true), onSubmitClick = {}, onTalkClick = {}, onRetryClick = {})
+        ProfileTalksSection(talks = ProfileTalks(failed = true), onAllTalksClick = {}, onTalkClick = {}, onRetryClick = {})
     }
 }

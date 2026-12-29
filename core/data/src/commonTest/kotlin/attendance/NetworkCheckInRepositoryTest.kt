@@ -10,12 +10,14 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainException
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.network.attendance.CheckInApi
 import ke.kotlinke.android254.core.network.attendance.CheckInCodeDto
 import ke.kotlinke.android254.core.network.attendance.CheckInResultDto
 import ke.kotlinke.android254.core.network.attendance.CheckInSummaryDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -26,12 +28,15 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 import ke.kotlinke.android254.core.network.attendance.EntryType as EntryTypeDto
 
 class NetworkCheckInRepositoryTest {
     private val api = FakeCheckInApi()
-    private val repository = NetworkCheckInRepository(api)
+    private val timeSource = TestTimeSource()
+    private val repository = NetworkCheckInRepository(api, timeSource)
     private val eventId = EventId("evt_2701")
     private val at = Instant.parse("2027-01-23T06:15:00Z")
 
@@ -236,6 +241,82 @@ class NetworkCheckInRepositoryTest {
 
             assertEquals(DomainResult.Failure(DomainError.Network), result)
             assertEquals(3, api.idempotencyKeys.size)
+        }
+
+    @Test
+    fun checkingInAgainAfterNoAnswerReusesTheKeyUntilTheServerAnswers() =
+        runTest {
+            repeat(3) { api.checkInReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            repeat(2) {
+                api.checkInReplies.enqueue(NetworkResult.Success(CheckInResultDto.CheckedIn("Zawadi Otieno", EntryTypeDto.GENERAL, at)))
+                api.summaryReplies.enqueue(NetworkResult.Success(summaryDto(checkedIn = 1, capacity = 100)))
+            }
+
+            repeat(3) { repository.checkIn(eventId, "AB12CD") }
+
+            assertEquals(
+                1,
+                api.idempotencyKeys
+                    .take(4)
+                    .toSet()
+                    .size,
+            )
+            assertNotEquals(api.idempotencyKeys[3], api.idempotencyKeys[4])
+        }
+
+    @Test
+    fun checkingInAgainAfterNoAnswerUsesANewKeyForAnotherCodeOrTooLateARetry() =
+        runTest {
+            repeat(9) { api.checkInReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+
+            repository.checkIn(eventId, "AB12CD")
+            repository.checkIn(eventId, "ZZ99ZZ")
+            timeSource += 2.minutes
+            repository.checkIn(eventId, "AB12CD")
+
+            assertEquals(3, api.idempotencyKeys.toSet().size)
+        }
+
+    @Test
+    fun typingTheCodeAfterAScanGotNoAnswerReusesTheKey() =
+        runTest {
+            repeat(6) { api.checkInReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+
+            repository.checkIn(eventId, "kke254:ticket:zawadi-meetup-AB12CD")
+            repository.checkIn(eventId, "AB12CD")
+
+            assertEquals(1, api.idempotencyKeys.toSet().size)
+        }
+
+    @Test
+    fun checkInGivesUpWhenTheServerNeverReplies() =
+        runTest {
+            val silent =
+                object : CheckInApi by api {
+                    override suspend fun checkIn(
+                        eventId: String,
+                        code: CheckInCodeDto,
+                        idempotencyKey: String,
+                    ): NetworkResult<CheckInResultDto> = awaitCancellation()
+                }
+
+            val result = NetworkCheckInRepository(silent).checkIn(eventId, "AB12CD")
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+        }
+
+    @Test
+    fun checkInReturnsItsResultWhenTheCountNeverLoads() =
+        runTest {
+            api.checkInReplies.enqueue(NetworkResult.Success(CheckInResultDto.NotOnList("ZZ99ZZ")))
+            val silent =
+                object : CheckInApi by api {
+                    override suspend fun getSummary(eventId: String): NetworkResult<CheckInSummaryDto> = awaitCancellation()
+                }
+
+            val result = NetworkCheckInRepository(silent).checkIn(eventId, "ZZ99ZZ")
+
+            assertEquals(DomainResult.Success(CheckInResult.NotOnList("ZZ99ZZ")), result)
         }
 
     @Test

@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
 import ke.kotlinke.android254.core.data.talks.OfflineFirstTalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
@@ -39,7 +40,9 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.debug.DebugConnectivityMonitor
+import ke.kotlinke.android254.demo.DemoCheckInAvailability
 import ke.kotlinke.android254.demo.DemoModeSwitch
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -57,13 +60,14 @@ val repositoryModule =
         single { FakeConditions() }
         singleOf(::DemoModeSwitch)
         singleOf(::FakeSentRequests)
+        singleOf(::DemoCheckInAvailability) { bind<CheckInAvailability>() }
         single<ChapterRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeChapterRepository(get(), conditions = get())
                 else -> get<OfflineFirstChapterRepository>()
             }
         }
-        single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get()) }
+        single<CheckInRepository> { FakeCheckInRepository(get(), conditions = get(), clock = get()) }
         single<ConnectionRepository> {
             when {
                 get<DemoModeSwitch>().enabled -> FakeConnectionRepository(get(), conditions = get(), sentRequests = get())

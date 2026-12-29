@@ -17,6 +17,7 @@ sealed interface CheckInResultDto {
      * @property attendeeName the name on the ticket.
      * @property entryType the kind of entry the ticket gives.
      * @property at when the check-in happened.
+     * @property attendeeAvatarUrl the attendee's picture, or null when the member has none or the field is omitted.
      */
     @Serializable
     @SerialName("CHECKED_IN")
@@ -24,6 +25,7 @@ sealed interface CheckInResultDto {
         val attendeeName: String,
         val entryType: EntryType,
         val at: Instant,
+        val attendeeAvatarUrl: String? = null,
     ) : CheckInResultDto
 
     /**
@@ -31,12 +33,14 @@ sealed interface CheckInResultDto {
      *
      * @property attendeeName the name on the ticket.
      * @property firstCheckedInAt when the attendee was first checked in.
+     * @property attendeeAvatarUrl the attendee's picture, or null when the member has none or the field is omitted.
      */
     @Serializable
     @SerialName("ALREADY_CHECKED_IN")
     data class AlreadyCheckedIn(
         val attendeeName: String,
         val firstCheckedInAt: Instant,
+        val attendeeAvatarUrl: String? = null,
     ) : CheckInResultDto
 
     /**

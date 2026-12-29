@@ -195,6 +195,11 @@ object Android254Sizes {
 
     val statusTimelineMarker = 24.dp
     val statusTimelineStroke = 2.dp
+    val scannerFrame = 248.dp
+    val scannerFrameMin = 120.dp
+    val scannerCorner = 38.dp
+    val scannerStroke = 2.dp
+    val scannerIndicator = 48.dp
 
     /** Diameter of a SelectableCard's radio (Figma: OptionCard / Radio, 20dp). */
     val selectableRadio = 20.dp

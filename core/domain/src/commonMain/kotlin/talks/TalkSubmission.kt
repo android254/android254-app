@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
+import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 
 /**
@@ -23,6 +24,7 @@ import kotlin.time.Instant
  * @property materialLinks links to slides or other material, in the order the author added them.
  * @property panelists the members invited to a panel. Empty for a single talk.
  * @property ownRole the part the author plays on a panel. Defaults to [PanelRole.Panelist].
+ * @property preferredMonth the month the author would like to speak, or null for any month.
  * @property status where the submission is in its life cycle.
  * @property sync whether the latest change has reached the server. [SyncStatus.Pending] while a queued change waits to be
  *   sent, and [SyncStatus.Failed] when the server rejected a queued change. Defaults to [SyncStatus.Synced].
@@ -40,6 +42,7 @@ data class TalkSubmission(
     val materialLinks: List<String>,
     val panelists: List<PanelInvite>,
     val ownRole: PanelRole = PanelRole.Panelist,
+    val preferredMonth: YearMonth? = null,
     val status: TalkSubmissionStatus,
     val sync: SyncStatus = SyncStatus.Synced,
 ) {
@@ -130,7 +133,7 @@ enum class TalkLevel {
     Advanced,
 }
 
-/** A field of a [TalkSubmission] that must be filled in before it can be submitted. */
+/** A field of a [TalkSubmission] that can stop it from being submitted. All but [PreferredMonth] must be filled in. */
 enum class TalkField {
     /** The title. */
     Title,
@@ -152,6 +155,8 @@ enum class TalkField {
 
     /** Exactly one moderator, the author or an active panelist, for a panel. */
     Moderator,
+
+    PreferredMonth,
 }
 
 /**

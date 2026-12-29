@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.FakeTalkSubmissionsApi
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitItems
+import ke.kotlinke.android254.core.data.support.awaitPresented
 import ke.kotlinke.android254.core.data.support.awaitRefreshFailure
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.common.SyncStatus
@@ -34,14 +35,17 @@ import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.PanelRoleDto
+import ke.kotlinke.android254.core.network.talks.TalkMonthsDto
 import ke.kotlinke.android254.core.network.talks.TalkSlotDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -133,6 +137,28 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         }
 
     @Test
+    fun aTopicChangeUpdatesAListThatIsAlreadyShowing() =
+        runTest {
+            database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_compose", name = "Compose")))
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(
+                NetworkResult.Success(PageDto(items = listOf(submissionDto("tsb_1", topicIds = listOf("top_compose"))), nextCursor = null)),
+            )
+            var renamed = false
+
+            val shown =
+                repository.observeMySubmissions().awaitPresented { list ->
+                    val names = list.items.flatMap { talk -> talk.topics.map { it.name } }
+                    if (names == listOf("Compose") && !renamed) {
+                        renamed = true
+                        runBlocking { database.chapterTopicDao().replaceTopics(listOf(TopicEntity(id = "top_compose", name = "Jetpack Compose"))) }
+                    }
+                    names == listOf("Jetpack Compose")
+                }
+
+            assertEquals(listOf("tsb_1"), shown.items.map { it.id.value })
+        }
+
+    @Test
     fun pagesArriveInServerOrder() =
         runTest {
             talkSubmissionsApi.getMySubmissionsReplies.enqueue(
@@ -148,7 +174,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         }
 
     @Test
-    fun observeMySubmissionsGroupsByStatusAndDecidedFirstReversesTheDecidedGroups() =
+    fun observeMySubmissionsGroupsByStatus() =
         runTest {
             val page =
                 PageDto(
@@ -161,13 +187,28 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                         ),
                     nextCursor = null,
                 )
-            repeat(2) { talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Success(page)) }
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Success(page))
 
-            val openFirst = repository.observeMySubmissions().awaitItems(4).map { it.id.value }
-            val decidedFirst = repository.observeMySubmissions(decidedFirst = true).awaitItems(4).map { it.id.value }
+            val ids = repository.observeMySubmissions().awaitItems(4).map { it.id.value }
 
-            assertEquals(listOf("tsb_draft", "tsb_submitted", "tsb_accepted", "tsb_declined"), openFirst)
-            assertEquals(listOf("tsb_accepted", "tsb_declined", "tsb_submitted", "tsb_draft"), decidedFirst)
+            assertEquals(listOf("tsb_draft", "tsb_submitted", "tsb_accepted", "tsb_declined"), ids)
+        }
+
+    @Test
+    fun openMonthsReturnsTheMonthsTheServerOffers() =
+        runTest {
+            val months = listOf(YearMonth(2027, 3), YearMonth(2027, 4))
+            talkSubmissionsApi.getTalkMonthsReplies.enqueue(NetworkResult.Success(TalkMonthsDto(months)))
+
+            assertEquals(DomainResult.Success(months), repository.openMonths())
+        }
+
+    @Test
+    fun openMonthsFailsWithNetworkWhenTheServerCannotBeReached() =
+        runTest {
+            talkSubmissionsApi.getTalkMonthsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.openMonths())
         }
 
     @Test
@@ -300,6 +341,56 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
             assertEquals(DomainResult.Success(Unit), left)
             assertEquals(DomainResult.Failure(DomainError.NotFound), afterLeaving)
         }
+
+    @Test
+    fun `a deleted talk leaves the cache`() =
+        runTest {
+            seedTalk("tsb_gone")
+            talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Success(Unit))
+
+            val deleted = repository.delete(TalkSubmissionId("tsb_gone"))
+
+            assertEquals(DomainResult.Success(true), deleted)
+            assertEquals(null, database.talkSubmissionDao().submission("tsb_gone"))
+        }
+
+    @Test
+    fun `a talk the server doesn't have is deleted from the cache`() =
+        runTest {
+            seedTalk("tsb_never_sent")
+            talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.NotFound))
+
+            val deleted = repository.delete(TalkSubmissionId("tsb_never_sent"))
+
+            assertEquals(DomainResult.Success(true), deleted)
+            assertEquals(null, database.talkSubmissionDao().submission("tsb_never_sent"))
+        }
+
+    @Test
+    fun `a talk stays when it can't be deleted`() =
+        runTest {
+            seedTalk("tsb_kept")
+            repeat(3) { talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable)) }
+            talkSubmissionsApi.deleteSubmissionReplies.enqueue(NetworkResult.Failure(NetworkError.Conflict(message = "Accepted")))
+
+            val offline = repository.delete(TalkSubmissionId("tsb_kept"))
+            val accepted = repository.delete(TalkSubmissionId("tsb_kept"))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), offline)
+            assertEquals(DomainResult.Failure(DomainError.Conflict("Accepted")), accepted)
+            assertEquals(
+                "tsb_kept",
+                database
+                    .talkSubmissionDao()
+                    .submission("tsb_kept")
+                    ?.submission
+                    ?.id,
+            )
+        }
+
+    private suspend fun seedTalk(id: String) {
+        database.talkSubmissionDao().upsertFromServer(listOf(submissionDto(id).toEntities(0).graph))
+    }
 
     @Test
     fun `every status keeps its edit time, submission time and slot`() =

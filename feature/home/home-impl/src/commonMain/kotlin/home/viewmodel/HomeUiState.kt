@@ -13,11 +13,12 @@ data class HomeUiState(
     val nextMeetup: HomeMeetup? = null,
     val openingSession: HomeSession? = null,
     val openRoles: Int? = null,
-    val callForSpeakersClosesAt: Instant? = null,
     val trendingTopics: List<HomeTopic> = emptyList(),
     val chapterSheet: HomeChapterSheet? = null,
     val eventDay: HomeEventDay? = null,
     val offline: Boolean = false,
+    val isOrganiser: Boolean = false,
+    val roleKnown: Boolean = true,
 )
 
 data class HomeChapterSheet(
@@ -107,6 +108,8 @@ sealed interface HomeEvent {
 
     data object TicketClicked : HomeEvent
 
+    data object OpenScannerClicked : HomeEvent
+
     data object AgendaSeeAllClicked : HomeEvent
 
     data class AgendaItemClicked(
@@ -118,6 +121,8 @@ sealed interface HomeEvent {
     data object HostClicked : HomeEvent
 
     data object WifiCopyClicked : HomeEvent
+
+    data object Resumed : HomeEvent
 }
 
 sealed interface HomeEffect {

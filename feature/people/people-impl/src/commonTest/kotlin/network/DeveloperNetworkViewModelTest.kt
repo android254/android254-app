@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
@@ -428,6 +429,40 @@ class DeveloperNetworkViewModelTest {
         }
 
     @Test
+    fun `see all opens the viewer's connections`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(DeveloperNetworkEvent.SeeAllConnections)
+
+            assertEquals(DeveloperNetworkEffect.OpenConnections, viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a blocked member leaves the lists and comes back when unblocked`() =
+        runTest {
+            val blocks = FakeBlockRepository(FakeSession())
+            val viewModel = viewModel(blocks = blocks)
+            val suggestion =
+                viewModel.state.value.suggestions
+                    .first()
+
+            blocks.block(suggestion.id)
+            assertFalse(suggestion.name in viewModel.names())
+            assertFalse(
+                viewModel.state.value.suggestions
+                    .any { it.id == suggestion.id },
+            )
+
+            blocks.unblock(suggestion.id)
+            assertTrue(suggestion.name in viewModel.names())
+            assertTrue(
+                viewModel.state.value.suggestions
+                    .any { it.id == suggestion.id },
+            )
+        }
+
+    @Test
     fun `networkMessage covers every branch`() {
         val error = LoadState.Error(IllegalStateException())
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
@@ -465,6 +500,7 @@ class DeveloperNetworkViewModelTest {
         connections: List<Connection> = Fixtures.connections,
         requests: ConnectionRequestsDomain = ConnectionRequestsDomain(received = emptyList(), sentCount = 0),
         requestRepository: FakeConnectionRequestRepository = requestRepository(session, requests, conditions),
+        blocks: FakeBlockRepository = FakeBlockRepository(session),
     ): DeveloperNetworkViewModel {
         val connectionRepository: ConnectionRepository =
             FakeConnectionRepository(session, connections = connections, conditions = conditions)
@@ -477,6 +513,7 @@ class DeveloperNetworkViewModelTest {
                 ),
             connections = connectionRepository,
             connectionRequests = requestRepository,
+            blocks = blocks,
             topics = FakeTopicRepository(session),
             auth = FakeAuthRepository(session),
             analytics = analytics,

@@ -181,7 +181,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
 ### Designs
 
 - Exports: `Home.png` and `Chapter switcher.png` (Figma [Home section](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=109-3636)).
-- **Default:** the chapter switcher overline ("NAIROBI CHAPTER ⌄"), a greeting ("Good morning, Zawadi"), "Your next meetup" with All events, the featured `EventCard` with the RSVP badge, "+42 going" and "4 SESSIONS", then shortcut tiles (Jobs "48 open roles", People, Quick connect "Scan a code", Submit a talk "Closes 10 Feb"), and "Trending topics" chips with counts.
+- **Default:** the chapter switcher overline ("NAIROBI CHAPTER ⌄"), a greeting ("Good morning, Zawadi"), "Your next meetup" with All events, the featured `EventCard` with the RSVP badge, "+42 going" and "4 SESSIONS", then shortcut tiles (Jobs "48 open roles", People, Quick connect "Scan a code", Submit a talk "Open all year"), and "Trending topics" chips with counts.
 - **Medium (600):** the same column next to the rail.
 - **Expanded (840):** the meetup card on the left, with "Opening session" and a `SessionCard`-style row under it. On the right, the shortcuts in one column, then trending topics.
 - **Chapter switcher:** a Chapters sheet with "YOUR HOME CHAPTER" radio rows ("1,240 members · Next meetup Sat 24 Jan") and "ALSO FOLLOW" rows with Follow / Following. A footer says Home shows your home chapter. With one chapter, the sheet shows that chapter, a "Nairobi is our only chapter for now" line and "Start a chapter in your city ↗".
@@ -205,7 +205,7 @@ UI PRs attach light and dark screenshots from `scripts/screenshots.sh` run on a 
   - Jobs opens Community on the Jobs tab, with meta "N open roles" from `observeJobCount`.
   - People opens Community.
   - Quick connect opens Community until its screen exists.
-  - Submit a talk pushes `SubmitTalkKey`, with meta "Closes <date>" while the call is open.
+  - Submit a talk pushes `SubmitTalkKey`, with meta "Open all year".
 - **Trending topics:** `observeTrending(chapterId)` shown as `Topic` chips with counts, in the order they arrive. The section is hidden when the list is empty.
 - **States:**
   - Loading until the first emission of the chapter and the next meetup.
@@ -287,5 +287,5 @@ Track 1 is built and works on staging, except for iPhone push (2026-12-17). Thes
 - **Real device:** sign-in and the app have only been checked in the simulator.
 
 **Privacy**
-- **Web pages (#6):** the privacy policy and account deletion pages, due Jan 8. Once the deletion page is live, link it from Settings.
+- **Web pages (#6):** drafts of the [privacy policy](https://www.android254.workers.dev/privacy) and [account deletion](https://www.android254.workers.dev/delete-account) pages are online; the final text is due Jan 8. Settings links to the privacy policy; a link to the deletion page needs a design first.
 - **Rest of the privacy screen (#239):** depends on sponsor sharing. Decide whether it ships in the first release or later.

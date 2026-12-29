@@ -9,6 +9,7 @@ kotlin {
             implementation(project(":feature:events:events-api"))
             implementation(libs.androidx.paging.common)
             implementation(libs.androidx.paging.compose)
+            implementation(libs.kotlinx.datetime)
         }
         commonTest.dependencies {
             implementation(libs.androidx.paging.testing)

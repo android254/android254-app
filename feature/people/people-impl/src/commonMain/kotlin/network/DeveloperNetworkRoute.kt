@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.people.api.ConnectionRequestsKey
+import ke.kotlinke.android254.feature.people.api.ConnectionsKey
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
 import ke.kotlinke.android254.feature.quickconnect.api.QuickConnectKey
@@ -55,6 +56,10 @@ internal fun DeveloperNetworkRoute() {
 
             DeveloperNetworkEffect.OpenQuickConnect -> {
                 navigator.push(QuickConnectKey(QuickConnectSource.People))
+            }
+
+            DeveloperNetworkEffect.OpenConnections -> {
+                navigator.push(ConnectionsKey)
             }
 
             is DeveloperNetworkEffect.RequestSent -> {

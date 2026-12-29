@@ -52,6 +52,7 @@ internal fun cameraPermanentlyDenied(
 actual fun rememberCameraPermission(): CameraPermissionState {
     val context = LocalContext.current
     val refusedBefore: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+    val answeredState = rememberSaveable { mutableStateOf(false) }
     val statusState: MutableState<CameraPermissionStatus> =
         remember { mutableStateOf(cameraPermissionStatus(context, refusedBefore.value)) }
     val refresh = { statusState.value = cameraPermissionStatus(context, refusedBefore.value) }
@@ -60,13 +61,17 @@ actual fun rememberCameraPermission(): CameraPermissionState {
             if (!granted) {
                 refusedBefore.value = true
             }
+            answeredState.value = true
             refresh()
         }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
-    return remember(context, launcher, statusState) {
+    return remember(context, launcher, statusState, answeredState) {
         object : CameraPermissionState {
             override val status: CameraPermissionStatus
                 get() = statusState.value
+
+            override val hasAnswered: Boolean
+                get() = answeredState.value
 
             override fun request() = launcher.launch(Manifest.permission.CAMERA)
 

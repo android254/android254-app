@@ -17,8 +17,12 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
+import ke.kotlinke.android254.core.testing.conditions.clockStart
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
@@ -47,7 +51,7 @@ fun DebugMenuRoute() {
 }
 
 /**
- * The stateless debug menu: a title, then the latency and failure choices, then the Offline and Small pages switches,
+ * The stateless debug menu: a title, then who to view the app as, then the latency and failure choices, then the Offline and Small pages switches,
  * then Reset. Each control sends a [DebugMenuEvent] through [onEvent] and shows [state], so it holds no state of its own.
  */
 @Composable
@@ -86,6 +90,19 @@ fun DebugMenuContent(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuViewAs))
+                SegmentedButton(
+                    options = ViewerRole.entries.map { stringResource(it.label()) },
+                    selectedIndex = state.viewerRole.ordinal,
+                    onSelect = { onEvent(DebugMenuEvent.ViewerRoleSelected(ViewerRole.entries[it])) },
+                )
+                Text(
+                    text = stringResource(state.viewerRole.description()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
                 SectionHeader(title = stringResource(Android254Strings.DebugMenuLatency))
                 SegmentedButton(
@@ -141,6 +158,30 @@ fun DebugMenuContent(
                     }
                 }
             }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuEventDay))
+                Text(
+                    text = stringResource(state.viewerRole.eventDayDescription()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                    (listOf(null) + EventDayScenario.entries).forEach { scenario ->
+                        SelectableCard(
+                            selected = scenario == state.eventDay,
+                            title = scenario.title(),
+                            description =
+                                if (scenario == EventDayScenario.CheckInClosed) {
+                                    stringResource(Android254Strings.DebugMenuEventDayClosedDescription)
+                                } else {
+                                    null
+                                },
+                            onClick = { onEvent(DebugMenuEvent.EventDaySelected(scenario)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
             Button(
                 text = stringResource(Android254Strings.DebugMenuReset),
                 onClick = { onEvent(DebugMenuEvent.ResetClicked) },
@@ -161,6 +202,8 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = false,
                 smallPages = false,
                 rsvpScenario = RsvpScenario.Going,
+                eventDay = null,
+                viewerRole = ViewerRole.Organiser,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Long,
@@ -169,6 +212,8 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = false,
                 smallPages = true,
                 rsvpScenario = RsvpScenario.Failure,
+                eventDay = EventDayScenario.CheckInOpen,
+                viewerRole = ViewerRole.Organiser,
             ),
             DebugMenuUiState(
                 latency = DebugLatency.Short,
@@ -177,6 +222,8 @@ class DebugMenuPreviewProvider : PreviewParameterProvider<DebugMenuUiState> {
                 offline = true,
                 smallPages = false,
                 rsvpScenario = RsvpScenario.TimeoutWithSuccess,
+                eventDay = EventDayScenario.BeforeDoors,
+                viewerRole = ViewerRole.Member,
             ),
         )
 }
@@ -192,6 +239,33 @@ private fun RsvpScenario.label() =
         RsvpScenario.TimeoutWithoutSuccess -> Android254Strings.DebugMenuRsvpTimeoutNoSuccess
         RsvpScenario.UnresolvedStatus -> Android254Strings.DebugMenuRsvpUnresolved
         RsvpScenario.CancelledEventRace -> Android254Strings.DebugMenuRsvpCancelledEventRace
+    }
+
+private fun ViewerRole.label() =
+    when (this) {
+        ViewerRole.Organiser -> Android254Strings.DebugMenuViewAsOrganiser
+        ViewerRole.Member -> Android254Strings.DebugMenuViewAsMember
+    }
+
+private fun ViewerRole.description() =
+    when (this) {
+        ViewerRole.Organiser -> Android254Strings.DebugMenuViewAsOrganiserDescription
+        ViewerRole.Member -> Android254Strings.DebugMenuViewAsMemberDescription
+    }
+
+private fun ViewerRole.eventDayDescription() =
+    when (this) {
+        ViewerRole.Organiser -> Android254Strings.DebugMenuEventDayOrganiserDescription
+        ViewerRole.Member -> Android254Strings.DebugMenuEventDayMemberDescription
+    }
+
+@Composable
+private fun EventDayScenario?.title(): String =
+    when (this) {
+        null -> stringResource(Android254Strings.DebugMenuEventDayOff)
+        EventDayScenario.BeforeDoors -> stringResource(Android254Strings.DebugMenuEventDayBeforeDoors, clockStart().formatEatClockTime())
+        EventDayScenario.CheckInOpen -> stringResource(Android254Strings.DebugMenuEventDayCheckInOpen, clockStart().formatEatClockTime())
+        EventDayScenario.CheckInClosed -> stringResource(Android254Strings.DebugMenuEventDayCheckInClosed, clockStart().formatEatClockTime())
     }
 
 @Android254ComponentPreviews

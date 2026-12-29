@@ -261,7 +261,7 @@ gantt
 | 2 · The meetup | Events | Calendar and list, event detail, RSVP, cancel, waitlist, few seats left, session detail. |
 | | Event day + ticket | Event-day mode on Home, ticket QR, venue info and Wi-Fi copy, offline. |
 | | Check-in | Organiser scanner with the three result sheets and a manual code. Week 6 is spare capacity for this, the riskiest flow. |
-| 3 · Community | Call for Speakers | 4 steps, drafts, title validation, returning speaker, submitted. **Beta-ready by about Dec 11** (the CFP closes 10 Feb). |
+| 3 · Community | Call for Speakers | 4 steps, drafts, title validation, returning speaker, submitted. **Beta-ready by about Dec 11** (the call is open all year). |
 | | Jobs | Job board with featured roles (max 2, labelled), filters, job detail, save, applications closed. |
 | | People | Developer network search, member profile, connect and remove connection. |
 | | Quick connect | Scan, member found, connected, my code and reset, camera permission, sponsor booth sharing. |
@@ -305,7 +305,7 @@ These run in parallel with phase 1.
 | Apple Developer account and Google Play Console under the org; signing keys; bundle and application IDs | App team | Beta, about Dec 14 |
 | GitHub OAuth app | Backend team | Sign-in, Nov 23 |
 | Firebase project (FCM) and APNs key | Backend and app teams | Notifications, Dec 21 |
-| Privacy policy and account-deletion web pages (a minimal version on `android254.github.io`) | App team | Store submission, Jan 8 |
+| Privacy policy and account-deletion web pages (drafts online: [privacy policy](https://www.android254.workers.dev/privacy), [account deletion](https://www.android254.workers.dev/delete-account)) | App team | Store submission, Jan 8 |
 | App logo decision: Kotlin-gradient K on `#2F3037`, decided 2026-10-19 (see `docs/decisions.md`) | Organisers | Done |
 | Crash and analytics vendor (e.g. Firebase Crashlytics and Analytics) | App team | About Dec 15 |
 

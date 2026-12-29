@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
@@ -113,6 +114,57 @@ class EditProfileViewModelTest {
             viewModel.onEvent(EditProfileEvent.SaveClicked)
 
             assertEquals(listOf(website), savedMember().links)
+        }
+
+    @Test
+    fun `the website and open to work are saved`() =
+        runTest {
+            val viewModel = EditProfileViewModel(repository)
+            assertEquals("njeri.dev", viewModel.state.value.form.website)
+            viewModel.type(EditProfileField.Website, "njeri")
+            viewModel.onEvent(EditProfileEvent.ChoiceToggled(EditProfileChoice.OpenToWork))
+
+            viewModel.onEvent(EditProfileEvent.SaveClicked)
+            assertTrue(viewModel.state.value.websiteInvalid)
+
+            viewModel.type(EditProfileField.Website, "blog.njeri.dev/talks")
+            viewModel.onEvent(EditProfileEvent.SaveClicked)
+
+            assertEquals(EditProfileEffect.Saved, viewModel.effects.flow.first())
+            assertFalse(savedMember().openToWork)
+            assertTrue(ProfileLink(ProfileLinkType.Website, "https://blog.njeri.dev/talks") in savedMember().links)
+        }
+
+    @Test
+    fun `a new photo is saved at once and the GitHub one can come back`() =
+        runTest {
+            val viewModel = EditProfileViewModel(repository)
+            viewModel.type(EditProfileField.Role, "Designer")
+            assertFalse(viewModel.state.value.hasOwnPhoto)
+
+            viewModel.onEvent(EditProfileEvent.PhotoPicked(DomainResult.Success(byteArrayOf(1))))
+            assertEquals(EditProfileEffect.PhotoSaved, viewModel.effects.flow.first())
+            assertTrue(viewModel.state.value.hasOwnPhoto)
+            assertEquals(savedMember().avatarUrl, viewModel.state.value.avatarUrl)
+            assertEquals("Designer", viewModel.state.value.form.role)
+
+            viewModel.onEvent(EditProfileEvent.GithubPhotoClicked)
+            assertEquals(EditProfileEffect.PhotoSaved, viewModel.effects.flow.first())
+            assertFalse(viewModel.state.value.hasOwnPhoto)
+        }
+
+    @Test
+    fun `a photo that can't be opened or saved says so`() =
+        runTest {
+            val viewModel = EditProfileViewModel(repository)
+
+            viewModel.onEvent(EditProfileEvent.PhotoPicked(DomainResult.Failure(DomainError.Validation("photo", "unreadable"))))
+            assertEquals(EditProfileEffect.PhotoUnreadable, viewModel.effects.flow.first())
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
+            viewModel.onEvent(EditProfileEvent.PhotoPicked(DomainResult.Success(byteArrayOf(1))))
+            assertEquals(EditProfileEffect.PhotoFailed, viewModel.effects.flow.first())
+            assertFalse(viewModel.state.value.savingPhoto)
         }
 
     @Test

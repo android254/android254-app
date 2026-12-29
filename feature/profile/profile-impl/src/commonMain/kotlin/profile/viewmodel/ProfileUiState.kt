@@ -21,9 +21,7 @@ data class ProfileUiState(
     val editingTopics: Boolean = false,
     val showDebugMenu: Boolean = false,
     val showPanelInvite: Boolean = false,
-) {
-    val showMyTalks: Boolean get() = header != null
-}
+)
 
 data class ProfileHeader(
     val name: String,
@@ -111,9 +109,7 @@ sealed interface ProfileEvent {
         val id: TalkSubmissionId,
     ) : ProfileEvent
 
-    data object SubmitTalkClicked : ProfileEvent
-
-    data object MyTalksClicked : ProfileEvent
+    data object AllTalksClicked : ProfileEvent
 
     data object MentorshipsClicked : ProfileEvent
 

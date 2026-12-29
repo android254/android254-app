@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +71,8 @@ fun showPlaceholder(
  * A labelled text field from Figma (Lists & inputs, node 68:262), single-line or multiline. The label sits above
  * the field. [supportingText] sits below it, and [errorText] replaces it with an error icon and error colours.
  * When [maxLength] is set, a counter shows "length/max" and input stops at the max. Figma draws the counter in
- * every state, faded when disabled. [keyboardOptions] picks the soft keyboard, such as a URI keyboard for a link.
+ * every state, faded when disabled. [keyboardOptions] picks the soft keyboard, such as a URI keyboard for a link,
+ * and [keyboardActions] runs when its action key is pressed.
  */
 @Composable
 fun TextField(
@@ -86,6 +88,7 @@ fun TextField(
     maxLength: Int? = null,
     placeholder: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     var focused by remember { mutableStateOf(false) }
     TextFieldContent(
@@ -101,6 +104,7 @@ fun TextField(
         maxLength = maxLength,
         placeholder = placeholder,
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         focused = focused,
         onFocusChange = { focused = it },
     )
@@ -124,6 +128,7 @@ internal fun TextFieldContent(
     maxLength: Int?,
     placeholder: String?,
     keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     focused: Boolean,
     onFocusChange: (Boolean) -> Unit,
 ) {
@@ -233,6 +238,7 @@ internal fun TextFieldContent(
                     singleLine = singleLine,
                     minLines = minLines,
                     keyboardOptions = keyboardOptions,
+                    keyboardActions = keyboardActions,
                     textStyle = typography.bodyLarge.copy(color = scheme.onSurface),
                     cursorBrush =
                         SolidColor(

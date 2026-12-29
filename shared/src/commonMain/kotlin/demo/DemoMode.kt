@@ -5,11 +5,18 @@ import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.safety.BlockRepository
+import ke.kotlinke.android254.core.domain.safety.ReportRepository
+import ke.kotlinke.android254.core.testing.conditions.DebugClock
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberActivityRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationSettingsRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeOnboardingRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeReportRepository
 import ke.kotlinke.android254.core.testing.fixtures.ActivityFixtures
 import org.koin.core.Koin
 import org.koin.dsl.module
@@ -28,8 +35,8 @@ class DemoModeSwitch {
     }
 }
 
-// Only auth, account, onboarding, activity and notification settings are overridden here: their real classes are internal to core/data.
-// Members, chapters and topics read DemoModeSwitch in repositoryModule, since a second Koin definition of them in shared clashes on iOS.
+// Only auth, account, onboarding, activity, notification settings, blocks and reports are overridden here: their real classes are internal to core/data.
+// Members, chapters, topics and connection requests read DemoModeSwitch in repositoryModule, since a second Koin definition of them in shared clashes on iOS.
 internal val demoModule =
     module {
         // Lambdas: the fakes have defaulted parameters, so no constructor reference resolves them.
@@ -37,6 +44,10 @@ internal val demoModule =
         single<AccountRepository> { FakeAccountRepository(get(), conditions = get()) }
         single<OnboardingRepository> { FakeOnboardingRepository(done = true, conditions = get()) }
         single<NotificationSettingsRepository> { FakeNotificationSettingsRepository(conditions = get()) }
+        single<BlockRepository> { FakeBlockRepository(get(), conditions = get()) }
+        single<ReportRepository> { FakeReportRepository(get(), conditions = get()) }
+        // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.
+        single<Clock> { DebugClock(get()) }
         single<MemberActivityRepository> {
             FakeMemberActivityRepository(
                 session = get(),
@@ -44,12 +55,6 @@ internal val demoModule =
                 seenBadgeIds = setOf(ActivityFixtures.firstMeetupBadge.id, ActivityFixtures.composeChampionBadge.id),
             )
         }
-    }
-
-internal val eventDayModule =
-    module {
-        // Lambda: EventDayClock is an object, which singleOf can't build from a constructor reference.
-        single<Clock> { EventDayClock }
     }
 
 private var demoModeKoin: Koin? = null
@@ -60,7 +65,8 @@ fun enableDemoMode(eventDay: Boolean = false) {
         koin.get<DemoModeSwitch>().enable()
         koin.loadModules(listOf(demoModule), allowOverride = true)
         if (eventDay) {
-            koin.loadModules(listOf(eventDayModule), allowOverride = true)
+            val conditions = koin.get<FakeConditions>()
+            conditions.set(conditions.state.value.copy(eventDay = EventDayScenario.CheckInOpen))
         }
         demoModeKoin = koin
     }

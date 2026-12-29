@@ -113,6 +113,7 @@ internal fun DeveloperNetworkContent(
                                 map = network.map,
                                 expanded = network.expanded,
                                 onToggle = { onEvent(DeveloperNetworkEvent.ToggleMap) },
+                                onSeeAll = { onEvent(DeveloperNetworkEvent.SeeAllConnections) },
                                 modifier = cardModifier,
                             )
                         }

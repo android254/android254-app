@@ -1,10 +1,14 @@
 package ke.kotlinke.android254.core.domain.safety
 
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import kotlinx.coroutines.flow.StateFlow
 
 /** Blocks other members for the viewer. */
 interface BlockRepository {
+    val knownBlockedIds: StateFlow<Set<MemberId>>
+
     /**
      * Blocks a member. Any connection and request between the two are removed, and from then on neither sees the other.
      *
@@ -17,4 +21,8 @@ interface BlockRepository {
      * @param memberId the member to block.
      */
     suspend fun block(memberId: MemberId): DomainResult<Boolean>
+
+    suspend fun blockedMembers(): DomainResult<List<MemberSummary>>
+
+    suspend fun unblock(memberId: MemberId): DomainResult<Boolean>
 }

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.profile.impl.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.platform.permission.rememberNotificationPermission
@@ -10,6 +11,7 @@ import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.feature.people.api.BlockedMembersKey
 import ke.kotlinke.android254.feature.profile.api.NotificationSettingsKey
 import ke.kotlinke.android254.feature.profile.impl.notificationsettings.NotificationSettingsEffects
 import ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmodel.NotificationSettingsViewModel
@@ -27,11 +29,13 @@ internal fun SettingsRoute() {
     val notifications by notificationsViewModel.state.collectAsStateWithLifecycle()
     val notificationPermission = rememberNotificationPermission()
     val navigator = LocalNavigator.current
+    val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
     val networkFailedMessage = stringResource(Android254Strings.SettingsNetworkFailed)
     val themeFailedMessage = stringResource(Android254Strings.SettingsThemeFailed)
     val chapterFailedMessage = stringResource(Android254Strings.SettingsChapterFailed)
     val deleteFailedMessage = stringResource(Android254Strings.SettingsDeleteFailed)
+    val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is SettingsEffect.ShowMessage -> {
@@ -44,6 +48,15 @@ internal fun SettingsRoute() {
                     }
                 toasts.show(ToastMessage(text, ToastTone.Error))
             }
+
+            is SettingsEffect.OpenUrl -> {
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    uriHandler.openUri(effect.url)
+                } catch (_: Exception) {
+                    toasts.show(ToastMessage(openLinkFailedMessage, ToastTone.Error))
+                }
+            }
         }
     }
     NotificationSettingsEffects(notificationsViewModel)
@@ -54,6 +67,7 @@ internal fun SettingsRoute() {
         onEvent = viewModel::onEvent,
         onNotificationsEvent = notificationsViewModel::onEvent,
         onOpenNotifications = { navigator.push(NotificationSettingsKey) },
+        onOpenBlockedMembers = { navigator.push(BlockedMembersKey) },
         onBack = { navigator.goBack() },
     )
     SettingsSheets(state = state, onEvent = viewModel::onEvent)

@@ -56,6 +56,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.AppLogo
@@ -86,13 +87,14 @@ import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import ke.kotlinke.android254.feature.events.impl.calendar.selectedWeekRow
 import ke.kotlinke.android254.feature.events.impl.calendar.startOfSundayWeek
 import ke.kotlinke.android254.feature.events.impl.calendar.visibleCalendarDates
-import ke.kotlinke.android254.feature.events.impl.formatEatTime
 import ke.kotlinke.android254.feature.events.impl.fullMonth
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.CompactEventBadge
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.DayLeadUp
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsUiState
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.FeaturedDayEventKind
+import ke.kotlinke.android254.feature.events.impl.list.viewmodel.compactEventBadge
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.DatePeriod
@@ -163,6 +165,9 @@ internal fun EventsContent(
                             events = state.selectedEvents,
                             featuredEvent = state.featuredEvent,
                             rsvpedEventIds = state.rsvpedEventIds,
+                            isOrganiser = state.isOrganiser,
+                            roleKnown = state.roleKnown,
+                            now = state.now,
                             isEmptyDay = state.isEmptyDay,
                             dayLeadUp = state.dayLeadUp,
                             nextEventDate = state.nextEventDate,
@@ -371,6 +376,7 @@ private fun CalendarWeekRow(
 ) {
     val todayText = stringResource(Android254Strings.EventsDayToday)
     val selectedText = stringResource(Android254Strings.EventsDaySelected)
+    val cancelledText = stringResource(Android254Strings.EventDetailEventCancelled)
     val rowModifier =
         if (interactive) {
             Modifier
@@ -388,6 +394,7 @@ private fun CalendarWeekRow(
                     date.toString(),
                     todayText.takeIf { isToday },
                     pluralStringResource(Android254Strings.EventsCount, count, count),
+                    cancelledText.takeIf { summary?.allCancelled == true },
                     selectedText.takeIf { isSelected },
                 ).joinToString(", ")
             val stateText =
@@ -454,7 +461,13 @@ private fun CalendarWeekRow(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space2), modifier = Modifier.padding(top = Android254Theme.spacing.space2)) {
                     if (count > 0) {
-                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(MaterialTheme.colorScheme.primary, CircleShape))
+                        val dotColor =
+                            if (summary?.allCancelled == true) {
+                                MaterialTheme.colorScheme.outline
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                        Box(Modifier.size(Android254Theme.sizes.badgeDot).background(dotColor, CircleShape))
                     }
                     if (summary?.hasWorkshop == true) {
                         Box(Modifier.size(Android254Theme.sizes.badgeDot).background(Android254Theme.extendedColors.success, MaterialTheme.shapes.extraSmall))
@@ -494,6 +507,9 @@ private fun SelectedDayList(
     events: List<Event>,
     featuredEvent: FeaturedDayEvent?,
     rsvpedEventIds: Set<EventId>,
+    isOrganiser: Boolean,
+    roleKnown: Boolean,
+    now: Instant,
     isEmptyDay: Boolean,
     dayLeadUp: DayLeadUp?,
     nextEventDate: LocalDate?,
@@ -503,6 +519,10 @@ private fun SelectedDayList(
 ) {
     val onlineLabel = stringResource(Android254Strings.EventsOnline)
     val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
+    val cancelledLabel = stringResource(Android254Strings.EventDetailEventCancelled)
+    val organisingLabel = stringResource(Android254Strings.EventOrganising)
+    val organisedLabel = stringResource(Android254Strings.EventOrganised)
+    val rsvpdPastLabel = stringResource(Android254Strings.EventRsvpdPast)
     LazyColumn(
         modifier.fillMaxWidth(),
         state = rememberLazyListState(),
@@ -546,6 +566,7 @@ private fun SelectedDayList(
                         featuredEvent,
                         onOpen = { onEvent(EventsEvent.OpenEventClicked(featuredEvent.eventId)) },
                         onShowTicket = { onEvent(EventsEvent.ShowTicketClicked(featuredEvent.eventId)) },
+                        onOpenScanner = { onEvent(EventsEvent.OpenScannerClicked(featuredEvent.eventId)) },
                     )
                 }
             }
@@ -555,12 +576,24 @@ private fun SelectedDayList(
                     month = eventDate.month.name.take(3),
                     day = eventDate.day.toString(),
                     title = event.title,
-                    metaLine = event.locationLabel(onlineLabel) + " · " + formatEatTime(event.startsAt) + " EAT",
+                    metaLine = event.locationLabel(onlineLabel) + " · " + event.startsAt.formatEatClockTime() + " EAT",
                     rsvpBadge =
-                        if (event.id in rsvpedEventIds) {
-                            { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
-                        } else {
-                            null
+                        compactEventBadge(event, isOrganiser, event.id in rsvpedEventIds, now)?.takeIf { roleKnown || it == CompactEventBadge.Cancelled }?.let { badge ->
+                            val label =
+                                when (badge) {
+                                    CompactEventBadge.Cancelled -> cancelledLabel
+                                    CompactEventBadge.Organising -> organisingLabel
+                                    CompactEventBadge.Organised -> organisedLabel
+                                    CompactEventBadge.Rsvpd -> rsvpdLabel
+                                    CompactEventBadge.RsvpdPast -> rsvpdPastLabel
+                                }
+                            val tone =
+                                if (badge == CompactEventBadge.Cancelled) {
+                                    StatusBadgeTone.Error
+                                } else {
+                                    StatusBadgeTone.Success
+                                }
+                            { StatusBadge(label, tone = tone, showIcon = true, maxLines = Int.MAX_VALUE) }
                         },
                     onClick = { onOpenEvent(event) },
                 )
@@ -574,6 +607,7 @@ private fun FeaturedDayEventCard(
     event: FeaturedDayEvent,
     onOpen: () -> Unit,
     onShowTicket: () -> Unit,
+    onOpenScanner: () -> Unit,
 ) {
     val showsTicket = event.going && !event.isOnline
     val kind =
@@ -583,23 +617,26 @@ private fun FeaturedDayEventCard(
                 FeaturedDayEventKind.Meetup -> Android254Strings.EventsKindMeetup
             },
         )
-    val rsvpdLabel = stringResource(Android254Strings.EventsRsvpd)
+    val badgeLabel =
+        when {
+            event.organising -> stringResource(Android254Strings.EventOrganising)
+            event.going -> stringResource(Android254Strings.EventsRsvpd)
+            else -> null
+        }
     val venueLine =
         if (event.isOnline) {
             stringResource(Android254Strings.EventsOnline)
         } else {
-            val doors = stringResource(Android254Strings.EventsDoors, formatEatTime(event.doorsOpenAt))
+            val doors = stringResource(Android254Strings.EventsDoors, event.doorsOpenAt.formatEatClockTime())
             listOfNotNull(event.venue, doors).joinToString(" · ")
         }
     EventCardFeatured(
-        overline = "$kind · ${formatEatTime(event.startsAt)} – ${formatEatTime(event.endsAt)} EAT".uppercase(),
+        overline = "$kind · ${event.startsAt.formatEatClockTime()} – ${event.endsAt.formatEatClockTime()} EAT".uppercase(),
         title = event.title,
         venueLine = venueLine,
         rsvpBadge =
-            if (event.going) {
-                { StatusBadge(rsvpdLabel, tone = StatusBadgeTone.Success, showIcon = true) }
-            } else {
-                null
+            badgeLabel?.let { label ->
+                { StatusBadge(label, tone = StatusBadgeTone.Success, showIcon = true, maxLines = Int.MAX_VALUE) }
             },
         attendees = event.attendeeNames,
         extraAttendees = event.extraAttendees,
@@ -607,12 +644,15 @@ private fun FeaturedDayEventCard(
         actionLabel =
             stringResource(
                 when {
+                    event.opensScanner -> Android254Strings.OrganiserCheckInOpenScanner
                     showsTicket -> Android254Strings.EventsShowTicket
                     else -> Android254Strings.HomeMeetupAction
                 },
-            ),
+            ).takeIf { event.roleKnown },
         onAction = {
-            if (showsTicket) {
+            if (event.opensScanner) {
+                onOpenScanner()
+            } else if (showsTicket) {
                 onShowTicket()
             } else {
                 onOpen()
@@ -681,8 +721,15 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(now = Instant.parse("2027-01-21T08:00:00Z")),
             previewState().copy(selectedDate = LocalDate(2027, 1, 24)),
             eventTodayPreviewState(),
+            cancelledPreviewState(),
+            cancelledPreviewState().copy(calendarMode = EventsCalendarMode.Month),
+            eventTodayPreviewState().copy(isOrganiser = true),
+            pastPreviewState(),
+            pastPreviewState().copy(isOrganiser = true),
         )
 }
+
+private fun pastPreviewState() = previewState().copy(timeFilter = EventsTimeFilter.Past, now = Instant.parse("2027-01-25T08:00:00Z"), rsvpedEventIds = setOf(previewEvent().id))
 
 private fun eventTodayPreviewState(): EventsUiState {
     val meetupStart = Instant.parse("2027-01-24T06:30:00Z")
@@ -703,6 +750,17 @@ private fun eventTodayPreviewState(): EventsUiState {
         windowEvents = listOf(meetup, workshop),
         workshopEventIds = setOf(workshop.id),
         rsvpedEventIds = setOf(meetup.id),
+    )
+}
+
+private fun cancelledPreviewState(): EventsUiState {
+    val cancelled = previewEvent(Instant.parse("2027-01-26T06:30:00Z")).copy(id = EventId("preview-cancelled"), title = "Compose Workshop", status = EventStatus.Cancelled)
+    val scheduled = previewEvent(Instant.parse("2027-01-27T06:30:00Z")).copy(id = EventId("preview-scheduled"))
+    return previewState().copy(
+        selectedDate = LocalDate(2027, 1, 26),
+        windowEvents = listOf(cancelled, scheduled),
+        workshopEventIds = emptySet(),
+        rsvpedEventIds = setOf(cancelled.id),
     )
 }
 

@@ -8,14 +8,17 @@ import ke.kotlinke.android254.core.data.support.signedInTokens
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.safety.models.ReportReasonDomain
 import ke.kotlinke.android254.core.local.community.ConnectionEntity
 import ke.kotlinke.android254.core.local.database.Android254Database
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
+import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.connectionrequests.AnswerConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequests
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.models.ConnectionRequestsDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
@@ -42,7 +45,16 @@ class BlockRepositoryImplTest : RobolectricTests() {
             pendingConnectionRequestDao = database.pendingConnectionRequestDao(),
             tokenStore = InMemoryTokenStore(signedInTokens()),
         )
-    private val blocks = BlockRepositoryImpl({ blockReply }, database.connectionDao(), requests)
+    private var unblockReply: NetworkResult<Unit> = NetworkResult.Success(Unit)
+    private var blockedReply: NetworkResult<ItemsDto<MemberSummaryDto>> = NetworkResult.Failure(NetworkError.Unreachable)
+    private val blocks =
+        BlockRepositoryImpl(
+            blockMember = { blockReply },
+            unblockMember = { unblockReply },
+            getBlockedMembers = { blockedReply },
+            connectionDao = database.connectionDao(),
+            connectionRequests = requests,
+        )
     private val reports =
         ReportRepositoryImpl { memberId, reason ->
             reported = memberId to reason
@@ -80,6 +92,56 @@ class BlockRepositoryImplTest : RobolectricTests() {
 
             assertEquals(DomainResult.Failure(DomainError.Conflict(null)), blocks.block(MemberId("mem_ada")))
             assertEquals(Instant.parse("2026-03-01T00:00:00Z"), cachedSince())
+        }
+
+    @Test
+    fun blockedMembersAreListedInTheOrderTheServerSends() =
+        runTest {
+            blockedReply =
+                NetworkResult.Success(
+                    ItemsDto(
+                        listOf(
+                            MemberSummaryDto("mem_brian", "Brian Otieno", "brian", avatarUrl = null),
+                            MemberSummaryDto("mem_ada", "Ada Lovelace", "ada", avatarUrl = null),
+                        ),
+                    ),
+                )
+
+            val blocked = blocks.blockedMembers().getOrNull()
+
+            assertEquals(listOf("Brian Otieno", "Ada Lovelace"), blocked?.map { it.displayName })
+        }
+
+    @Test
+    fun knownBlocksFollowBlockingUnblockingAndSignOut() =
+        runTest {
+            blocks.block(MemberId("mem_ada"))
+            blocks.block(MemberId("mem_brian"))
+            assertEquals(setOf(MemberId("mem_ada"), MemberId("mem_brian")), blocks.knownBlockedIds.value)
+
+            blocks.unblock(MemberId("mem_ada"))
+            assertEquals(setOf(MemberId("mem_brian")), blocks.knownBlockedIds.value)
+
+            blocks.clearKnownBlocks()
+            assertEquals(emptySet(), blocks.knownBlockedIds.value)
+        }
+
+    @Test
+    fun aBlockedListThatCantBeReachedFails() =
+        runTest {
+            assertEquals(DomainResult.Failure(DomainError.Network), blocks.blockedMembers())
+        }
+
+    @Test
+    fun unblockingSomeoneWhoIsntBlockedCountsAsDone() =
+        runTest {
+            assertEquals(DomainResult.Success(true), blocks.unblock(MemberId("mem_ada")))
+
+            unblockReply = NetworkResult.Failure(NetworkError.NotFound)
+            assertEquals(DomainResult.Success(true), blocks.unblock(MemberId("mem_ada")))
+
+            unblockReply = NetworkResult.Failure(NetworkError.Unreachable)
+            assertEquals(DomainResult.Failure(DomainError.Network), blocks.unblock(MemberId("mem_ada")))
         }
 
     @Test

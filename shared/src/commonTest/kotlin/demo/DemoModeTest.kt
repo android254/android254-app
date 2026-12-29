@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.demo
 
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
@@ -15,8 +16,10 @@ import org.koin.mp.KoinPlatformTools
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class DemoModeTest {
@@ -54,6 +57,18 @@ class DemoModeTest {
         }
 
     @Test
+    fun `check in is available only in demo mode`() {
+        initKoin()
+        val availability = KoinPlatformTools.defaultContext().get().get<CheckInAvailability>()
+
+        assertFalse(availability.isAvailable)
+
+        enableDemoMode()
+
+        assertTrue(availability.isAvailable)
+    }
+
+    @Test
     fun `turning demo mode on twice keeps the same session`() =
         runTest {
             initKoin()
@@ -72,7 +87,7 @@ class DemoModeTest {
         enableDemoMode(eventDay = true)
         val koin = KoinPlatformTools.defaultContext().get()
 
-        assertEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+        assertOnMeetupMorning(koin.get<Clock>().now())
     }
 
     @Test
@@ -81,7 +96,7 @@ class DemoModeTest {
         enableDemoMode()
         val koin = KoinPlatformTools.defaultContext().get()
 
-        assertNotEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+        assertNotOnMeetupMorning(koin.get<Clock>().now())
     }
 
     @Test
@@ -91,7 +106,7 @@ class DemoModeTest {
         enableDemoMode()
         val koin = KoinPlatformTools.defaultContext().get()
 
-        assertEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+        assertOnMeetupMorning(koin.get<Clock>().now())
     }
 
     @Test
@@ -101,6 +116,16 @@ class DemoModeTest {
         enableDemoMode(eventDay = true)
         val koin = KoinPlatformTools.defaultContext().get()
 
-        assertNotEquals(Instant.parse("2027-01-23T06:20:00Z"), koin.get<Clock>().now())
+        assertNotOnMeetupMorning(koin.get<Clock>().now())
+    }
+
+    private val meetupMorning = Instant.parse("2027-01-23T06:20:00Z")
+
+    private fun assertOnMeetupMorning(now: Instant) {
+        assertTrue(now >= meetupMorning && now < meetupMorning + 1.minutes, "$now is not just after $meetupMorning")
+    }
+
+    private fun assertNotOnMeetupMorning(now: Instant) {
+        assertTrue(now < meetupMorning, "$now should be the real time")
     }
 }

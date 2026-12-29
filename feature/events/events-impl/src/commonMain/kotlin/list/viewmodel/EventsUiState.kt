@@ -2,8 +2,12 @@ package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.rules.CheckInPhase
+import ke.kotlinke.android254.core.domain.rules.checkInPhase
+import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsDaySummary
@@ -43,6 +47,25 @@ internal fun dayLeadUp(
     }
 }
 
+enum class CompactEventBadge { Cancelled, Organising, Organised, Rsvpd, RsvpdPast }
+
+internal fun compactEventBadge(
+    event: Event,
+    isOrganiser: Boolean,
+    rsvped: Boolean,
+    now: Instant,
+): CompactEventBadge? {
+    val ended = hasEnded(event, now)
+    return when {
+        event.status == EventStatus.Cancelled -> CompactEventBadge.Cancelled
+        isOrganiser && ended -> CompactEventBadge.Organised
+        isOrganiser -> CompactEventBadge.Organising
+        !rsvped -> null
+        ended -> CompactEventBadge.RsvpdPast
+        else -> CompactEventBadge.Rsvpd
+    }
+}
+
 enum class FeaturedDayEventKind { Meetup, Workshop }
 
 data class FeaturedDayEvent(
@@ -55,9 +78,12 @@ data class FeaturedDayEvent(
     val doorsOpenAt: Instant,
     val isOnline: Boolean,
     val going: Boolean,
+    val organising: Boolean,
+    val opensScanner: Boolean,
     val attendeeNames: List<String>,
     val extraAttendees: Int,
     val sessionCount: Int,
+    val roleKnown: Boolean = true,
 )
 
 data class EventsUiState(
@@ -74,6 +100,8 @@ data class EventsUiState(
     val refreshFailed: Boolean = false,
     val dateChosen: Boolean = false,
     val now: Instant,
+    val isOrganiser: Boolean = false,
+    val roleKnown: Boolean = true,
 ) {
     val daySummaries: Map<LocalDate, EventsDaySummary>
         get() = daySummaries(windowEvents, workshopEventIds, timeFilter, now)
@@ -86,7 +114,7 @@ data class EventsUiState(
             if (selectedDate != now.toEatDate() || timeFilter != EventsTimeFilter.Upcoming) {
                 return null
             }
-            val event = selectedEvents.firstOrNull() ?: return null
+            val event = selectedEvents.firstOrNull { it.status != EventStatus.Cancelled } ?: return null
             val location = event.location
             return FeaturedDayEvent(
                 eventId = event.id,
@@ -102,10 +130,13 @@ data class EventsUiState(
                 venue = (location as? EventLocation.InPerson)?.venue?.name,
                 doorsOpenAt = event.doorsOpenAt,
                 isOnline = location is EventLocation.Online,
-                going = event.id in rsvpedEventIds,
+                going = roleKnown && !isOrganiser && event.id in rsvpedEventIds,
+                organising = isOrganiser,
+                opensScanner = isOrganiser && checkInPhase(event, now).let { it == CheckInPhase.BeforeDoors || it == CheckInPhase.Open },
                 attendeeNames = event.attendees.items.map { it.displayName },
                 extraAttendees = event.attendees.remaining,
                 sessionCount = event.sessionCount,
+                roleKnown = roleKnown,
             )
         }
 
@@ -150,11 +181,21 @@ sealed interface EventsEvent {
         val eventId: EventId,
     ) : EventsEvent
 
+    data class OpenScannerClicked(
+        val eventId: EventId,
+    ) : EventsEvent
+
     data object Retry : EventsEvent
+
+    data object Resumed : EventsEvent
 }
 
 sealed interface EventsEffect {
     data class OpenEvent(
+        val eventId: EventId,
+    ) : EventsEffect
+
+    data class OpenCheckIn(
         val eventId: EventId,
     ) : EventsEffect
 

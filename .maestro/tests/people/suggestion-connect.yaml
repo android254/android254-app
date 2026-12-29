@@ -17,7 +17,11 @@ name: People suggestion connect
     text: "Connect"
     index: 0
 - extendedWaitUntil:
-    visible: "Send request"
+    visible: "Connect with .*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Send request"
+    direction: DOWN
     timeout: 20000
 - tapOn: "Send request"
 - extendedWaitUntil:

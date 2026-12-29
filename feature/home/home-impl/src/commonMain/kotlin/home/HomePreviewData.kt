@@ -23,8 +23,6 @@ private const val AMANI = "Amani Kimani"
 private val TALK_CHANGE: Instant = Instant.parse("2027-01-24T06:45:00Z")
 
 internal object HomePreviewData {
-    val callClosesAt: Instant = Instant.parse("2027-02-10T20:59:00Z")
-
     val meetup =
         HomeMeetup(
             eventId = EVENT_ID,
@@ -63,7 +61,6 @@ internal object HomePreviewData {
             nextMeetup = meetup,
             openingSession = session,
             openRoles = 48,
-            callForSpeakersClosesAt = callClosesAt,
             trendingTopics = topics,
         )
 

@@ -21,9 +21,14 @@ sealed interface CameraPermissionStatus {
     data object Unavailable : CameraPermissionStatus
 }
 
-/** The current [status], and [request] to ask the user for the camera. The status updates with the answer. */
+/**
+ * The current [status], and [request] to ask the user for the camera. The status updates with the answer, and
+ * [hasAnswered] turns true once a request has been answered. [openSettings] opens the app's settings.
+ */
 interface CameraPermissionState {
     val status: CameraPermissionStatus
+
+    val hasAnswered: Boolean
 
     fun request()
 

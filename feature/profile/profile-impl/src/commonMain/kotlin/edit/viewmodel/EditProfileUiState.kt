@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.feature.profile.impl.edit.viewmodel
 
+import ke.kotlinke.android254.core.domain.result.DomainResult
+
 data class EditProfileUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
@@ -11,6 +13,9 @@ data class EditProfileUiState(
     val nameMissing: Boolean = false,
     val linkedinInvalid: Boolean = false,
     val xInvalid: Boolean = false,
+    val websiteInvalid: Boolean = false,
+    val hasOwnPhoto: Boolean = false,
+    val savingPhoto: Boolean = false,
     val saving: Boolean = false,
     val confirmDiscard: Boolean = false,
 )
@@ -21,7 +26,9 @@ data class EditProfileForm(
     val location: String = "",
     val linkedin: String = "",
     val x: String = "",
+    val website: String = "",
     val showInNetwork: Boolean = true,
+    val openToWork: Boolean = false,
     val openToCollaborate: Boolean = false,
     val mentor: Boolean = false,
 )
@@ -32,10 +39,12 @@ enum class EditProfileField {
     Location,
     Linkedin,
     X,
+    Website,
 }
 
 enum class EditProfileChoice {
     ShowInNetwork,
+    OpenToWork,
     OpenToCollaborate,
     Mentor,
 }
@@ -49,6 +58,12 @@ sealed interface EditProfileEvent {
     data class ChoiceToggled(
         val choice: EditProfileChoice,
     ) : EditProfileEvent
+
+    class PhotoPicked(
+        val photo: DomainResult<ByteArray>,
+    ) : EditProfileEvent
+
+    data object GithubPhotoClicked : EditProfileEvent
 
     data object SaveClicked : EditProfileEvent
 
@@ -67,4 +82,10 @@ sealed interface EditProfileEffect {
     data object Saved : EditProfileEffect
 
     data object SaveFailed : EditProfileEffect
+
+    data object PhotoSaved : EditProfileEffect
+
+    data object PhotoFailed : EditProfileEffect
+
+    data object PhotoUnreadable : EditProfileEffect
 }

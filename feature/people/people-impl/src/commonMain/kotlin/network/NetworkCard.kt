@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.IntSize
 import ke.kotlinke.android254.core.ui.components.Android254Card
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.AvatarSize
+import ke.kotlinke.android254.core.ui.components.Button
+import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
@@ -50,6 +52,7 @@ internal fun NetworkCard(
     map: NetworkMapModel,
     expanded: Boolean,
     onToggle: () -> Unit,
+    onSeeAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
@@ -80,6 +83,12 @@ internal fun NetworkCard(
         ) {
             NetworkMap(map, Modifier.padding(top = spacing.space8))
         }
+        Button(
+            text = stringResource(Android254Strings.PeopleNetworkSeeAll),
+            onClick = onSeeAll,
+            style = ButtonStyle.Tonal,
+            modifier = Modifier.fillMaxWidth().padding(top = spacing.space12),
+        )
     }
 }
 
@@ -190,7 +199,7 @@ internal fun NetworkNewMemberNote(modifier: Modifier = Modifier) {
 @Composable
 private fun NetworkCardCollapsedPreview() {
     ComponentPreviewWrapper {
-        NetworkCard(6, 18, List(6) { null }, previewMap(6, emptyList()), expanded = false, onToggle = {})
+        NetworkCard(6, 18, List(6) { null }, previewMap(6, emptyList()), expanded = false, onToggle = {}, onSeeAll = {})
     }
 }
 
@@ -198,7 +207,7 @@ private fun NetworkCardCollapsedPreview() {
 @Composable
 private fun NetworkCardExpandedPreview() {
     ComponentPreviewWrapper {
-        NetworkCard(6, 18, List(6) { null }, previewMap(6, listOf(0 to 5, 2 to 5)), expanded = true, onToggle = {})
+        NetworkCard(6, 18, List(6) { null }, previewMap(6, listOf(0 to 5, 2 to 5)), expanded = true, onToggle = {}, onSeeAll = {})
     }
 }
 
@@ -206,7 +215,7 @@ private fun NetworkCardExpandedPreview() {
 @Composable
 private fun NetworkCardManyPreview() {
     ComponentPreviewWrapper {
-        NetworkCard(12, 40, List(6) { null }, previewMap(8, listOf(0 to 3, 1 to 6)), expanded = true, onToggle = {})
+        NetworkCard(12, 40, List(6) { null }, previewMap(8, listOf(0 to 3, 1 to 6)), expanded = true, onToggle = {}, onSeeAll = {})
     }
 }
 

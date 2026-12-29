@@ -39,6 +39,8 @@ internal fun MemberProfileRoute(memberId: String) {
     val requestIgnored = stringResource(Android254Strings.PeopleToastRequestIgnored, NAME_TOKEN)
     val requestWithdrawn = stringResource(Android254Strings.PeopleToastRequestWithdrawn, NAME_TOKEN)
     val undo = stringResource(Android254Strings.PeopleToastUndo)
+    val reportSent = stringResource(Android254Strings.PeopleToastReportSent)
+    val blocked = stringResource(Android254Strings.PeopleToastBlocked, NAME_TOKEN)
     val somethingWrong = stringResource(Android254Strings.PeopleToastSomethingWrong)
     val removeFailed = stringResource(Android254Strings.PeopleToastRemoveFailed)
     val mentorshipSent = stringResource(Android254Strings.PeopleToastMentorshipSent)
@@ -108,6 +110,15 @@ internal fun MemberProfileRoute(memberId: String) {
 
             MemberProfileEffect.RequestActionFailed -> {
                 toasts.show(ToastMessage(somethingWrong, ToastTone.Error))
+            }
+
+            MemberProfileEffect.ReportSent -> {
+                toasts.show(ToastMessage(reportSent))
+            }
+
+            is MemberProfileEffect.Blocked -> {
+                toasts.showAppScoped(ToastMessage(blocked.replace(NAME_TOKEN, effect.firstName), ToastTone.Success))
+                navigator.goBack()
             }
 
             is MemberProfileEffect.MentorshipAlready -> {

@@ -36,6 +36,7 @@ internal const val TALK_SUBMISSION_PANEL_SUBMITTED_JSON = """
     { "member": $MEMBER_JSON, "role": "PANELIST", "expiresAt": "2027-01-17T09:00:00Z", "status": "PENDING" }
   ],
   "ownRole": "MODERATOR",
+  "preferredMonth": "2027-03",
   "status": { "type": "SUBMITTED", "at": "2027-01-11T12:30:00Z" }
 }
 """

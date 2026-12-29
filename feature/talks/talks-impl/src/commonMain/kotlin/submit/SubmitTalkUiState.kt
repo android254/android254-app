@@ -9,10 +9,11 @@ import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.TalkField
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkLevel
+import kotlinx.datetime.YearMonth
 
 /** One screen of the Submit a talk flow. Which screens a submission has depends on its format. */
 enum class SubmitTalkStep {
-    /** Step 1: the title and the format. */
+    /** Step 1: the title, the format and the month. */
     Pitch,
 
     /** Step 2 of a panel: the panelists and the moderator. Replaces [Experience] for a panel. */
@@ -75,6 +76,8 @@ enum class MaterialLink {
  * @property selectedTopics the topics the talk covers.
  * @property topicsOnPitch true when the topics sit on the pitch step (the wide layout) rather than the content step. The
  *   Route sets it from the window width. Topics are then checked on the pitch step.
+ * @property openMonths the months a talk can be for. Empty until they load, and when they can't be loaded.
+ * @property preferredMonth the month the author would like to speak in, or null for any month.
  * @property priorSpeaking where and when the author spoke before. Blank when there is nothing to say.
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property slideDeckLink the link to the slide deck. Blank when there is none.
@@ -103,6 +106,8 @@ data class SubmitTalkUiState(
     val topics: List<Topic> = emptyList(),
     val selectedTopics: List<Topic> = emptyList(),
     val topicsOnPitch: Boolean = false,
+    val openMonths: List<YearMonth> = emptyList(),
+    val preferredMonth: YearMonth? = null,
     val priorSpeaking: String = "",
     val isFirstTimeSpeaker: Boolean = false,
     val slideDeckLink: String = "",
@@ -144,6 +149,10 @@ sealed interface SubmitTalkEvent {
     /** A format card was picked. */
     data class FormatSelected(
         val format: TalkFormat,
+    ) : SubmitTalkEvent
+
+    data class MonthSelected(
+        val month: YearMonth?,
     ) : SubmitTalkEvent
 
     /** The abstract was edited. */

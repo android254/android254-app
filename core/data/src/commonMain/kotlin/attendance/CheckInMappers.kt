@@ -13,11 +13,20 @@ import ke.kotlinke.android254.core.network.attendance.CheckInSummaryDto
 internal fun CheckInResultDto.toDomain(): CheckInResult =
     when (this) {
         is CheckInResultDto.CheckedIn -> {
-            CheckInResult.CheckedIn(attendeeName = attendeeName, entryType = entryType.toDomain(), at = at)
+            CheckInResult.CheckedIn(
+                attendeeName = attendeeName,
+                entryType = entryType.toDomain(),
+                at = at,
+                attendeeAvatarUrl = attendeeAvatarUrl,
+            )
         }
 
         is CheckInResultDto.AlreadyCheckedIn -> {
-            CheckInResult.AlreadyCheckedIn(attendeeName = attendeeName, firstCheckedInAt = firstCheckedInAt)
+            CheckInResult.AlreadyCheckedIn(
+                attendeeName = attendeeName,
+                firstCheckedInAt = firstCheckedInAt,
+                attendeeAvatarUrl = attendeeAvatarUrl,
+            )
         }
 
         is CheckInResultDto.NotOnList -> {
@@ -38,5 +47,7 @@ internal fun String.toCheckInCodeDto(): CheckInCodeDto =
     } else {
         CheckInCodeDto.QrPayload(value = this)
     }
+
+internal fun String.toTicketCode(): String = substringAfterLast('-').takeIf { SHORT_CODE.matches(it) } ?: this
 
 private val SHORT_CODE = Regex("[A-Z0-9]{6}")

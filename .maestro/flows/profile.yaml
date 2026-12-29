@@ -103,7 +103,7 @@ appId: ${APP_ID}
 - takeScreenshot: 10-discard
 - tapOn: "Keep editing"
 
-# 11: fix the link, turn on "Open to collaborate" and save.
+# 11 and 12: fix the link, turn on "Open to collaborate" and save.
 - scrollUntilVisible:
     element: "Enter a LinkedIn profile link.*"
     direction: DOWN
@@ -115,6 +115,11 @@ appId: ${APP_ID}
       FIELD_BELOW: "Enter a LinkedIn profile link.*"
       TEXT: "linkedin.com/in/njeri"
 - scrollUntilVisible:
+    element: ".*Open to work.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 12-website-and-work
+- scrollUntilVisible:
     element: ".*Open to collaborate.*"
     direction: DOWN
     timeout: 60000
@@ -124,5 +129,9 @@ appId: ${APP_ID}
     visible: "Profile updated"
     timeout: 20000
 - assertVisible: "LinkedIn"
-- assertVisible: "Open to collaborate"
+# The profile keeps its scroll position, so the badge can sit just above the fold.
+- scrollUntilVisible:
+    element: "Open to collaborate"
+    direction: UP
+    timeout: 60000
 - takeScreenshot: 11-saved

@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.people.impl.network
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import androidx.paging.map
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
@@ -22,6 +23,7 @@ import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.safety.BlockRepository
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.people.impl.PeopleLabels
 import ke.kotlinke.android254.feature.people.impl.cardOverline
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -57,6 +60,7 @@ private val WHITESPACE = Regex("\\s+")
  * @param memberRepository reads the directory and the suggestions.
  * @param connections reads the network.
  * @param connectionRequests lists the requests the viewer received and sends requests from the suggestion cards.
+ * @param blocks tells who the viewer blocked, so they leave the lists.
  * @param topics reads the viewer's topics.
  * @param auth tells whether the viewer is a guest.
  * @param analytics records filter choices and connects.
@@ -67,6 +71,7 @@ class DeveloperNetworkViewModel(
     private val memberRepository: MemberRepository,
     private val connections: ConnectionRepository,
     private val connectionRequests: ConnectionRequestRepository,
+    private val blocks: BlockRepository,
     private val topics: TopicRepository,
     private val auth: AuthRepository,
     private val analytics: Analytics,
@@ -98,8 +103,14 @@ class DeveloperNetworkViewModel(
                 page.map { it.toRow(directory.mine, directory.labels) }
             }
         }.cachedIn(viewModelScope)
+            .combine(blocks.knownBlockedIds) { page, blocked -> page.filter { it.id !in blocked } }
+            // Cached again after the filter, or the list is empty for a frame on return and loses its scroll position.
+            .cachedIn(viewModelScope)
 
     init {
+        viewModelScope.launch {
+            blocks.knownBlockedIds.drop(1).collect { retries.update { it + 1 } }
+        }
         viewModelScope.launch {
             state
                 .map { it.query }
@@ -132,9 +143,15 @@ class DeveloperNetworkViewModel(
                 .collect { result -> setState { copy(requestsBanner = result.toBanner()) } }
         }
         viewModelScope.launch {
-            combine(suggested, requestedHere, topics.observeMyTopics(), labels.filterNotNull()) { raw, requested, mine, labels ->
-                val ordered = raw.toMutableList()
-                requested.filter { member -> raw.none { it.id == member.id } }.forEach { member ->
+            combine(
+                suggested,
+                requestedHere,
+                topics.observeMyTopics(),
+                labels.filterNotNull(),
+                blocks.knownBlockedIds,
+            ) { raw, requested, mine, labels, blocked ->
+                val ordered = raw.filterNot { it.id in blocked }.toMutableList()
+                requested.filterNot { it.id in blocked }.filter { member -> raw.none { it.id == member.id } }.forEach { member ->
                     ordered.add(shownOrder.indexOf(member.id).coerceIn(0, ordered.size), member)
                 }
                 shownOrder = ordered.map { it.id }
@@ -195,6 +212,10 @@ class DeveloperNetworkViewModel(
 
             DeveloperNetworkEvent.QuickConnectTapped -> {
                 openQuickConnect()
+            }
+
+            DeveloperNetworkEvent.SeeAllConnections -> {
+                sendEffect(DeveloperNetworkEffect.OpenConnections)
             }
 
             is DeveloperNetworkEvent.OpenMember -> {

@@ -12,7 +12,9 @@ import ke.kotlinke.android254.core.domain.people.sharedTopics
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.conditions.pager
 import ke.kotlinke.android254.core.testing.conditions.read
@@ -49,9 +51,9 @@ class FakeMemberRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, memberList) { state, all ->
+                combine(session.state, memberList, conditions.state) { state, all, current ->
                     when (state) {
-                        is AuthDomain.SignedIn -> findMember(all, state.memberId)
+                        is AuthDomain.SignedIn -> findMember(all, state.memberId).map { it.viewedAs(current.viewerRole) }
                         else -> DomainResult.Failure(DomainError.Unauthorized)
                     }
                 },
@@ -150,6 +152,10 @@ class FakeMemberRepository(
 
     override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> = conditions.call { updateIfAllowed(update) }
 
+    override suspend fun setPhoto(jpeg: ByteArray): DomainResult<Member> = conditions.call { changePhoto(OWN_PHOTO_URL) }
+
+    override suspend fun removePhoto(): DomainResult<Member> = conditions.call { changePhoto(avatarUrl = null) }
+
     override suspend fun refresh(): DomainResult<Unit> =
         conditions.call {
             if (session.signedInMemberId == null) {
@@ -197,9 +203,21 @@ class FakeMemberRepository(
                         .withTag(Fixtures.mentorTag, update.acceptsMentees)
                         .withTag(Fixtures.collaborateTag, update.openToCollaborate),
             )
+        return save(updated)
+    }
+
+    private fun changePhoto(avatarUrl: String?): DomainResult<Member> {
+        val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
+        return when (val current = findMember(memberList.value, memberId)) {
+            is DomainResult.Success -> save(current.value.copy(avatarUrl = avatarUrl))
+            is DomainResult.Failure -> current
+        }
+    }
+
+    private fun save(updated: Member): DomainResult<Member> {
         memberList.update { list ->
             list.map {
-                if (it.id == memberId) {
+                if (it.id == updated.id) {
                     updated
                 } else {
                     it
@@ -219,6 +237,8 @@ class FakeMemberRepository(
             false -> filterNot { it.id == tag.id }
         }
 
+    private fun Member.viewedAs(role: ViewerRole): Member = copy(isOrganiser = isOrganiser && role == ViewerRole.Organiser)
+
     private fun findMember(
         all: List<Member>,
         id: MemberId,
@@ -236,5 +256,6 @@ class FakeMemberRepository(
 
     private companion object {
         const val SUGGESTION_LIMIT = 10
+        const val OWN_PHOTO_URL = "https://example.invalid/storage/v1/object/public/avatars/me.jpg"
     }
 }

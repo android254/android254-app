@@ -107,10 +107,8 @@ internal fun ProfileContent(
                 ProfileDebugSection(
                     showDebugMenu = state.showDebugMenu,
                     showPanelInvite = state.showPanelInvite,
-                    showMyTalks = state.showMyTalks,
                     onDebugMenuClick = { onEvent(ProfileEvent.DebugMenuClicked) },
                     onPanelInviteClick = { onEvent(ProfileEvent.PanelInviteClicked) },
-                    onMyTalksClick = { onEvent(ProfileEvent.MyTalksClicked) },
                 )
             }
         }
@@ -147,7 +145,7 @@ private fun SignedInProfile(
     }
     ProfileTalksSection(
         talks = talks,
-        onSubmitClick = { onEvent(ProfileEvent.SubmitTalkClicked) },
+        onAllTalksClick = { onEvent(ProfileEvent.AllTalksClicked) },
         onTalkClick = { onEvent(ProfileEvent.TalkClicked(it)) },
         onRetryClick = onRetryTalks,
     )

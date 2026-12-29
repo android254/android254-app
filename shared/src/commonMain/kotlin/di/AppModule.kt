@@ -1,9 +1,11 @@
 package ke.kotlinke.android254.di
 
 import ke.kotlinke.android254.analytics.NoOpAnalytics
+import ke.kotlinke.android254.config.LegalLinksReaderImpl
 import ke.kotlinke.android254.config.SupabaseConfigSource
 import ke.kotlinke.android254.core.data.di.dataModule
 import ke.kotlinke.android254.core.domain.analytics.Analytics
+import ke.kotlinke.android254.core.domain.legal.LegalLinksReader
 import ke.kotlinke.android254.core.domain.sync.SyncManager
 import ke.kotlinke.android254.core.local.di.localModule
 import ke.kotlinke.android254.core.navigation.navKeys
@@ -15,6 +17,7 @@ import ke.kotlinke.android254.core.platform.push.NoPushTokenSource
 import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.platform.push.PushTokenSource
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.feature.checkin.impl.checkInModule
 import ke.kotlinke.android254.feature.community.impl.communityModule
 import ke.kotlinke.android254.feature.events.impl.eventsModule
 import ke.kotlinke.android254.feature.home.impl.homeModule
@@ -57,6 +60,7 @@ val appModule =
         includes(placeholderNavigationModule)
         includes(homeModule)
         includes(communityModule)
+        includes(checkInModule)
         includes(eventsModule)
         includes(jobsModule)
         includes(notificationsModule)
@@ -71,6 +75,8 @@ val appModule =
         single { NetworkConfig(baseUrl = BackendConfig.functionsUrl(get<SupabaseConfig>().url)) }
         // Lambda: platform modules bind the source; with none, or no file, it falls back to the placeholder.
         single { getOrNull<SupabaseConfigSource>()?.load() ?: BackendConfig.placeholderSupabaseConfig }
+        // Lambda: only platform modules bind the source, so it can be missing, which a constructor reference can't express.
+        single<LegalLinksReader> { LegalLinksReaderImpl(getOrNull()) }
         single(named("appName")) { "Android254" }
         single { DeepLinkInbox() }
         singleOf(::PushInbox)

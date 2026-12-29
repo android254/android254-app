@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.legal.LegalLinksReader
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
@@ -21,7 +23,10 @@ class WelcomeViewModel(
     private val authRepository: AuthRepository,
     private val callbackInbox: AuthCallbackInbox,
     private val analytics: Analytics,
-) : Android254ViewModel<WelcomeUiState, WelcomeEvent, WelcomeEffect>(WelcomeUiState()) {
+    legalLinksReader: LegalLinksReader,
+) : Android254ViewModel<WelcomeUiState, WelcomeEvent, WelcomeEffect>(
+        WelcomeUiState(legalLinks = legalLinksReader.readLegalLinks().getOrNull()),
+    ) {
     init {
         viewModelScope.launch {
             authRepository.auth

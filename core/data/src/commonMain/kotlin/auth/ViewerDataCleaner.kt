@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.data.auth
 
 import ke.kotlinke.android254.core.data.connectionrequests.ConnectionRequestRepositoryImpl
+import ke.kotlinke.android254.core.data.safety.BlockRepositoryImpl
 import ke.kotlinke.android254.core.local.activity.MemberActivityDao
 import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.community.ConnectionDao
@@ -30,6 +31,7 @@ internal class ViewerDataCleanerImpl(
     private val memberActivityDao: MemberActivityDao,
     private val appPreferences: AppPreferences,
     private val connectionRequests: ConnectionRequestRepositoryImpl,
+    private val blocks: BlockRepositoryImpl,
 ) : ViewerDataCleaner {
     override suspend fun clear() {
         transactionRunner.inTransaction {
@@ -43,6 +45,7 @@ internal class ViewerDataCleanerImpl(
             memberActivityDao.clearMine()
         }
         connectionRequests.clearHeldRequests()
+        blocks.clearKnownBlocks()
         appPreferences.clearSavedSessions()
     }
 

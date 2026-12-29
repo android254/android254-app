@@ -10,6 +10,8 @@ actual fun rememberCameraPermission(): CameraPermissionState =
         object : CameraPermissionState {
             override val status: CameraPermissionStatus = CameraPermissionStatus.Unavailable
 
+            override val hasAnswered: Boolean = false
+
             override fun request() = Unit
 
             override fun openSettings() = Unit

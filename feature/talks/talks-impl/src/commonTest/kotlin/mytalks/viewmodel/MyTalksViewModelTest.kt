@@ -1,7 +1,9 @@
 package ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel
 
 import androidx.paging.testing.asSnapshot
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.testing.conditions.FakeConditions
+import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -20,9 +22,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class MyTalksViewModelTest {
@@ -37,11 +39,10 @@ class MyTalksViewModelTest {
     }
 
     @Test
-    fun `while the call is open the sections run drafts, submitted, then decided`() =
+    fun `the sections run drafts, submitted, then decided, all year`() =
         runTest {
-            val viewModel = viewModel()
+            val viewModel = viewModel(now = Instant.parse("2027-02-11T00:00:00Z"))
 
-            assertFalse(viewModel.state.value.callClosed)
             val items = viewModel.rows.asSnapshot()
             assertEquals(
                 listOf(MyTalksSection.Drafts, MyTalksSection.Submitted, MyTalksSection.Decided),
@@ -54,23 +55,6 @@ class MyTalksViewModelTest {
                     .filterIsInstance<MyTalksItem.Row>()
                     .first()
                     .row.id,
-            )
-        }
-
-    @Test
-    fun `after the call closes the decided talks come first`() =
-        runTest {
-            val viewModel = viewModel(now = CallForSpeakers.closesAt + 1.minutes)
-
-            assertTrue(viewModel.state.value.callClosed)
-            val items = viewModel.rows.asSnapshot()
-            assertEquals(
-                listOf(MyTalksSection.Decided, MyTalksSection.Submitted, MyTalksSection.Drafts),
-                items.filterIsInstance<MyTalksItem.Header>().map { it.section },
-            )
-            assertEquals(
-                MyTalksSection.Decided,
-                items.filterIsInstance<MyTalksItem.Row>().first().section,
             )
         }
 
@@ -118,11 +102,62 @@ class MyTalksViewModelTest {
             assertEquals(MyTalksEffect.Navigate(TalkDetailsKey("talk-1")), viewModel.effects.flow.first())
         }
 
+    @Test
+    fun `edit opens the form on the talk`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onEvent(MyTalksEvent.EditClicked(id = "talk-1"))
+
+            assertEquals(MyTalksEffect.Navigate(SubmitTalkKey("talk-1")), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a talk is deleted only once it's confirmed`() =
+        runTest {
+            val viewModel = viewModel()
+            val draft = TalkToDelete(Fixtures.draftTalk.id.value, Fixtures.draftTalk.title, submitted = false)
+
+            viewModel.onEvent(MyTalksEvent.DeleteClicked(draft))
+            assertEquals(draft, viewModel.state.value.confirmingDelete)
+            viewModel.onEvent(MyTalksEvent.DeleteDismissed)
+            assertNull(viewModel.state.value.confirmingDelete)
+            assertTrue(draft.id in viewModel.rowIds())
+
+            viewModel.onEvent(MyTalksEvent.DeleteClicked(draft))
+            viewModel.onEvent(MyTalksEvent.DeleteConfirmed)
+
+            assertEquals(MyTalksEffect.ShowToast(MyTalksMessage.Deleted), viewModel.effects.flow.first())
+            assertFalse(draft.id in viewModel.rowIds())
+            assertEquals(MyTalksUiState(), viewModel.state.value)
+        }
+
+    @Test
+    fun `a talk that can't be deleted stays and says why`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+            val viewModel = viewModel(conditions = conditions)
+            val accepted = TalkToDelete(Fixtures.acceptedTalk.id.value, Fixtures.acceptedTalk.title, submitted = false)
+
+            viewModel.onEvent(MyTalksEvent.DeleteClicked(accepted))
+            viewModel.onEvent(MyTalksEvent.DeleteConfirmed)
+            assertEquals(MyTalksEffect.ShowToast(MyTalksMessage.DeleteFailed), viewModel.effects.flow.first())
+
+            conditions.set(FakeConditionsState())
+            viewModel.onEvent(MyTalksEvent.DeleteClicked(accepted))
+            viewModel.onEvent(MyTalksEvent.DeleteConfirmed)
+            assertEquals(MyTalksEffect.ShowToast(MyTalksMessage.DeleteRefused), viewModel.effects.flow.first())
+            assertTrue(accepted.id in viewModel.rowIds())
+        }
+
+    private suspend fun MyTalksViewModel.rowIds(): List<String> = rows.asSnapshot().filterIsInstance<MyTalksItem.Row>().map { it.row.id }
+
     private fun viewModel(
         now: Instant = Fixtures.fixedNow,
         connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
+        conditions: FakeConditions = FakeConditions(),
     ) = MyTalksViewModel(
-        repository = FakeTalkSubmissionRepository(FakeSession()),
+        repository = FakeTalkSubmissionRepository(FakeSession(), conditions = conditions),
         connectivity = connectivity,
         clock =
             object : Clock {

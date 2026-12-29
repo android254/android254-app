@@ -47,7 +47,6 @@ import ke.kotlinke.android254.feature.home.impl.home.viewmodel.TimeOfDay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Instant
 
 @Composable
 internal fun HomeHeaderSection(
@@ -130,6 +129,8 @@ internal fun NextMeetupSection(
     onMeetupClick: () -> Unit,
     onAllEventsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOrganiser: Boolean = false,
+    roleKnown: Boolean = true,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
         SectionHeader(
@@ -142,7 +143,7 @@ internal fun NextMeetupSection(
             overline = stringResource(Android254Strings.HomeMeetupOverline, meetupDateLabel(meetup.startsAt)).uppercase(),
             title = meetup.title,
             venueLine = stringResource(Android254Strings.HomeMeetupVenue, place, meetupTimeLabel(meetup.startsAt)),
-            rsvpBadge = rsvpBadge(meetup.rsvp),
+            rsvpBadge = meetupBadge(meetup.rsvp, isOrganiser, roleKnown),
             attendees = meetup.attendeeNames,
             extraAttendees = meetup.extraAttendees,
             sessionsLabel = pluralStringResource(Android254Strings.HomeMeetupSessions, meetup.sessionCount, meetup.sessionCount).uppercase(),
@@ -153,6 +154,19 @@ internal fun NextMeetupSection(
         )
     }
 }
+
+private fun meetupBadge(
+    rsvp: RsvpStatus,
+    isOrganiser: Boolean,
+    roleKnown: Boolean,
+): (@Composable () -> Unit)? =
+    if (!roleKnown) {
+        null
+    } else if (isOrganiser) {
+        { StatusBadge(stringResource(Android254Strings.EventOrganising), tone = StatusBadgeTone.Success, showIcon = true) }
+    } else {
+        rsvpBadge(rsvp)
+    }
 
 private fun rsvpBadge(rsvp: RsvpStatus): (@Composable () -> Unit)? =
     when (rsvp) {
@@ -205,7 +219,6 @@ internal fun OpeningSessionSection(
 @Composable
 internal fun ShortcutsSection(
     openRoles: Int?,
-    callForSpeakersClosesAt: Instant?,
     columns: Int,
     onJobsClick: () -> Unit,
     onPeopleClick: () -> Unit,
@@ -245,7 +258,7 @@ internal fun ShortcutsSection(
                 ShortcutTile(
                     label = stringResource(Android254Strings.TalksSubmitTitle),
                     icon = Android254Icons.Mic,
-                    meta = callForSpeakersClosesAt?.let { stringResource(Android254Strings.HomeSubmitTalkMeta, shortDateLabel(it)) },
+                    meta = stringResource(Android254Strings.HomeSubmitTalkMeta),
                     onClick = onSubmitTalkClick,
                     modifier = tileModifier,
                 )
@@ -328,7 +341,6 @@ private fun ShortcutsSectionPreview() {
     ComponentPreviewWrapper {
         ShortcutsSection(
             openRoles = 48,
-            callForSpeakersClosesAt = HomePreviewData.callClosesAt,
             columns = 2,
             onJobsClick = {},
             onPeopleClick = {},

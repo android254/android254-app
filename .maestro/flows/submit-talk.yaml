@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 ---
-# Home opens My talks first; the subflow opens Njeri's saved draft from there (the "Start a new talk"
+# Home opens My talks first; the subflow opens Njeri's saved draft from there (its "Submit a talk"
 # button is covered by my-talks.yaml, because a new talk starts blank and would change these shots).
 - runFlow: ../subflows/open-call-for-speakers.yaml
 
@@ -40,6 +40,20 @@ appId: ${APP_ID}
       FIELD_LABEL: "Talk title \\(required\\)"
       FIELD_BELOW: "\\d+/65"
       TEXT: "Zero-recomposition UI"
+
+# 09: the talk can be for one month, and November and December aren't offered.
+- scrollUntilVisible:
+    element: "Oct 2027"
+    direction: DOWN
+    timeout: 60000
+- assertNotVisible: "Nov 2027"
+- assertNotVisible: "Dec 2027"
+- scrollUntilVisible:
+    element: "Mar 2027"
+    direction: UP
+    timeout: 60000
+- tapOn: "Mar 2027"
+- takeScreenshot: 09-month
 - tapOn: "Continue"
 - assertVisible: "What will people learn\\?"
 - takeScreenshot: 03-content
@@ -106,9 +120,13 @@ appId: ${APP_ID}
       TEXT: "https://github.com/example/zero-recomposition-demo"
 - takeScreenshot: 07-materials
 
-# 08: Submit, then the talk details screen.
+# 08: Submit, then the talk details screen, with the chosen month.
 - tapOn: "Submit"
 - extendedWaitUntil:
     visible: "Your talk"
     timeout: 20000
+- scrollUntilVisible:
+    element: ".*Mar 2027.*"
+    direction: DOWN
+    timeout: 60000
 - takeScreenshot: 08-talk-details

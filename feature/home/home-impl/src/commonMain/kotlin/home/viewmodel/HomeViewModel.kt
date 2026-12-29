@@ -1,17 +1,20 @@
 package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.people.observeShownChapter
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
+import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.JobFilters
 import ke.kotlinke.android254.core.domain.repository.JobRepository
@@ -23,11 +26,11 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.platform.clipboard.ClipboardService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.community.api.CommunityTabOrder
 import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
@@ -82,21 +85,25 @@ class HomeViewModel(
     private val openCommunityTab: OpenCommunityTab,
     private val clipboardService: ClipboardService,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val checkInRepository: CheckInRepository,
+    private val checkInAvailability: CheckInAvailability,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
-) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
+) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState(roleKnown = !checkInAvailability.isAvailable)) {
     private val attempts = MutableStateFlow(0)
     private val sheetOpen = MutableStateFlow(false)
     private val followOverrides = MutableStateFlow<Map<ChapterId, Boolean>>(emptyMap())
+    private val isOrganiser = MutableStateFlow(false.takeUnless { checkInAvailability.isAvailable })
+    private val roleAttempts = MutableStateFlow(0)
+    private val countAttempts = MutableStateFlow(0)
+    private var roleFailed = false
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
+    private val meetupQuery = MutableStateFlow(MeetupQuery())
+    private val resumes = MutableStateFlow(0)
+    private var meetupReadAt = Instant.DISTANT_PAST
 
     init {
-        setState {
-            copy(
-                greeting = HomeGreeting(timeOfDay(), firstName = null),
-                callForSpeakersClosesAt = CallForSpeakers.closesAt.takeIf { it > clock.now() },
-            )
-        }
+        refreshTimeOfDay()
         observeGreeting()
         observeOpenRoles()
         observeChapterFeed()
@@ -120,16 +127,46 @@ class HomeViewModel(
             is HomeEvent.FollowToggled -> toggleFollow(ChapterId(event.chapterId))
             HomeEvent.StartChapterClicked -> sendEffect(HomeEffect.OpenUrl(START_CHAPTER_URL))
             HomeEvent.TicketClicked -> openForEventDay { sendEffect(HomeEffect.Navigate(TicketKey(it.eventId))) }
+            HomeEvent.OpenScannerClicked -> openForEventDay { openScanner(it) }
             HomeEvent.AgendaSeeAllClicked -> openForEventDay { sendEffect(HomeEffect.Navigate(EventDetailKey(it.eventId))) }
             is HomeEvent.AgendaItemClicked -> sendEffect(HomeEffect.Navigate(SessionDetailKey(event.sessionId)))
             HomeEvent.DirectionsClicked -> openForEventDay { day -> day.venue.mapUrl?.let { sendEffect(HomeEffect.OpenUrl(it)) } }
             HomeEvent.HostClicked -> openForEventDay { openHost(it) }
             HomeEvent.WifiCopyClicked -> copyWifiPassword()
+            HomeEvent.Resumed -> resume()
         }
+    }
+
+    private fun resume() {
+        refreshTimeOfDay()
+        retryFailed()
+        if (clock.now() < meetupReadAt) {
+            meetupQuery.update { MeetupQuery(rewinds = it.rewinds + 1) }
+        }
+        resumes.value += 1
+    }
+
+    private fun retryFailed() {
+        if (roleFailed) {
+            roleAttempts.value += 1
+        }
+        if (eventDayInputs.value?.countFailed == true) {
+            countAttempts.value += 1
+        }
+    }
+
+    private fun refreshTimeOfDay() {
+        setState { copy(greeting = greeting.copy(timeOfDay = timeOfDay())) }
     }
 
     private fun openForEventDay(action: (HomeEventDay) -> Unit) {
         state.value.eventDay?.let(action)
+    }
+
+    private fun openScanner(day: HomeEventDay) {
+        if (day.isOrganiser) {
+            sendEffect(HomeEffect.Navigate(CheckInKey(day.eventId)))
+        }
     }
 
     private fun openHost(day: HomeEventDay) {
@@ -249,6 +286,7 @@ class HomeViewModel(
     }
 
     private fun retry() {
+        retryFailed()
         setState { copy(loading = true, failed = false) }
         attempts.value += 1
     }
@@ -262,14 +300,40 @@ class HomeViewModel(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeGreeting() {
         viewModelScope.launch {
-            memberRepository.observeMe().collect { result ->
-                val member = result.getOrNull()
-                val firstName = member?.firstName?.takeIf { it.isNotBlank() }
-                val newMember = member?.let { isNewMember(it.joinedOn, clock.now().toEatDate()) } == true
-                setState { copy(greeting = greeting.copy(firstName = firstName, newMember = newMember)) }
-            }
+            roleAttempts
+                .flatMapLatest { memberRepository.observeMe().catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) } }
+                .collect { result ->
+                    result
+                        .onSuccess { member ->
+                            roleFailed = false
+                            val firstName = member.firstName.takeIf { it.isNotBlank() }
+                            val newMember = isNewMember(member.joinedOn, clock.now().toEatDate())
+                            val organiser = member.isOrganiser && checkInAvailability.isAvailable
+                            isOrganiser.value = organiser
+                            setState {
+                                copy(
+                                    greeting = greeting.copy(firstName = firstName, newMember = newMember),
+                                    isOrganiser = organiser,
+                                    roleKnown = true,
+                                )
+                            }
+                        }.onFailure { error ->
+                            val guest = error == DomainError.Unauthorized
+                            roleFailed = !guest && checkInAvailability.isAvailable
+                            val organiser = !guest && isOrganiser.value == true
+                            isOrganiser.value = organiser
+                            setState {
+                                copy(
+                                    greeting = greeting.copy(firstName = null, newMember = false),
+                                    isOrganiser = organiser,
+                                    roleKnown = true,
+                                )
+                            }
+                        }
+                }
         }
     }
 
@@ -308,16 +372,24 @@ class HomeViewModel(
 
     private fun HomeUiState.rsvpFor(event: Event): RsvpStatus = nextMeetup?.takeIf { it.eventId == event.id.value }?.rsvp ?: RsvpStatus.NotResponded
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeNextMeetup(chapterId: ChapterId) {
-        eventRepository.observeNextEvent(chapterId).collectLatest { result ->
-            result.onFailure { setState { copy(loading = false, failed = true) } }
+        val results =
+            meetupQuery.flatMapLatest {
+                meetupReadAt = clock.now()
+                eventRepository.observeNextEvent(chapterId)
+            }
+        results.collectLatest { result ->
+            result.onFailure {
+                setState { copy(loading = false, failed = true, nextMeetup = nextMeetup?.takeUnless { it.eventId == meetupQuery.value.endedId?.value }) }
+            }
             result.onSuccess { event ->
                 setState {
                     copy(
                         loading = false,
                         failed = false,
-                        nextMeetup = event?.toHomeMeetup(rsvpFor(event)),
-                        openingSession = openingSession?.takeIf { it.eventId == event?.id?.value },
+                        nextMeetup = event?.takeUnless { isOverForHome(it, clock.now()) }?.toHomeMeetup(rsvpFor(event)),
+                        openingSession = openingSession?.takeIf { it.eventId == event?.id?.value && !isOverForHome(event, clock.now()) },
                         eventDay = eventDay?.takeIf { it.eventId == event?.id?.value },
                     )
                 }
@@ -327,7 +399,7 @@ class HomeViewModel(
                     when {
                         event == null -> null
                         current?.event?.id == event.id -> current.copy(event = event)
-                        else -> EventDayInputs(event)
+                        else -> EventDayInputs(event, isOrganiser = isOrganiser.value)
                     }
                 }
             }
@@ -341,11 +413,13 @@ class HomeViewModel(
                     }
                     launch {
                         eventRepository.observeSessions(event.id).collect { sessions ->
-                            setState { copy(openingSession = sessions.minByOrNull { it.startsAt }?.toHomeSession()) }
+                            val opening = sessions.minByOrNull { it.startsAt }?.takeUnless { isOverForHome(event, clock.now()) }
+                            setState { copy(openingSession = opening?.toHomeSession()) }
                             updateEventDayInputs(event) { copy(sessions = sessions) }
                         }
                     }
                     launch { observeTicket(event) }
+                    launch { observeCheckIns(event) }
                 }
             }
         }
@@ -382,6 +456,30 @@ class HomeViewModel(
         }
     }
 
+    private suspend fun observeCheckIns(event: Event) {
+        isOrganiser.collectLatest { organiser ->
+            updateEventDayInputs(event) {
+                copy(
+                    isOrganiser = organiser,
+                    checkedIn = checkedIn.takeIf { organiser == true },
+                    countFailed = countFailed && organiser == true,
+                )
+            }
+            if (organiser == true) {
+                countAttempts.collectLatest {
+                    checkInRepository
+                        .observeSummary(event.id)
+                        .catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) }
+                        .collect { result ->
+                            result
+                                .onSuccess { updateEventDayInputs(event) { copy(checkedIn = it.checkedIn, countFailed = false) } }
+                                .onFailure { updateEventDayInputs(event) { copy(countFailed = true) } }
+                        }
+                }
+            }
+        }
+    }
+
     private fun observeConnectivity() {
         viewModelScope.launch {
             connectivityMonitor.isOnline.collect { online -> setState { copy(offline = !online) } }
@@ -390,7 +488,7 @@ class HomeViewModel(
 
     private fun observeEventDay() {
         viewModelScope.launch {
-            eventDayInputs.collectLatest { inputs ->
+            combine(eventDayInputs, resumes) { inputs, _ -> inputs }.collectLatest { inputs ->
                 when (inputs) {
                     null -> setState { copy(eventDay = null) }
                     else -> keepEventDayCurrent(inputs)
@@ -402,17 +500,46 @@ class HomeViewModel(
     private suspend fun keepEventDayCurrent(inputs: EventDayInputs) {
         while (true) {
             val now = clock.now()
-            val eventDay = inputs.rsvp?.let { toHomeEventDay(inputs.event, it, inputs.ticket, inputs.sessions, now) }
-            setState { copy(eventDay = eventDay) }
+            val eventDay =
+                inputs.isOrganiser?.let {
+                    toHomeEventDay(inputs.event, inputs.rsvp, inputs.ticket, inputs.sessions, now, it, inputs.checkedIn, inputs.countFailed)
+                }
+            val ended = isOverForHome(inputs.event, now)
+            setState {
+                copy(
+                    eventDay = eventDay,
+                    nextMeetup =
+                        when {
+                            ended -> nextMeetup
+                            else -> inputs.event.toHomeMeetup(inputs.rsvp ?: rsvpFor(inputs.event))
+                        },
+                    openingSession =
+                        when {
+                            ended -> openingSession?.takeUnless { it.eventId == inputs.event.id.value }
+                            else -> inputs.sessions.minByOrNull { it.startsAt }?.toHomeSession() ?: openingSession
+                        },
+                )
+            }
+            if (ended && eventDay == null && inputs.isOrganiser != null) {
+                meetupQuery.update { it.copy(endedId = inputs.event.id) }
+            }
             val next = nextEventDayChange(inputs.event, inputs.sessions, now) ?: break
             delay(next - now)
         }
     }
+
+    private data class MeetupQuery(
+        val endedId: EventId? = null,
+        val rewinds: Int = 0,
+    )
 
     private data class EventDayInputs(
         val event: Event,
         val rsvp: RsvpStatus? = null,
         val ticket: Ticket? = null,
         val sessions: List<Session> = emptyList(),
+        val isOrganiser: Boolean? = null,
+        val checkedIn: Int? = null,
+        val countFailed: Boolean = false,
     )
 }

@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 
 /** State-layer and disabled opacities from Figma Actions (node 72:241). */
-internal object Android254StateLayer {
+object Android254StateLayer {
     /** Pressed overlay drawn over a control's content colour. */
     const val PRESSED_OPACITY = 0.10f
 
@@ -22,6 +22,8 @@ internal object Android254StateLayer {
 
     /** Disabled TextField field, drawn as a whole at 60% (Figma: TextField / Disabled, opacity 60). */
     const val DISABLED_FIELD_OPACITY = 0.60f
+
+    const val SCANNER_SURROUND_OPACITY = 0.60f
 }
 
 /** [this] with its alpha scaled by [progress] (0 to 1). Used to fade a state layer or a focus ring in and out. */

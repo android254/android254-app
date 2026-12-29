@@ -12,6 +12,7 @@ import { idempotent } from "../_shared/idempotency.ts";
 import { jobExists } from "../_shared/jobs.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, loadMe, loadMembers, topicColumns, topicJson } from "../_shared/people.ts";
+import { deletePhotos, restoreGithubPhoto, savePhoto } from "../_shared/photos.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import {
   lastChangedAt,
@@ -39,6 +40,8 @@ serveEndpoints("me", [
   { method: "GET", path: "/me", handler: getMyProfile },
   { method: "PUT", path: "/me", handler: updateMyProfile },
   { method: "DELETE", path: "/me", handler: deleteMyAccount },
+  { method: "PUT", path: "/me/photo", handler: setMyPhoto },
+  { method: "DELETE", path: "/me/photo", handler: removeMyPhoto },
   { method: "PUT", path: "/me/home-chapter", handler: setMyHomeChapter },
   { method: "PUT", path: "/me/chapters/:chapterId/follow", handler: followChapter },
   { method: "DELETE", path: "/me/chapters/:chapterId/follow", handler: unfollowChapter },
@@ -66,9 +69,11 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/suggested-members", handler: listSuggestedMembers },
   { method: "GET", path: "/me/connection-code", handler: getMyConnectionCode },
   { method: "POST", path: "/me/connection-code/reset", handler: resetMyConnectionCode },
+  { method: "GET", path: "/me/talk-months", handler: listTalkMonths },
   { method: "GET", path: "/me/talk-submissions", handler: listMyTalkSubmissions },
   { method: "GET", path: "/me/talk-submissions/:id", handler: getTalkSubmission },
   { method: "PUT", path: "/me/talk-submissions/:id", handler: saveTalkSubmission },
+  { method: "DELETE", path: "/me/talk-submissions/:id", handler: deleteTalkSubmission },
   { method: "POST", path: "/me/talk-submissions/:id/submit", handler: submitTalkSubmission },
   { method: "POST", path: "/me/talk-submissions/:id/panelists", handler: invitePanelist },
   { method: "DELETE", path: "/me/talk-submissions/:id/panelists/me", handler: leavePanel },
@@ -129,10 +134,23 @@ async function updateMyProfile(req: Request) {
 }
 
 async function deleteMyAccount(req: Request) {
-  const { client } = await requireMember(req);
+  const { client, memberId } = await requireMember(req);
+  await deletePhotos(memberId);
   const { error } = await client.rpc("delete_my_account");
   failOn(error);
   return new Response(null, { status: 204 });
+}
+
+async function setMyPhoto(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  await savePhoto(memberId, req);
+  return json(await loadMe(client, memberId));
+}
+
+async function removeMyPhoto(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  await restoreGithubPhoto(memberId);
+  return json(await loadMe(client, memberId));
 }
 
 async function setMyHomeChapter(req: Request) {
@@ -496,6 +514,13 @@ async function resetMyConnectionCode(req: Request) {
   return json({ qrPayload: data });
 }
 
+async function listTalkMonths(req: Request) {
+  const { client } = await signedInMember(req);
+  const { data, error } = await client.rpc("open_talk_months");
+  failOn(error);
+  return json({ items: data ?? [] });
+}
+
 async function listMyTalkSubmissions(req: Request) {
   const { client, memberId } = await signedInMember(req);
   const page = readPage(new URL(req.url).searchParams, maxTalkSubmissions);
@@ -520,6 +545,13 @@ async function saveTalkSubmission(req: Request, { id }: Params) {
   const { error } = await client.rpc("save_talk_submission", { p_submission: { ...body, id } });
   failOnConnection(error);
   return json(await loadTalkSubmission(client, memberId, id));
+}
+
+async function deleteTalkSubmission(req: Request, { id }: Params) {
+  const { client } = await signedInMember(req);
+  const { error } = await client.rpc("delete_talk_submission", { p_id: id });
+  failOnConnection(error);
+  return new Response(null, { status: 204 });
 }
 
 async function submitTalkSubmission(req: Request, { id }: Params) {

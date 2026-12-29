@@ -59,6 +59,10 @@ interface MemberRepository {
      */
     suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member>
 
+    suspend fun setPhoto(jpeg: ByteArray): DomainResult<Member>
+
+    suspend fun removePhoto(): DomainResult<Member>
+
     /**
      * Fetches the signed-in member's profile from the backend and updates the cache that [observeMe] reads.
      *

@@ -683,6 +683,18 @@ call GET "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN"
 expect "GET another member's talk is not found" 404 '.code == "NOT_FOUND"'
 call PUT "/me/talk-submissions/$TALK_ID" "$BOLA_TOKEN" '{"title": "Mine now", "format": "LIGHTNING"}'
 expect "PUT another member's talk ID is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/talk-months "$GUEST_TOKEN"
+expect "GET /me/talk-months as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /me/talk-months "$TOKEN"
+expect "GET /me/talk-months lists the open months, without November and December" 200 \
+  '(.items | length) == 10 and (.items == (.items | sort)) and all(.items[]; test("^[0-9]{4}-(0[1-9]|10)$"))'
+TALK_MONTH="$(printf '%s' "$BODY" | jq -r '.items[0]')"
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" "{\"preferredMonth\": \"$TALK_MONTH\"}"
+expect "PUT a talk with an open month saves it" 200 ".preferredMonth == \"$TALK_MONTH\" and .title == \"Compose state\""
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"preferredMonth": "2027-12"}'
+expect "PUT a talk with a closed month is rejected" 422 '.code == "VALIDATION_FAILED" and .field == "preferredMonth"'
+call PUT "/me/talk-submissions/$TALK_ID" "$TOKEN" '{"preferredMonth": null}'
+expect "PUT a talk for any month clears it" 200 '.preferredMonth == null'
 call GET /me/talk-submissions/tsb_nope "$TOKEN"
 expect "GET an unknown talk is not found" 404 '.code == "NOT_FOUND"'
 call PUT "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN" '{"format": "NOPE"}'
@@ -781,6 +793,19 @@ expect "DELETE /me/talk-submissions/{id}/panelists/me leaves the panel" 204 '. =
 call GET "/me/panel-invites/$PANEL_ID" "$BOLA_TOKEN"
 expect "GET a panel invitation after leaving shows DECLINED" 200 '.myStatus == "DECLINED"'
 
+call DELETE "/me/talk-submissions/$PANEL_ID" "$GUEST_TOKEN"
+expect "DELETE a talk as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE "/me/talk-submissions/$PANEL_ID" "$BOLA_TOKEN"
+expect "DELETE another member's talk is not found" 404 '.code == "NOT_FOUND"'
+call DELETE "/me/talk-submissions/$SECOND_TALK_ID" "$TOKEN"
+expect "DELETE a draft" 204 '. == null'
+call DELETE "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "DELETE a submitted talk" 204 '. == null'
+call GET "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "GET a deleted talk is not found" 404 '.code == "NOT_FOUND"'
+call DELETE "/me/talk-submissions/$PANEL_ID" "$TOKEN"
+expect "DELETE a talk again is not found" 404 '.code == "NOT_FOUND"'
+
 call GET "/members?q=Bola" "$TOKEN"
 expect "GET /members?q= finds a member before any block" 200 "[.items[].id] | index(\"$BOLA_ID\") != null"
 call POST "/members/$BOLA_ID/reports" "$GUEST_TOKEN" '{"reason": "SPAM"}'
@@ -852,6 +877,45 @@ expect "GET /me/blocks is empty after unblocking" 200 '.items == []'
 call GET /me/connection-requests "$TOKEN"
 expect "Unblocking restores no request" 200 '.sentCount == 0 and .received == []'
 
+PHOTO_FILE="$(mktemp)"
+photo_call() {
+  STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' -X PUT "$BASE/me/photo" \
+    ${1:+-H "Authorization: Bearer $1"} -H "Content-Type: image/png" --data-binary "@$PHOTO_FILE")"
+  BODY="$(cat /tmp/android254-smoke-body)"
+}
+expect_photo() {
+  STATUS="$(curl -s -o /dev/null -w '%{http_code}' "$2")"
+  BODY=null
+  expect "$1" "$3"
+}
+printf 'not a picture' > "$PHOTO_FILE"
+photo_call "$TOKEN"
+expect "PUT /me/photo refuses a file that is not a picture" 422 '.field == "photo"'
+head -c 1100000 /dev/zero > "$PHOTO_FILE"
+photo_call "$TOKEN"
+expect "PUT /me/photo refuses a big file" 422 '.field == "photo"'
+printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' | openssl base64 -d -A > "$PHOTO_FILE"
+photo_call ""
+expect "PUT /me/photo without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+photo_call "$GUEST_TOKEN"
+expect "PUT /me/photo as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+photo_call "$TOKEN"
+expect "PUT /me/photo saves the photo" 200 '.avatarUrl | test("/storage/v1/object/public/avatars/.+[.]png$")'
+FIRST_PHOTO="$(jq -r .avatarUrl <<<"$BODY")"
+expect_photo "The saved photo opens" "$FIRST_PHOTO" 200
+photo_call "$TOKEN"
+expect "PUT /me/photo again gives a new address" 200 ".avatarUrl != \"$FIRST_PHOTO\""
+SECOND_PHOTO="$(jq -r .avatarUrl <<<"$BODY")"
+expect_photo "The old photo is gone" "$FIRST_PHOTO?again" 400
+call DELETE /me/photo ""
+expect "DELETE /me/photo without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call DELETE /me/photo "$TOKEN"
+expect "DELETE /me/photo goes back to the GitHub photo" 200 '.avatarUrl == null'
+expect_photo "The removed photo is gone" "$SECOND_PHOTO?again" 400
+photo_call "$TOKEN"
+LAST_PHOTO="$(jq -r .avatarUrl <<<"$BODY")"
+rm -f "$PHOTO_FILE"
+
 call DELETE /me ""
 expect "DELETE /me without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call DELETE /me "$GUEST_TOKEN"
@@ -860,6 +924,7 @@ call DELETE /me "$TOKEN"
 expect "DELETE /me deletes the account" 204 '. == null'
 call GET /me "$TOKEN"
 expect "GET /me after deleting the account is unauthorised" 401 '.code == "UNAUTHORIZED"'
+expect_photo "Deleting the account deletes the photo" "$LAST_PHOTO" 400
 call GET /events/evt_nairobi_next ""
 expect "GET the event no longer counts the deleted member" 200 ".goingCount == $GOING_BEFORE"
 

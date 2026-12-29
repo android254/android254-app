@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.ProfileLink
 import ke.kotlinke.android254.core.domain.people.ProfileLinkType
 import ke.kotlinke.android254.core.domain.people.ProfileUpdate
+import ke.kotlinke.android254.core.domain.people.hasOwnPhoto
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
@@ -14,6 +15,8 @@ import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.profile.impl.edit.linkedinText
 import ke.kotlinke.android254.feature.profile.impl.edit.linkedinUrl
+import ke.kotlinke.android254.feature.profile.impl.edit.websiteText
+import ke.kotlinke.android254.feature.profile.impl.edit.websiteUrl
 import ke.kotlinke.android254.feature.profile.impl.edit.xText
 import ke.kotlinke.android254.feature.profile.impl.edit.xUrl
 import ke.kotlinke.android254.feature.profile.impl.toProfileUpdate
@@ -38,6 +41,8 @@ class EditProfileViewModel(
         when (event) {
             is EditProfileEvent.TextChanged -> changeText(event.field, event.text)
             is EditProfileEvent.ChoiceToggled -> toggle(event.choice)
+            is EditProfileEvent.PhotoPicked -> setPhoto(event.photo)
+            EditProfileEvent.GithubPhotoClicked -> savePhoto { memberRepository.removePhoto() }
             EditProfileEvent.SaveClicked -> save()
             EditProfileEvent.BackClicked -> back()
             EditProfileEvent.DiscardConfirmed -> discard()
@@ -64,11 +69,33 @@ class EditProfileViewModel(
             copy(
                 loading = false,
                 avatarUrl = me.avatarUrl,
+                hasOwnPhoto = me.hasOwnPhoto(),
                 savedName = me.displayName,
                 githubHandle = me.githubHandle,
                 chapterCity = me.homeChapter?.city,
                 form = savedForm,
             )
+        }
+    }
+
+    private fun setPhoto(photo: DomainResult<ByteArray>) {
+        photo
+            .onSuccess { jpeg -> savePhoto { memberRepository.setPhoto(jpeg) } }
+            .onFailure { sendEffect(EditProfileEffect.PhotoUnreadable) }
+    }
+
+    private fun savePhoto(push: suspend () -> DomainResult<Member>) {
+        if (state.value.savingPhoto) {
+            return
+        }
+        setState { copy(savingPhoto = true) }
+        viewModelScope.launch {
+            push()
+                .onSuccess { me ->
+                    setState { copy(avatarUrl = me.avatarUrl, hasOwnPhoto = me.hasOwnPhoto()) }
+                    sendEffect(EditProfileEffect.PhotoSaved)
+                }.onFailure { sendEffect(EditProfileEffect.PhotoFailed) }
+            setState { copy(savingPhoto = false) }
         }
     }
 
@@ -83,6 +110,7 @@ class EditProfileViewModel(
                 EditProfileField.Location -> copy(form = form.copy(location = text.take(MAX_LOCATION_LENGTH)))
                 EditProfileField.Linkedin -> copy(form = form.copy(linkedin = text), linkedinInvalid = false)
                 EditProfileField.X -> copy(form = form.copy(x = text), xInvalid = false)
+                EditProfileField.Website -> copy(form = form.copy(website = text), websiteInvalid = false)
             }
         }
     }
@@ -93,6 +121,7 @@ class EditProfileViewModel(
                 form =
                     when (choice) {
                         EditProfileChoice.ShowInNetwork -> form.copy(showInNetwork = !form.showInNetwork)
+                        EditProfileChoice.OpenToWork -> form.copy(openToWork = !form.openToWork)
                         EditProfileChoice.OpenToCollaborate -> form.copy(openToCollaborate = !form.openToCollaborate)
                         EditProfileChoice.Mentor -> form.copy(mentor = !form.mentor)
                     },
@@ -122,15 +151,17 @@ class EditProfileViewModel(
         val form = current.form
         val linkedin = me.linkFor(ProfileLinkType.LinkedIn, form.linkedin, savedForm.linkedin, ::linkedinUrl)
         val x = me.linkFor(ProfileLinkType.X, form.x, savedForm.x, ::xUrl)
+        val website = me.linkFor(ProfileLinkType.Website, form.website, savedForm.website, ::websiteUrl)
         val nameMissing = form.name.isBlank()
         val linkedinInvalid = linkedin is DomainResult.Failure
         val xInvalid = x is DomainResult.Failure
-        setState { copy(nameMissing = nameMissing, linkedinInvalid = linkedinInvalid, xInvalid = xInvalid) }
-        if (nameMissing || linkedinInvalid || xInvalid) {
+        val websiteInvalid = website is DomainResult.Failure
+        setState { copy(nameMissing = nameMissing, linkedinInvalid = linkedinInvalid, xInvalid = xInvalid, websiteInvalid = websiteInvalid) }
+        if (nameMissing || linkedinInvalid || xInvalid || websiteInvalid) {
             return
         }
         setState { copy(saving = true) }
-        val links = me.links.filterNot { it.type in EDITED_LINKS } + listOfNotNull(linkedin.getOrNull(), x.getOrNull())
+        val links = me.links.filterNot { it.type in EDITED_LINKS } + listOfNotNull(linkedin.getOrNull(), x.getOrNull(), website.getOrNull())
         viewModelScope.launch {
             memberRepository
                 .updateProfile(me.toUpdate(form, links))
@@ -143,7 +174,7 @@ class EditProfileViewModel(
     }
 }
 
-private val EDITED_LINKS = setOf(ProfileLinkType.LinkedIn, ProfileLinkType.X)
+private val EDITED_LINKS = setOf(ProfileLinkType.LinkedIn, ProfileLinkType.X, ProfileLinkType.Website)
 
 private fun Member.linkFor(
     type: ProfileLinkType,
@@ -164,7 +195,9 @@ private fun Member.toForm(): EditProfileForm =
         location = location.orEmpty(),
         linkedin = linkText(ProfileLinkType.LinkedIn, ::linkedinText),
         x = linkText(ProfileLinkType.X, ::xText),
+        website = linkText(ProfileLinkType.Website, ::websiteText),
         showInNetwork = showInNetwork,
+        openToWork = openToWork,
         openToCollaborate = openToCollaborate,
         mentor = acceptsMentees,
     )
@@ -184,6 +217,7 @@ private fun Member.toUpdate(
         links = links,
         location = form.location.trim(),
         showInNetwork = form.showInNetwork,
+        openToWork = form.openToWork,
         openToCollaborate = form.openToCollaborate,
         acceptsMentees = form.mentor,
     )

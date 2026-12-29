@@ -6,6 +6,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
+import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
 import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.people.toEntities
@@ -22,7 +23,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
+import ke.kotlinke.android254.core.domain.result.map
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -47,8 +48,12 @@ import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionsApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.datetime.YearMonth
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -81,22 +86,30 @@ class OfflineFirstTalkSubmissionRepository(
 ) : TalkSubmissionRepository,
     Resendable {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> {
-        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource(decidedFirst) }
-        return Pager(
-            config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
-            remoteMediator =
-                CursorRemoteMediator<TalkSubmissionDto, TalkSubmissionWithRelations>(
-                    listKey = SUBMISSIONS_LIST_KEY,
-                    remoteKeyDao = remoteKeyDao,
-                    transactionRunner = transactionRunner,
-                    fetch = { cursor, limit -> talkSubmissionsApi.getMySubmissions(cursor, limit) },
-                    storePage = { items, isRefresh -> storeSubmissionPage(items, isRefresh) },
-                    onStored = sources::invalidate,
-                ),
-            pagingSourceFactory = sources::newSource,
-        ).flow.map { pages -> pages.map { row -> row.toDomain(topicsOf(row)) } }
+    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> {
+        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource() }
+        val pager =
+            Pager(
+                config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
+                remoteMediator =
+                    CursorRemoteMediator<TalkSubmissionDto, TalkSubmissionWithRelations>(
+                        listKey = SUBMISSIONS_LIST_KEY,
+                        remoteKeyDao = remoteKeyDao,
+                        transactionRunner = transactionRunner,
+                        fetch = { cursor, limit -> talkSubmissionsApi.getMySubmissions(cursor, limit) },
+                        storePage = { items, isRefresh -> storeSubmissionPage(items, isRefresh) },
+                        onStored = sources::invalidate,
+                    ),
+                pagingSourceFactory = sources::newSource,
+            )
+        return channelFlow {
+            // A PagingData can be collected only once, so a topic change reloads the source instead of mapping the same pages again.
+            launch { chapterTopicDao.observeTopics().drop(1).collect { sources.invalidate() } }
+            pager.flow.collect { pages -> send(pages.map { row -> row.toDomain(topicsOf(row)) }) }
+        }
     }
+
+    override suspend fun openMonths(): DomainResult<List<YearMonth>> = talkSubmissionsApi.getTalkMonths().toDomainResult { months -> months.items }
 
     override fun observeSubmission(id: TalkSubmissionId): Flow<DomainResult<TalkSubmission>> =
         cacheThenFetch(
@@ -211,9 +224,6 @@ class OfflineFirstTalkSubmissionRepository(
         if (stored.submission.statusType != STATUS_SUBMITTED) {
             return DomainResult.Failure(DomainError.Conflict(reason = NOT_SUBMITTED_REASON))
         }
-        if (editedAt > CallForSpeakers.closesAt) {
-            return DomainResult.Failure(DomainError.Conflict(reason = CALL_CLOSED_REASON))
-        }
         val edited =
             submission.copy(
                 status = TalkSubmissionStatus.Submitted(at = checkNotNull(stored.submission.statusAt), editedAt = editedAt),
@@ -291,8 +301,27 @@ class OfflineFirstTalkSubmissionRepository(
                 id = TalkSubmissionId(Uuid.random().toString()),
                 panelists = emptyList(),
                 ownRole = PanelRole.Panelist,
+                preferredMonth = null,
             ),
         )
+    }
+
+    override suspend fun delete(id: TalkSubmissionId): DomainResult<Boolean> {
+        val result =
+            write(
+                strategy = WriteStrategy.Persistent,
+                remotePush = { talkSubmissionsApi.deleteSubmission(id.value) },
+                onSynced = { talkSubmissionDao.delete(id.value) },
+                onNeedsAttention = { error ->
+                    if (error == DomainError.NotFound) {
+                        talkSubmissionDao.delete(id.value)
+                    }
+                },
+            )
+        return when {
+            result is WriteResult.NeedsAttention && result.error == DomainError.NotFound -> DomainResult.Success(true)
+            else -> result.toDomainResult().map { true }
+        }
     }
 
     /**
@@ -734,7 +763,6 @@ class OfflineFirstTalkSubmissionRepository(
         const val SUBMISSIONS_LIST_KEY = "talk_submissions"
         const val MISSING_FIELD_REASON = "Required to submit"
         const val NOT_SUBMITTED_REASON = "Only a submitted talk can be edited"
-        const val CALL_CLOSED_REASON = "The call for speakers has closed"
         const val NOT_A_PANEL_REASON = "Only a panel takes panelists"
         const val MEMBER_NOT_CACHED_REASON = "Member not found"
     }
@@ -791,4 +819,6 @@ private fun TalkField.jsonName(): String =
 
         // The contract leaves this name open (open questions); it follows the camelCase pattern of the other names.
         TalkField.Moderator -> "moderator"
+
+        TalkField.PreferredMonth -> "preferredMonth"
     }

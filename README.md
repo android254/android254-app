@@ -13,6 +13,8 @@ The app is built with **Kotlin Multiplatform + Compose Multiplatform**. It uses 
 
 > 🎨 **Design source of truth:** [Android254 on Figma](https://www.figma.com/design/DsYW3jrxkn1IyYGIQKwstT/Kotlin-Kenya-app?node-id=50-240)
 > Design system v1.1: 131 components, Android + iOS, Oct 2026.
+>
+> 🌐 **Website:** [www.android254.workers.dev](https://www.android254.workers.dev) ([source](https://github.com/android254/android254-web))
 
 ---
 
@@ -123,7 +125,7 @@ The member's daily dashboard.
 - **Chapter switcher** (e.g. "NAIROBI CHAPTER ▾") opens a chapters bottom sheet. There is also a single-chapter variant.
 - **Greeting**: "Good morning, Zawadi".
 - **Your next meetup**: the featured EventCard shows date, venue, RSVP status, attendees ("+42 going"), session count and *View event & sessions*.
-- **Shortcut tiles**: Jobs (48 open roles), People (184 members), Quick connect (scan a code), Submit a talk (closes 10 Feb).
+- **Shortcut tiles**: Jobs (48 open roles), People (184 members), Quick connect (scan a code), Submit a talk (open all year).
 - **Promo slot** (one at a time): Call for Speakers, a ticket drop, a survey or a **sponsored challenge** (e.g. "Ship a Compose foldable layout", presented by Kasha Health).
 - **Trending topics**: chips with counts (Jetpack Compose, Coroutines, KMP, Architecture).
 - **States**: Default, Empty (new member), Loading (skeletons), Error, Dark, 200% font scale, Kiswahili.
@@ -175,7 +177,9 @@ A 4-step form for proposing a talk:
 3. **Experience**: prior speaking. First-time speakers get a mentor.
 4. **Materials**: slides and links.
 
-→ **Submitted** ("Talk submitted. We'll reply by 10 Feb.")
+→ **Submitted**
+
+The call for speakers is open all year. A speaker can choose the month they'd like to give the talk.
 
 - **Panel discussions (new)**: add panel speakers and invite members through a search sheet (states: no results, invite failed). Invites can be Pending, Accepted, Declined, Expired, or *Leave panel* (confirm).
 - **Speaking history**: `SpeakerHistoryCard` shows a speaker's track record to organisers.
@@ -233,7 +237,7 @@ The app generates share-ready **speaker posters** for each meetup edition.
 
 ### 10. Web companion
 
-The companion website is responsive: Desktop 1280 and Mobile 360, Light and Dark.
+The companion website is responsive: Desktop 1280 and Mobile 360, Light and Dark. It lives in [android254-web](https://github.com/android254/android254-web) and is online at [www.android254.workers.dev](https://www.android254.workers.dev), on staging data for now. The home page, [privacy policy](https://www.android254.workers.dev/privacy), [terms](https://www.android254.workers.dev/terms) and [account deletion](https://www.android254.workers.dev/delete-account) pages are up; the legal pages are drafts, and the rest is planned.
 
 - **W1 (public)**: About us, Sponsor pitch, Sponsor tiers, Terms of service, Privacy policy, **Account deletion** (required by the Play Store).
 - **W2 (forms)**: Call for Speakers (sign in → 4 steps → submitted), Call for Sponsors (form, errors, success), Call for Donations.
@@ -492,11 +496,19 @@ scripts/firebase-key.sh staging       # FIREBASE_APPLICATION_ID, FIREBASE_API_KE
 
 The flavour argument is `staging` (the default) or `prod`. To use your local stack instead, pass its URL and publishable key to `scripts/supabase-key.sh staging`. Run either script with no values to delete its files.
 
+The code of conduct, terms and privacy policy are pages on the website. To link to them from the welcome screen and Settings, write the website's address the same way:
+
+```bash
+WEBSITE_URL=https://www.android254.workers.dev scripts/website-url.sh staging
+```
+
+Without it, the welcome screen names the pages without linking to them, and Settings has no "Privacy policy" row.
+
 Then rebuild with `./gradlew :androidApp:assembleStagingDebug`. If the app still shows an old value, run `./gradlew clean` and build again.
 
-- The scripts write `supabase.properties` and `firebase.properties` into `androidApp/src/<flavour>/assets/`, and `supabase.properties` into `iosApp/iosApp/` (iOS has no flavours yet, so it gets whatever values that run had). All are gitignored.
+- The scripts write `supabase.properties`, `firebase.properties` and `website.properties` into `androidApp/src/<flavour>/assets/`, and `supabase.properties` and `website.properties` into `iosApp/iosApp/` (iOS has no flavours yet, so it gets whatever values that run had). All are gitignored.
 - **Clear the app's data after switching.** The saved session and cache belong to the other backend.
-- The release workflow runs the scripts with `prod`, writing the production values from GitHub secrets, builds `:androidApp:bundleProdRelease` and checks the finished bundle.
+- The release workflow runs the scripts with `prod`, writing the production values from GitHub secrets (and the website address from the `WEBSITE_URL` repository variable), builds `:androidApp:bundleProdRelease` and checks the finished bundle.
 
 ---
 

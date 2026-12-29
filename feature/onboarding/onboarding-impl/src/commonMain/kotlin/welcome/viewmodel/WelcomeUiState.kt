@@ -1,8 +1,11 @@
 package ke.kotlinke.android254.feature.onboarding.impl.welcome.viewmodel
 
+import ke.kotlinke.android254.core.domain.legal.models.LegalLinksDomain
+
 data class WelcomeUiState(
     val signingIn: Boolean = false,
     val continuingAsGuest: Boolean = false,
+    val legalLinks: LegalLinksDomain? = null,
 ) {
     val busy: Boolean get() = signingIn || continuingAsGuest
 }

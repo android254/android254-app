@@ -28,7 +28,6 @@ import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
 import ke.kotlinke.android254.feature.profile.api.SettingsKey
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
-import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -80,8 +79,7 @@ class ProfileViewModel(
             is ProfileEvent.LinkClicked -> sendEffect(ProfileEffect.OpenUrl(event.url))
             is ProfileEvent.BadgeShown -> unlock(event.id)
             is ProfileEvent.TalkClicked -> navigate(TalkDetailsKey(event.id.value))
-            ProfileEvent.SubmitTalkClicked -> navigate(SubmitTalkKey())
-            ProfileEvent.MyTalksClicked -> navigate(MyTalksKey)
+            ProfileEvent.AllTalksClicked -> navigate(MyTalksKey)
             ProfileEvent.MentorshipsClicked -> navigate(MentorshipsKey)
             ProfileEvent.SettingsClicked -> navigate(SettingsKey)
             ProfileEvent.SignInClicked -> linkGithub()
