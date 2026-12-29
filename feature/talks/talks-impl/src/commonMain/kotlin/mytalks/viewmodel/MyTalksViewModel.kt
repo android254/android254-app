@@ -7,7 +7,6 @@ import androidx.paging.insertSeparators
 import androidx.paging.map
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
@@ -33,12 +32,11 @@ internal class MyTalksViewModel(
 
     val rows: Flow<PagingData<MyTalksItem>> =
         retries
-            .flatMapLatest { repository.observeMySubmissions(decidedFirst = state.value.callClosed) }
+            .flatMapLatest { repository.observeMySubmissions() }
             .map { page -> page.toItems() }
             .cachedIn(viewModelScope)
 
     init {
-        setState { copy(callClosed = clock.now() >= CallForSpeakers.closesAt) }
         viewModelScope.launch {
             connectivity.isOnline.collect { online -> setState { copy(offline = !online) } }
         }
@@ -67,9 +65,8 @@ internal class MyTalksViewModel(
 
     private fun PagingData<TalkSubmission>.toItems(): PagingData<MyTalksItem> {
         val now = clock.now()
-        val current = state.value
         return map<_, MyTalksItem.Row> { talk ->
-            MyTalksItem.Row(talk.toMyTalkRow(now, current.callClosed, current.closesAt), talk.section())
+            MyTalksItem.Row(talk.toMyTalkRow(now), talk.section())
         }.insertSeparators<MyTalksItem.Row, MyTalksItem> { before, after ->
             when {
                 after == null -> null

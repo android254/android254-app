@@ -7,7 +7,8 @@ import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
-import ke.kotlinke.android254.feature.talks.impl.submit.callClosesLabel
+import ke.kotlinke.android254.feature.talks.impl.dayLabel
+import ke.kotlinke.android254.feature.talks.impl.monthLabel
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
@@ -53,11 +54,7 @@ internal fun TalkSubmission.section(): MyTalksSection =
         is TalkSubmissionStatus.Accepted, is TalkSubmissionStatus.Declined -> MyTalksSection.Decided
     }
 
-internal fun TalkSubmission.toMyTalkRow(
-    now: Instant,
-    callClosed: Boolean,
-    closesAt: Instant,
-): MyTalkRow {
+internal fun TalkSubmission.toMyTalkRow(now: Instant): MyTalkRow {
     val failed = sync is SyncStatus.Failed
     val queued = sync is SyncStatus.Pending
     val draft = status is TalkSubmissionStatus.Draft
@@ -92,7 +89,7 @@ internal fun TalkSubmission.toMyTalkRow(
         if (failed) {
             listOf(MyTalkText.Text(notDeliveredBody(draft)))
         } else {
-            supportingParts(queued, callClosed, closesAt)
+            supportingParts(queued)
         }
     return MyTalkRow(
         id = id.value,
@@ -151,31 +148,20 @@ private fun TalkSubmission.statusIcon(): DrawableResource =
         }
     }
 
-private fun TalkSubmission.supportingParts(
-    queued: Boolean,
-    callClosed: Boolean,
-    closesAt: Instant,
-): List<MyTalkText> {
+private fun TalkSubmission.supportingParts(queued: Boolean): List<MyTalkText> {
     val formatAndLength =
         listOf(
             MyTalkText.Text(formatLabel(format)),
             MyTalkText.Text(Android254Strings.TalksFormatMinutes, listOf(format.minutes)),
         )
+    val month = listOfNotNull(preferredMonth?.let { MyTalkText.Verbatim(monthLabel(it)) })
     return when (val current = status) {
         is TalkSubmissionStatus.Draft -> {
-            formatAndLength + draftDetail() + sendsOnlineNote(queued)
+            formatAndLength + month + draftDetail() + sendsOnlineNote(queued)
         }
 
         is TalkSubmissionStatus.Submitted -> {
-            formatAndLength +
-                if (callClosed) {
-                    listOf(
-                        MyTalkText.Text(Android254Strings.TalksMineEditingClosed),
-                        MyTalkText.Text(Android254Strings.TalksMineDecisionAfterReview),
-                    )
-                } else {
-                    listOf(MyTalkText.Text(Android254Strings.TalksMineEditUntil, listOf(MyTalkText.Verbatim(callClosesLabel(closesAt)))))
-                }
+            formatAndLength + month + MyTalkText.Text(Android254Strings.TalksMineStillEditable)
         }
 
         is TalkSubmissionStatus.Accepted -> {
@@ -238,5 +224,5 @@ private fun slotDateTime(instant: Instant): String {
             hour24 < 12 -> "am"
             else -> "pm"
         }
-    return "${callClosesLabel(instant)}, $hour:${minute.toString().padStart(2, '0')} $period"
+    return "${dayLabel(instant)}, $hour:${minute.toString().padStart(2, '0')} $period"
 }

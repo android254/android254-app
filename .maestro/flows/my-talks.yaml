@@ -1,8 +1,8 @@
 appId: ${APP_ID}
 ---
 # The demo user (Njeri) has a draft, two submitted talks and three decided ones, all from the
-# fixtures. Home's "Submit a talk" opens My talks. The call for speakers is open until 10 Feb 2027,
-# so the device clock must be before that for "Start a new talk" and "Edit talk" to show.
+# fixtures. Home's "Submit a talk" opens My talks. The call for speakers is open all year, so
+# "Start a new talk" and "Edit talk" show on any date.
 - runFlow: ../subflows/launch-home.yaml
 - scrollUntilVisible:
     element: "Submit a talk.*"

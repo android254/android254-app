@@ -16,7 +16,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.people.Topic
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
@@ -28,11 +27,11 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Instant
 
-/** The first step: the call's status, the title, the format and the returning-speaker note. */
+/** The first step: the call's status, the title, the format, the month and the returning-speaker note. */
 @Composable
 internal fun PitchStep(
     title: String,
@@ -40,10 +39,12 @@ internal fun PitchStep(
     format: TalkFormat,
     isReturningSpeaker: Boolean,
     greeting: Greeting,
-    closesAt: Instant,
-    now: Instant,
+    openMonths: List<YearMonth>,
+    preferredMonth: YearMonth?,
+    monthError: Boolean,
     onTitleChange: (String) -> Unit,
     onFormatSelect: (TalkFormat) -> Unit,
+    onMonthSelect: (YearMonth?) -> Unit,
     showTopics: Boolean,
     topics: List<Topic>,
     selectedTopics: List<Topic>,
@@ -56,7 +57,11 @@ internal fun PitchStep(
     val spacing = Android254Theme.spacing
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.stackGap)) {
         if (!editing) {
-            CallStatus(closesAt = closesAt, now = now)
+            StatusBadge(
+                label = stringResource(Android254Strings.TalksCfpOpen),
+                tone = StatusBadgeTone.Success,
+                showIcon = true,
+            )
         }
         Text(
             text = stringResource(pitchHeadline(editing)),
@@ -107,6 +112,14 @@ internal fun PitchStep(
                 }
             }
         }
+        if (openMonths.isNotEmpty() || preferredMonth != null) {
+            MonthSection(
+                openMonths = openMonths,
+                selectedMonth = preferredMonth,
+                monthError = monthError,
+                onMonthSelect = onMonthSelect,
+            )
+        }
         if (showTopics) {
             TopicsSection(
                 topics = topics,
@@ -121,23 +134,6 @@ internal fun PitchStep(
             tone = InlineNoteTone.Neutral,
         )
         Spacer(Modifier.height(spacing.space4))
-    }
-}
-
-/** The call's status: Open with its closing day while submissions are still taken, and Closed after. */
-@Composable
-private fun CallStatus(
-    closesAt: Instant,
-    now: Instant,
-) {
-    if (now < closesAt) {
-        StatusBadge(
-            label = stringResource(Android254Strings.TalksCfpOpen, callClosesLabel(closesAt)),
-            tone = StatusBadgeTone.Success,
-            showIcon = true,
-        )
-    } else {
-        StatusBadge(label = stringResource(Android254Strings.TalksCfpClosed), tone = StatusBadgeTone.Neutral, showIcon = true)
     }
 }
 
@@ -158,30 +154,6 @@ private fun formatBody(format: TalkFormat): StringResource =
     }
 
 private const val TITLE_MAX = 65
-private const val DAY_MILLIS = 86_400_000L
-private const val EAST_AFRICA_OFFSET_MILLIS = 3 * 3_600_000L
-private val WEEKDAYS = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
-/**
- * The closing day in East Africa Time, such as "Wed, 10 Feb". Works for dates after 1970, which is every call the app shows.
- * The weekday and month words are English for now, pending localisation.
- */
-internal fun callClosesLabel(closesAt: Instant): String {
-    val days = (closesAt.toEpochMilliseconds() + EAST_AFRICA_OFFSET_MILLIS) / DAY_MILLIS
-    val weekday = WEEKDAYS[((days + 4) % 7).toInt()]
-    // Civil date from a day count (Howard Hinnant's algorithm).
-    val z = days + 719_468
-    val era = z / 146_097
-    val dayOfEra = z - era * 146_097
-    val yearOfEra = (dayOfEra - dayOfEra / 1_460 + dayOfEra / 36_524 - dayOfEra / 146_096) / 365
-    val dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
-    val monthIndex = (5 * dayOfYear + 2) / 153
-    val day = dayOfYear - (153 * monthIndex + 2) / 5 + 1
-    // Maps March-based month indexes (0 = March) to calendar months 1..12.
-    val month = (monthIndex + 2) % 12 + 1
-    return "$weekday, $day ${MONTHS[(month - 1).toInt()]}"
-}
 
 private class PitchStepPreviewProvider : PreviewParameterProvider<PitchStepSample> {
     override val values: Sequence<PitchStepSample> =
@@ -212,6 +184,23 @@ private class PitchStepPreviewProvider : PreviewParameterProvider<PitchStepSampl
                 showTopics = true,
                 topicsError = true,
             ),
+            PitchStepSample(
+                title = PREVIEW_TITLE,
+                format = TalkFormat.FullSession,
+                titleError = false,
+                returning = false,
+                openMonths = PREVIEW_MONTHS,
+                preferredMonth = PREVIEW_MONTHS[2],
+            ),
+            PitchStepSample(
+                title = PREVIEW_TITLE,
+                format = TalkFormat.FullSession,
+                titleError = false,
+                returning = false,
+                openMonths = PREVIEW_MONTHS,
+                preferredMonth = YearMonth(2026, 12),
+                monthError = true,
+            ),
         )
 }
 
@@ -225,6 +214,9 @@ data class PitchStepSample(
     val showTopics: Boolean = false,
     val selectedCount: Int = 0,
     val topicsError: Boolean = false,
+    val openMonths: List<YearMonth> = emptyList(),
+    val preferredMonth: YearMonth? = null,
+    val monthError: Boolean = false,
 )
 
 /** The name the returning-speaker title addresses: the first name, or "speaker" for an anonymous viewer. */
@@ -247,10 +239,12 @@ private fun PitchStepPreview(
             format = sample.format,
             isReturningSpeaker = sample.returning,
             greeting = sample.greeting,
-            closesAt = CallForSpeakers.closesAt,
-            now = PREVIEW_NOW,
+            openMonths = sample.openMonths,
+            preferredMonth = sample.preferredMonth,
+            monthError = sample.monthError,
             onTitleChange = {},
             onFormatSelect = {},
+            onMonthSelect = {},
             showTopics = sample.showTopics,
             topics = PREVIEW_TOPICS,
             selectedTopics = PREVIEW_TOPICS.take(sample.selectedCount),
@@ -270,7 +264,7 @@ private val PREVIEW_TOPICS =
         Topic(TopicId("devops"), "DevOps & CI/CD"),
     )
 
-private val PREVIEW_NOW = Instant.parse("2026-11-17T09:00:00Z")
+private val PREVIEW_MONTHS = (1..10).map { month -> YearMonth(2027, month) }
 
 private const val PREVIEW_TITLE = "Zero-recomposition UI"
 

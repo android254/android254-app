@@ -24,6 +24,7 @@ import kotlin.time.Instant
  * @property isFirstTimeSpeaker whether the author has never spoken at a meetup.
  * @property materialLinks the links to slides or other material, one per line, in the order the author added them.
  * @property ownRole the author's part on a panel: `Moderator` or `Panelist`.
+ * @property preferredMonth the month the author would like to speak, such as `2027-03`, or null for any month.
  * @property statusType the status name: `Draft`, `Submitted`, `Accepted` or `Declined`.
  * @property statusAt when the draft was last saved or the submission was sent, which an accepted or declined talk keeps.
  * @property editedAt when a submitted talk was last changed, or null.
@@ -58,6 +59,7 @@ data class TalkSubmissionEntity(
     val isFirstTimeSpeaker: Boolean,
     val materialLinks: String,
     val ownRole: String,
+    val preferredMonth: String? = null,
     val statusType: String,
     val statusAt: Instant?,
     val editedAt: Instant? = null,

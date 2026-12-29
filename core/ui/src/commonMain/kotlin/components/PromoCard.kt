@@ -128,7 +128,7 @@ private fun PromoCardPreview(
             modifier = Modifier.fillMaxWidth(),
             badge =
                 if (sample.withBadge) {
-                    ({ StatusBadge(label = "Feb 10", tone = StatusBadgeTone.Warning, showIcon = true) })
+                    ({ StatusBadge(label = "All year", tone = StatusBadgeTone.Success, showIcon = true) })
                 } else {
                     null
                 },

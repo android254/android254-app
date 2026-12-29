@@ -225,7 +225,10 @@ object Android254Strings {
     val TalksStepExperience: StringResource get() = Res.string.talks_step_experience
     val TalksStepMaterials: StringResource get() = Res.string.talks_step_materials
     val TalksCfpOpen: StringResource get() = Res.string.talks_cfp_open
-    val TalksCfpClosed: StringResource get() = Res.string.talks_cfp_closed
+    val TalksMonthHeading: StringResource get() = Res.string.talks_month_heading
+    val TalksMonthHint: StringResource get() = Res.string.talks_month_hint
+    val TalksMonthAny: StringResource get() = Res.string.talks_month_any
+    val TalksMonthError: StringResource get() = Res.string.talks_month_error
     val TalksPitchHeadline: StringResource get() = Res.string.talks_pitch_headline
     val TalksPitchIntro: StringResource get() = Res.string.talks_pitch_intro
     val TalksPitchTitleLabel: StringResource get() = Res.string.talks_pitch_title_label
@@ -895,9 +898,7 @@ object Android254Strings {
     val TalksMineDaysAgo: StringResource get() = Res.string.talks_mine_days_ago
     val TalksMineReady: StringResource get() = Res.string.talks_mine_ready
     val TalksMineSendsOnline: StringResource get() = Res.string.talks_mine_sends_online
-    val TalksMineEditUntil: StringResource get() = Res.string.talks_mine_edit_until
-    val TalksMineEditingClosed: StringResource get() = Res.string.talks_mine_editing_closed
-    val TalksMineDecisionAfterReview: StringResource get() = Res.string.talks_mine_decision_after_review
+    val TalksMineStillEditable: StringResource get() = Res.string.talks_mine_still_editable
     val TalksMineSlotToConfirm: StringResource get() = Res.string.talks_mine_slot_to_confirm
     val TalksMineReuse: StringResource get() = Res.string.talks_mine_reuse
     val TalksMineDraftNotSavedBody: StringResource get() = Res.string.talks_mine_draft_not_saved_body
@@ -909,8 +910,6 @@ object Android254Strings {
     val TalksMineCallOpenBody: StringResource get() = Res.string.talks_mine_call_open_body
     val TalksMineOfflineTitle: StringResource get() = Res.string.talks_mine_offline_title
     val TalksMineOfflineBody: StringResource get() = Res.string.talks_mine_offline_body
-    val TalksMineCallClosedTitle: StringResource get() = Res.string.talks_mine_call_closed_title
-    val TalksMineCallClosedBody: StringResource get() = Res.string.talks_mine_call_closed_body
     val TalksMineStart: StringResource get() = Res.string.talks_mine_start
     val TalksMineSectionDrafts: StringResource get() = Res.string.talks_mine_section_drafts
     val TalksMineSectionSubmitted: StringResource get() = Res.string.talks_mine_section_submitted
@@ -923,8 +922,6 @@ object Android254Strings {
     val TalksYourStatusNotSent: StringResource get() = Res.string.talks_your_status_not_sent
     val TalksYourNoteEditTitle: StringResource get() = Res.string.talks_your_note_edit_title
     val TalksYourNoteEditBody: StringResource get() = Res.string.talks_your_note_edit_body
-    val TalksYourNoteClosedTitle: StringResource get() = Res.string.talks_your_note_closed_title
-    val TalksYourNoteClosedBody: StringResource get() = Res.string.talks_your_note_closed_body
     val TalksYourNoteFailedTitle: StringResource get() = Res.string.talks_your_note_failed_title
     val TalksYourNoteFailedFieldBody: StringResource get() = Res.string.talks_your_note_failed_field_body
     val TalksYourNoteFailedBody: StringResource get() = Res.string.talks_your_note_failed_body
@@ -941,11 +938,7 @@ object Android254Strings {
     val TalksYourActionReuse: StringResource get() = Res.string.talks_your_action_reuse
     val TalksYourTimelineSubmitted: StringResource get() = Res.string.talks_your_timeline_submitted
     val TalksYourTimelineSubmittedEdited: StringResource get() = Res.string.talks_your_timeline_submitted_edited
-    val TalksYourTimelineOpenTitle: StringResource get() = Res.string.talks_your_timeline_open_title
-    val TalksYourTimelineOpenBody: StringResource get() = Res.string.talks_your_timeline_open_body
-    val TalksYourTimelineCallClosed: StringResource get() = Res.string.talks_your_timeline_call_closed
     val TalksYourTimelineInReview: StringResource get() = Res.string.talks_your_timeline_in_review
-    val TalksYourTimelineReviewUpcoming: StringResource get() = Res.string.talks_your_timeline_review_upcoming
     val TalksYourTimelineReviewCurrent: StringResource get() = Res.string.talks_your_timeline_review_current
     val TalksYourTimelineDecision: StringResource get() = Res.string.talks_your_timeline_decision
     val TalksYourTimelineDecisionUpcoming: StringResource get() = Res.string.talks_your_timeline_decision_upcoming

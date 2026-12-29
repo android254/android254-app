@@ -21,15 +21,14 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Instant
 
 class FakeTalkSubmissionRepositoryTest {
     @Test
@@ -125,21 +124,24 @@ class FakeTalkSubmissionRepositoryTest {
         }
 
     @Test
-    fun `observeMySubmissions with decidedFirst lists accepted, declined, submitted, then drafts`() =
+    fun `openMonths gives the months a talk can be for, and Unauthorized to a guest`() =
+        runTest {
+            val months = listOf(YearMonth(2027, 3), YearMonth(2027, 4))
+            val guest = FakeSession(AuthDomain.Guest)
+
+            assertEquals(DomainResult.Success(months), FakeTalkSubmissionRepository(FakeSession(), openMonths = months).openMonths())
+            assertEquals(DomainResult.Failure(DomainError.Unauthorized), FakeTalkSubmissionRepository(guest).openMonths())
+        }
+
+    @Test
+    fun `saving a draft for a month that is not open fails with Validation on preferredMonth`() =
         runTest {
             val repository = FakeTalkSubmissionRepository(FakeSession())
 
-            assertEquals(
-                listOf(
-                    Fixtures.scheduledTalk,
-                    Fixtures.acceptedTalk,
-                    Fixtures.declinedTalk,
-                    Fixtures.submittedTalk,
-                    Fixtures.submittedPanel,
-                    Fixtures.draftTalk,
-                ),
-                repository.observeMySubmissions(decidedFirst = true).asSnapshot(),
-            )
+            val result = repository.saveDraft(Fixtures.draftTalk.copy(preferredMonth = YearMonth(2027, 12)))
+
+            val failure = assertIs<DomainResult.Failure>(result)
+            assertEquals("preferredMonth", assertIs<DomainError.Validation>(failure.error).field)
         }
 
     @Test
@@ -161,11 +163,6 @@ class FakeTalkSubmissionRepositoryTest {
 
             assertEquals(DomainResult.Failure(DomainError.Network), repository.submit(Fixtures.draftTalk.id))
             assertEquals(defaultOrder, repository.observeMySubmissions().asSnapshot())
-        }
-
-    private val closedClock =
-        object : Clock {
-            override fun now(): Instant = Instant.parse("2027-02-11T00:00:00Z")
         }
 
     @Test
@@ -205,16 +202,6 @@ class FakeTalkSubmissionRepositoryTest {
 
             val failure = assertIs<DomainResult.Failure>(result)
             assertEquals("abstract", assertIs<DomainError.Validation>(failure.error).field)
-        }
-
-    @Test
-    fun `saveChanges fails with Conflict once the call has closed`() =
-        runTest {
-            val repository = FakeTalkSubmissionRepository(FakeSession(), clock = closedClock)
-
-            val result = repository.saveChanges(Fixtures.submittedTalk.copy(title = "A new title"))
-
-            assertIs<DomainError.Conflict>(assertIs<DomainResult.Failure>(result).error)
         }
 
     @Test

@@ -11,7 +11,6 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.map
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
 import ke.kotlinke.android254.core.domain.talks.PanelRole
@@ -36,15 +35,13 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 
 class SubmitTalkViewModelTest {
     @BeforeTest
@@ -713,22 +710,84 @@ class SubmitTalkViewModelTest {
         }
 
     @Test
-    fun `opening a submitted talk after the call closed shows Your talk`() =
+    fun `the form offers the open months and starts on any month`() =
         runTest {
-            val afterClose = CallForSpeakers.closesAt + 1.hours
-            val viewModel =
-                viewModel(
-                    draft = Fixtures.submittedTalk,
-                    clock =
-                        object : Clock {
-                            override fun now(): Instant = afterClose
-                        },
-                )
+            val state = viewModel(draft = blankDraft()).state.value
 
-            assertEquals(
-                listOf<SubmitTalkEffect>(SubmitTalkEffect.ReplaceWith(TalkDetailsKey(Fixtures.submittedTalk.id.value))),
-                effectsAfterSubmit(viewModel),
-            )
+            assertEquals(Fixtures.openTalkMonths, state.openMonths)
+            assertEquals(null, state.preferredMonth)
+        }
+
+    @Test
+    fun `the form still opens when the months can't be loaded`() =
+        runTest {
+            val fake = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(Fixtures.draftTalk))
+            val withoutMonths =
+                object : TalkSubmissionRepository by fake {
+                    override suspend fun openMonths(): DomainResult<List<YearMonth>> = DomainResult.Failure(DomainError.Network)
+                }
+
+            val state = viewModel(draft = Fixtures.draftTalk, talks = withoutMonths).state.value
+
+            assertFalse(state.loading)
+            assertFalse(state.error)
+            assertEquals(emptyList(), state.openMonths)
+        }
+
+    @Test
+    fun `the chosen month is saved with the draft, and any month clears it`() =
+        runTest {
+            val talks = FakeTalkSubmissionRepository(FakeSession(), submissions = listOf(Fixtures.draftTalk))
+            val viewModel = viewModel(draft = Fixtures.draftTalk, talks = talks)
+
+            viewModel.onEvent(SubmitTalkEvent.MonthSelected(YearMonth(2027, 3)))
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+            assertEquals(YearMonth(2027, 3), talks.saved(Fixtures.draftTalk).preferredMonth)
+
+            viewModel.onEvent(SubmitTalkEvent.MonthSelected(null))
+            viewModel.onEvent(SubmitTalkEvent.SaveDraft)
+            assertEquals(null, talks.saved(Fixtures.draftTalk).preferredMonth)
+        }
+
+    @Test
+    fun `a draft whose month has passed asks for another on the first step`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.draftTalk.copy(preferredMonth = YearMonth(2026, 10)))
+
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            assertEquals(setOf(TalkField.PreferredMonth), viewModel.state.value.fieldErrors)
+            assertEquals(SubmitTalkStep.Pitch, viewModel.state.value.currentStep)
+
+            viewModel.onEvent(SubmitTalkEvent.MonthSelected(YearMonth(2027, 3)))
+            assertEquals(emptySet(), viewModel.state.value.fieldErrors)
+            viewModel.onEvent(SubmitTalkEvent.Continue)
+            assertEquals(SubmitTalkStep.Content, viewModel.state.value.currentStep)
+        }
+
+    @Test
+    fun `a month refused on submit goes back to the first step with its error`() =
+        runTest {
+            val draft = Fixtures.submittedTalk.copy(status = Fixtures.draftTalk.status)
+            val refused = DomainError.Validation(field = "preferredMonth", reason = "Pick a month that is open for talks")
+            val viewModel = viewModel(draft = draft, submitError = refused)
+            goToLastStep(viewModel)
+
+            viewModel.onEvent(SubmitTalkEvent.Submit)
+
+            assertEquals(SubmitTalkStep.Pitch, viewModel.state.value.currentStep)
+            assertEquals(setOf(TalkField.PreferredMonth), viewModel.state.value.fieldErrors)
+        }
+
+    @Test
+    fun `changing the month of a submitted talk counts as an unsaved change`() =
+        runTest {
+            val viewModel = viewModel(draft = Fixtures.submittedTalk)
+
+            viewModel.onEvent(SubmitTalkEvent.MonthSelected(YearMonth(2027, 3)))
+            assertTrue(viewModel.state.value.hasUnsavedChanges)
+
+            viewModel.onEvent(SubmitTalkEvent.MonthSelected(null))
+            assertFalse(viewModel.state.value.hasUnsavedChanges)
         }
 
     private fun goToLastStep(viewModel: SubmitTalkViewModel) {
@@ -766,7 +825,6 @@ class SubmitTalkViewModelTest {
         queueSubmits: Boolean = false,
         submitError: DomainError? = null,
         openById: Boolean = true,
-        clock: Clock = Clock.System,
         talks: TalkSubmissionRepository =
             FakeTalkSubmissionRepository(
                 session,
@@ -782,7 +840,6 @@ class SubmitTalkViewModelTest {
             topics = FakeTopicRepository(session),
             members = FakeMemberRepository(session, members = members),
             analytics = analytics,
-            clock = clock,
         )
 }
 

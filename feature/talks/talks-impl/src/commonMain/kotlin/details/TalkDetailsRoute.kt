@@ -2,7 +2,6 @@ package ke.kotlinke.android254.feature.talks.impl.details
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
@@ -17,7 +16,6 @@ import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsVi
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import kotlin.time.Clock
 
 @Composable
 internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
@@ -25,7 +23,6 @@ internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
-    val now = remember { Clock.System.now() }
     val discardFailedMessage = stringResource(Android254Strings.TalksYourDiscardFailed)
     val reuseFailedMessage = stringResource(Android254Strings.TalksYourReuseFailed)
     CollectEffects(viewModel.effects) { effect ->
@@ -52,7 +49,6 @@ internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
     }
     TalkDetailsContent(
         state = state,
-        now = now,
         onEvent = viewModel::onEvent,
         onBack = { navigator.goBack() },
     )

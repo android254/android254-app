@@ -36,7 +36,6 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksEvent
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksItem
 import ke.kotlinke.android254.feature.talks.impl.mytalks.viewmodel.MyTalksUiState
-import ke.kotlinke.android254.feature.talks.impl.submit.callClosesLabel
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -59,7 +58,6 @@ internal fun MyTalksContent(
     val loading = refresh is LoadState.Loading && items.itemCount == 0
     val failed = refresh is LoadState.Error && items.itemCount == 0
     val empty = refresh is LoadState.NotLoading && items.itemCount == 0
-    val closesLabel = callClosesLabel(state.closesAt)
     Android254Scaffold(
         modifier = modifier,
         topBar = { TopBar(title = stringResource(Android254Strings.TalksMineTitle), onBack = onBack) },
@@ -70,9 +68,9 @@ internal fun MyTalksContent(
             verticalArrangement = Arrangement.spacedBy(spacing.stackGap),
         ) {
             item(key = "note") {
-                MyTalksNote(state = state, closesLabel = closesLabel)
+                MyTalksNote(offline = state.offline)
             }
-            if (!state.callClosed && !empty) {
+            if (!empty) {
                 item(key = "start") {
                     Button(
                         text = stringResource(Android254Strings.TalksMineStart),
@@ -107,7 +105,7 @@ internal fun MyTalksContent(
                             title = stringResource(Android254Strings.TalksMineEmptyTitle),
                             body = stringResource(Android254Strings.TalksMineEmptyBody),
                             icon = Android254Icons.Edit,
-                            actionLabel = stringResource(Android254Strings.TalksMineStart).takeIf { !state.callClosed },
+                            actionLabel = stringResource(Android254Strings.TalksMineStart),
                             onAction = { onEvent(MyTalksEvent.StartNewTalkClicked) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -149,30 +147,19 @@ private fun MyTalksSection.label() =
     }
 
 @Composable
-private fun MyTalksNote(
-    state: MyTalksUiState,
-    closesLabel: String,
-) {
-    when {
-        state.callClosed -> {
-            InlineNote(
-                title = stringResource(Android254Strings.TalksMineCallClosedTitle, closesLabel),
-                text = stringResource(Android254Strings.TalksMineCallClosedBody),
-                icon = Android254Icons.Schedule,
-            )
-        }
-
-        state.offline -> {
+private fun MyTalksNote(offline: Boolean) {
+    when (offline) {
+        true -> {
             InlineNote(
                 title = stringResource(Android254Strings.TalksMineOfflineTitle),
-                text = stringResource(Android254Strings.TalksMineOfflineBody, closesLabel),
+                text = stringResource(Android254Strings.TalksMineOfflineBody),
                 icon = Android254Icons.Wifi,
             )
         }
 
-        else -> {
+        false -> {
             InlineNote(
-                title = stringResource(Android254Strings.TalksMineCallOpenTitle, closesLabel),
+                title = stringResource(Android254Strings.TalksMineCallOpenTitle),
                 text = stringResource(Android254Strings.TalksMineCallOpenBody),
                 icon = Android254Icons.Schedule,
             )
@@ -280,7 +267,7 @@ private val previewSubmitted =
             "KMP with Ktor & SQLDelight",
             Android254Icons.Schedule,
             verbatim("Submitted"),
-            verbatim("Full session", "35 min", "Edit until Wed, 10 Feb"),
+            verbatim("Full session", "35 min", "Mar 2027", "You can still edit it"),
         ),
     )
 
@@ -334,7 +321,6 @@ private class MyTalksPreviewProvider : PreviewParameterProvider<MyTalksSample> {
     override val values =
         sequenceOf(
             previewDefault,
-            previewDefault.copy(state = MyTalksUiState(callClosed = true)),
             previewNotSent,
             MyTalksSample(MyTalksUiState(), emptyList()),
             MyTalksSample(MyTalksUiState(), emptyList(), LoadState.Error(IllegalStateException("Preview failure"))),

@@ -1,10 +1,8 @@
 package ke.kotlinke.android254.feature.talks.impl.details.viewmodel
 
 import androidx.navigation3.runtime.NavKey
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
-import kotlin.time.Instant
 
 /** What the Talk details screen shows. */
 sealed interface TalkDetailsUiState {
@@ -20,15 +18,11 @@ sealed interface TalkDetailsUiState {
      * @property submission the submission as last read.
      * @property speakers who speaks on a panel: the author first, then each invite. Empty for a single talk.
      * @property isSending true while the latest change is queued and hasn't reached the server.
-     * @property callClosed true once the call for speakers has closed, so editing is no longer offered.
-     * @property closesAt when the call for speakers closes.
      */
     data class Loaded(
         val submission: TalkSubmission,
         val speakers: List<PanelSpeaker>,
         val isSending: Boolean,
-        val callClosed: Boolean = false,
-        val closesAt: Instant = CallForSpeakers.closesAt,
     ) : TalkDetailsUiState
 }
 

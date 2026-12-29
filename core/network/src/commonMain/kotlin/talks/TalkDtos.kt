@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.network.talks
 
 import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.people.MemberSummaryDto
+import kotlinx.datetime.YearMonth
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -22,6 +23,7 @@ import kotlin.time.Instant
  * @property materialLinks links to slides or other material.
  * @property panelists the panel invites on this submission. Empty for a talk.
  * @property ownRole the part the author plays on a panel, `PANELIST` by default.
+ * @property preferredMonth the month the author would like to speak, or null for any month.
  * @property status where the submission stands.
  */
 @Serializable
@@ -38,7 +40,13 @@ data class TalkSubmissionDto(
     val materialLinks: List<String>,
     val panelists: List<PanelInviteDto>,
     val ownRole: PanelRoleDto,
+    val preferredMonth: YearMonth? = null,
     val status: TalkSubmissionStatusDto,
+)
+
+@Serializable
+data class TalkMonthsDto(
+    val items: List<YearMonth>,
 )
 
 /** The kind of session a [TalkSubmissionDto] proposes. The names are the contract's values. */

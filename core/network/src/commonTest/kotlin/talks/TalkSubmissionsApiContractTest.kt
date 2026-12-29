@@ -23,10 +23,12 @@ import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -91,6 +93,7 @@ class TalkSubmissionsApiContractTest {
                     ),
                 ),
             ownRole = PanelRoleDto.MODERATOR,
+            preferredMonth = YearMonth(2027, 3),
             status = TalkSubmissionStatusDto.Submitted(at = Instant.parse("2027-01-11T12:30:00Z")),
         )
 
@@ -245,9 +248,48 @@ class TalkSubmissionsApiContractTest {
             assertEquals("PUT", request.method.value)
             assertEquals("/v1/me/talk-submissions/tsb_01", request.url.encodedPath)
             assertEquals(
-                Json.parseToJsonElement(TALK_SUBMISSION_DRAFT_JSON).withoutNulls(),
+                JsonObject(Json.parseToJsonElement(TALK_SUBMISSION_DRAFT_JSON).withoutNulls() + ("preferredMonth" to JsonNull)),
                 request.jsonBody(),
             )
+        }
+
+    @Test
+    fun `PUT submission sends the month the speaker chose`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorTalkSubmissionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson(TALK_SUBMISSION_DRAFT_JSON)
+                    },
+                )
+
+            api.saveSubmission("tsb_01", expectedDraft.copy(preferredMonth = YearMonth(2027, 3)))
+
+            assertEquals(JsonPrimitive("2027-03"), sent.single().jsonBody().jsonObject["preferredMonth"])
+        }
+
+    @Test
+    fun `GET talk months decodes the open months`() =
+        runTest {
+            val sent = mutableListOf<HttpRequestData>()
+            val api =
+                KtorTalkSubmissionsApi(
+                    mockClient { request ->
+                        sent += request
+                        respondJson("""{"items":["2027-01","2027-02","2027-10"]}""")
+                    },
+                )
+
+            val result = api.getTalkMonths()
+
+            assertEquals(
+                NetworkResult.Success(TalkMonthsDto(listOf(YearMonth(2027, 1), YearMonth(2027, 2), YearMonth(2027, 10)))),
+                result,
+            )
+            assertEquals("GET", sent.single().method.value)
+            assertEquals("/v1/me/talk-months", sent.single().url.encodedPath)
         }
 
     @Test

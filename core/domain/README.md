@@ -150,7 +150,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ThemeRepository`: the theme chosen on this device. `theme` emits a `ThemeDomain` (`System`, `Light` or `Dark`), and `setTheme(theme)` returns `Success(true)` once stored.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
-- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions(decidedFirst)`, `observeSubmission(id)`, `startSubmission(id)`, `reuseAsDraft(id)` (copies a talk into a new draft without panelists), `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk while the call is open), `discardChange(id)` (takes the server's version), `invitePanelist(id, memberId)` and `leavePanel(id)`.
+- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `openMonths()` (the months a talk can be for), `observeSubmission(id)`, `startSubmission(id)`, `reuseAsDraft(id)` (copies a talk into a new draft without panelists), `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk until it is accepted or declined), `discardChange(id)` (takes the server's version), `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
 
 ## Sync (`sync`)

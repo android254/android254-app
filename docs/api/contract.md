@@ -11,7 +11,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 ## Changelog
 
 - **v0.1, draft (2026-12-29):** Members can use their own profile photo. Added `PUT /v1/me/photo` and `DELETE /v1/me/photo`. `avatarUrl` can now be an address in our own storage as well as GitHub's. The website uses them; the app doesn't yet, but it shows the photo.
-- **v0.1, draft (2026-12-28):** The call for speakers is open all year, and a talk can have a `preferredMonth`. Added `GET /v1/me/talk-months`, the months a talk can be for. The backend no longer refuses a talk after 10 Feb 2027. The app still has that date until it is updated (#291).
+- **v0.1, draft (2026-12-28):** The call for speakers is open all year, and a talk can have a `preferredMonth`. Added `GET /v1/me/talk-months`, the months a talk can be for. The backend no longer refuses a talk after 10 Feb 2027. The app has no close date either, and offers the months in its form (#291).
 - **v0.1, draft (2026-12-28):** Added `DELETE /v1/me/talk-submissions/{id}`, which deletes one of the member's own talks with its topics and panel invites. An `ACCEPTED` talk can't be deleted. The website uses it; the app doesn't yet.
 - **v0.1, draft (2026-12-24):** Organisers are always `GOING`. `GET /v1/events/{eventId}/rsvp` returns `GOING` for an organiser who never RSVP'd, an in-person event gives them a ticket, and they don't count in `goingCount` or against `capacity`. An `ONLINE` event's `capacity` is `null`. The organiser role stays profile-wide, a known issue once there is more than one chapter. No shapes changed; the backend part is Pending.
 - **v0.1, draft (2026-12-23):** Connection requests, blocking and reporting (phase 38). Connect on a member's profile sends a request with an optional note (`POST /v1/me/connection-requests/{memberId}`); if the recipient had already asked the sender, the two connect at once. Withdraw, accept, ignore, undo and the request list are under Community → Connections. `POST /v1/me/connections/{memberId}` is removed; a Quick connect scan (`POST /v1/me/connections`) still connects at once and clears any request between the two. `ConnectionState` gains `REQUEST_SENT` and `REQUEST_RECEIVED`. People gains block, unblock, the blocked list and report, with the hiding rule. Notifications gain `CONNECTION_REQUEST`.
@@ -737,7 +737,7 @@ Every `PanelInvite` (in `panelists` of a `TalkSubmission` reply, and in the invi
 
 | Method and path | Request | Response | Errors | Repository |
 | --- | --- | --- | --- | --- |
-| `GET /v1/me/talk-months` | **Token.** none | `{ "items": ["2027-01", "2027-02"] }`; the next 12 months in Nairobi without the closed ones, earliest first | `UNAUTHORIZED` | None yet; the website uses it |
+| `GET /v1/me/talk-months` | **Token.** none | `{ "items": ["2027-01", "2027-02"] }`; the next 12 months in Nairobi without the closed ones, earliest first | `UNAUTHORIZED` | `TalkSubmissionRepository.openMonths()` |
 | `GET /v1/me/talk-submissions?cursor=&limit=` | **Token.** none | Paginated `TalkSubmission`; ordered by most recently changed first | `UNAUTHORIZED` | `TalkSubmissionRepository.observeMySubmissions()` |
 | `GET /v1/me/talk-submissions/{id}` | **Token.** none | `TalkSubmission` | `NOT_FOUND` | `TalkSubmissionRepository.observeSubmission(id)` |
 | `PUT /v1/me/talk-submissions/{id}` | **Token.** `TalkSubmission` (status `DRAFT`, or `SUBMITTED` to edit a submitted talk) | `TalkSubmission` | `VALIDATION_FAILED` (`field` names the bad field; for a `SUBMITTED` talk every submit field is checked), `CONFLICT` (already submitted, so not a draft, or already decided), `NOT_FOUND` | `TalkSubmissionRepository.saveDraft(submission)`. The app issues the ID. The backend stores the ID the app sends on the first `PUT`, and returns `NOT_FOUND` when it belongs to another member. `PUT` ignores `panelists` (#171): panelists change only through `POST …/panelists` and `DELETE …/panelists/me`. |
@@ -945,7 +945,7 @@ A `409` reply (invite expired or already answered) uses the error body:
 
 - **Panel rule:** a panel has exactly one moderator and 2 to 4 panelists. Panelists are the active invites (`PENDING` or `ACCEPTED`), not counting the submitter. The moderator is the submitter (`ownRole`) or one invitee with role `MODERATOR`. The app checks this before `submit`; the backend checks it on `submit` and on `panelists`, and a broken rule returns `VALIDATION_FAILED` with `field` `panelists`.
 - **Invite expiry:** a `PanelInvite` expires 7 days after it is sent. The server sets `expiresAt`, and the app never computes it.
-- **Always open:** the call for speakers has no close date. The app still hard-codes one, 10 Feb 2027 (`CallForSpeakers.closesAt`), until #291 removes it.
+- **Always open:** the call for speakers has no close date. A submitted talk can be edited until it is accepted or declined.
 - **Months:** a talk can be for one of the next 12 months, starting next month. November and December are closed every year. The backend keeps the closed months in one table, so changing them needs no new version of the app or the website.
 - **Takeaways:** a submission's takeaways are stored in `outline`, one per line. The app joins them with newlines, and the backend stores the string as it is.
 - **Submission ID:** the app issues the ID for a new draft (see the `PUT` row above).
@@ -967,7 +967,7 @@ Home has no endpoints of its own. It reads the endpoints below through the domai
 | Trending topics | `GET /v1/chapters/{chapterId}/trending-topics` | `TopicRepository.observeTrending(chapterId)` | Live |
 | Jobs shortcut meta ("48 open roles") | `GET /v1/jobs?limit=1` (`totalCount`) | `JobRepository.observeJobCount(query, filters)` | Live |
 | People shortcut meta ("184 members") | none yet (see **Open:** below) | none | Pending |
-| Submit a talk shortcut meta ("Closes 10 Feb") | none: `CallForSpeakers.closesAt` in the app (see Call for Speakers rules) | none | App-defined |
+| Submit a talk shortcut meta ("Open all year") | none: fixed text in the app (see Call for Speakers rules) | none | App-defined |
 | Challenge card (the promo slot) | `GET /v1/challenges/current` (see Planned areas) | none yet | Pending; hidden until it lands |
 | Event-day ticket card | `GET /v1/events/{eventId}/ticket` | `RsvpRepository.observeTicket(eventId)` | Pending |
 | Event-day now and next (sessions) | `GET /v1/events/{eventId}/sessions` | `EventRepository.observeSessions(eventId)` | Live |

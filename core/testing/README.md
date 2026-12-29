@@ -113,6 +113,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `Fixtures.declinedTalk`: a declined lightning talk.
 - `Fixtures.scheduledTalk`: an accepted talk with a slot on the 23 February 2027 meetup at 18:30 EAT, "Main hall, iHub Nairobi".
 - `Fixtures.talkSubmissions`: every talk submission.
+- `Fixtures.openTalkMonths`: the months a talk can be for, January to October 2027.
 - `Fixtures.meetupReminder`: an unread reminder for the January meetup, targeting the event.
 - `Fixtures.waitlistPromoted`: a read notice that a seat opened at the Mombasa meetup, targeting the event.
 - `Fixtures.talkAcceptedNotice`: an unread notice that a talk was accepted, targeting the submission.
@@ -205,7 +206,8 @@ implementation, change its line there. The other bindings stay as they are.
 - `ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository`: the in-memory talk and panel repository, which follows the shared `FakeSession`. Since a submission has no author, the paged list holds every seeded submission, and a guest gets a load error holding `Unauthorized`.
 - `FakeTalkSubmissionRepository.observeSubmission(id)`: the submission, `NotFound` for an unknown ID and `Unauthorized` for a guest.
 - `FakeTalkSubmissionRepository.saveDraft(submission)`: stores the submission as a draft, giving it a new ID when the given one is unknown. `Conflict` once the submission has been submitted.
-- `FakeTalkSubmissionRepository.saveChanges(submission)` / `discardChange(id)`: edit a submitted talk (`editedAt` is the fake's `clock`, `Conflict` after 10 Feb 2027 or when not submitted) and restore its server version. `editError` rejects every `saveChanges`, keeping the edit with `sync = Failed(error)`.
+- `FakeTalkSubmissionRepository.saveChanges(submission)` / `discardChange(id)`: edit a submitted talk (`editedAt` is the fake's `clock`, `Conflict` when not submitted) and restore its server version. `editError` rejects every `saveChanges`, keeping the edit with `sync = Failed(error)`.
+- `FakeTalkSubmissionRepository.openMonths()`: the `openMonths` passed to the constructor (`Fixtures.openTalkMonths` by default), and `Unauthorized` for a guest. Saving a talk with a different `preferredMonth` that isn't open, or submitting one whose month isn't open, is `Validation` on `preferredMonth`.
 - `FakeTalkSubmissionRepository.submit(id)`: `Validation` (`field` is the first missing field) while a field is missing, `Conflict` for a submission that is no longer a draft, and otherwise sets it to submitted.
 - `FakeTalkSubmissionRepository.invitePanelist(id, memberId)` and `leavePanel(id)`: change the panelists. An invite needs a panel and a known member, and `Conflict` for a member already on the panel. Leaving removes the viewer, and `NotFound` when they are not on the panel.
 - `ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository`: the in-memory notification repository, which follows the shared `FakeSession`. The paged list is newest first, and a guest gets a load error holding `Unauthorized`.

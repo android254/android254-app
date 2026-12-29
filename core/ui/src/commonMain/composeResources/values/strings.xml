@@ -202,14 +202,14 @@
     <string name="talks_submit_changes_saved">Changes saved. Reviewers see the new version.</string>
     <string name="talks_submit_changes_save_failed">Save failed</string>
     <string name="talks_edit_title">Edit talk</string>
-    <string name="talks_edit_badge">Submitted · Edit until %1$s</string>
+    <string name="talks_edit_badge">Submitted · You can still edit</string>
     <string name="talks_edit_pitch_headline">Update your pitch</string>
     <string name="talks_edit_pitch_intro">Reviewers see your changes once you save them on the last step. Until then, they see the version you submitted.</string>
     <string name="talks_edit_cancel">Cancel</string>
     <string name="talks_edit_back">Back</string>
     <string name="talks_edit_save_changes">Save changes</string>
     <string name="talks_edit_discard_title">Discard your changes?</string>
-    <string name="talks_edit_discard_body">Reviewers will keep seeing the version you submitted. You can edit again until %1$s.</string>
+    <string name="talks_edit_discard_body">Reviewers will keep seeing the version you submitted. You can edit it again until there’s a decision.</string>
     <string name="talks_edit_keep_editing">Keep editing</string>
     <string name="talks_edit_discard">Discard</string>
     <string name="talks_step_pitch">The pitch</string>
@@ -217,8 +217,11 @@
     <string name="talks_step_panel">Panel speakers</string>
     <string name="talks_step_experience">Experience</string>
     <string name="talks_step_materials">Materials</string>
-    <string name="talks_cfp_open">Open · Closes %1$s</string>
-    <string name="talks_cfp_closed">Closed</string>
+    <string name="talks_cfp_open">Open all year</string>
+    <string name="talks_month_heading">When would you like to speak?</string>
+    <string name="talks_month_hint">Keep “Any month” if you’re flexible.</string>
+    <string name="talks_month_any">Any month</string>
+    <string name="talks_month_error">This month isn’t open any more. Choose another.</string>
     <string name="talks_pitch_headline">Got a code story? Share it.</string>
     <string name="talks_pitch_intro">Pitch your talk to the Kotlin Kenya and Android254 meetup in a few quick steps.</string>
     <string name="talks_pitch_title_label">Talk title (required)</string>
@@ -344,7 +347,7 @@
     <string name="talks_panel_invite_left">You left the panel</string>
     <string name="talks_panel_invite_respond_failed">Couldn’t send your answer. Try again.</string>
     <string name="talks_panel_invite_leave_failed">Couldn’t leave the panel. Try again.</string>
-    <string name="talks_details_status_submitted">Submitted · Reply by %1$s</string>
+    <string name="talks_details_status_submitted">Submitted</string>
     <string name="talks_details_status_draft">Draft</string>
     <string name="talks_details_status_accepted">Accepted</string>
     <string name="talks_details_status_declined">Not selected</string>
@@ -641,7 +644,7 @@
     </plurals>
     <string name="home_quick_connect">Quick connect</string>
     <string name="home_quick_connect_meta">Scan a code</string>
-    <string name="home_submit_talk_meta">Closes %1$s</string>
+    <string name="home_submit_talk_meta">Open all year</string>
     <string name="home_opening_session">Opening session</string>
     <string name="home_trending_topics">Trending topics</string>
     <string name="home_chapter_switcher_description">Change chapter</string>
@@ -924,9 +927,7 @@
     <string name="talks_mine_days_ago">%1$d days ago</string>
     <string name="talks_mine_ready">Ready to submit</string>
     <string name="talks_mine_sends_online">Sends when you’re back online</string>
-    <string name="talks_mine_edit_until">Edit until %1$s</string>
-    <string name="talks_mine_editing_closed">Editing closed</string>
-    <string name="talks_mine_decision_after_review">Decision after review</string>
+    <string name="talks_mine_still_editable">You can still edit it</string>
     <string name="talks_mine_slot_to_confirm">Slot to be confirmed</string>
     <string name="talks_mine_reuse">Reuse it as a new draft</string>
     <string name="talks_mine_draft_not_saved_body">Your last change wasn’t saved. Open it to try again.</string>
@@ -940,12 +941,10 @@
         <item quantity="other">%1$d fields left</item>
     </plurals>
     <string name="talks_mine_title">My talks</string>
-    <string name="talks_mine_call_open_title">Call for speakers closes %1$s</string>
-    <string name="talks_mine_call_open_body">You can edit drafts and submitted talks until then. Decisions are shared after the call closes.</string>
+    <string name="talks_mine_call_open_title">Open all year</string>
+    <string name="talks_mine_call_open_body">Pitch a talk at any time. You can edit a submitted talk until there’s a decision.</string>
     <string name="talks_mine_offline_title">You’re offline</string>
-    <string name="talks_mine_offline_body">Changes on this phone send when you reconnect. You can keep editing until %1$s.</string>
-    <string name="talks_mine_call_closed_title">Call for speakers closed on %1$s</string>
-    <string name="talks_mine_call_closed_body">Submitted talks are with the committee. Drafts stay here, ready for the next call.</string>
+    <string name="talks_mine_offline_body">You can keep editing. Changes on this phone send when you reconnect.</string>
     <string name="talks_mine_start">Start a new talk</string>
     <string name="talks_mine_section_drafts">Drafts</string>
     <string name="talks_mine_section_submitted">Submitted</string>
@@ -956,10 +955,8 @@
     <string name="talks_mine_error_body">Check your connection and try again. Your drafts on this phone are safe.</string>
     <string name="talks_mine_try_again">Try again</string>
     <string name="talks_your_status_not_sent">Submitted · Not sent</string>
-    <string name="talks_your_note_edit_title">You can edit until %1$s</string>
-    <string name="talks_your_note_edit_body">Reviewers always see your latest version. Editing closes when the call does.</string>
-    <string name="talks_your_note_closed_title">Editing closed on %1$s</string>
-    <string name="talks_your_note_closed_body">The committee is reviewing the version you submitted. Decisions are shared in the app and by email.</string>
+    <string name="talks_your_note_edit_title">You can still edit</string>
+    <string name="talks_your_note_edit_body">Reviewers always see your latest version. Editing closes once there’s a decision.</string>
     <string name="talks_your_note_failed_title">Your last change wasn’t saved</string>
     <string name="talks_your_note_failed_field_body">%1$s was rejected, so reviewers still see your previous version. Fix it and send again, or discard the change.</string>
     <string name="talks_your_note_failed_body">Reviewers still see your previous version. Send it again, or discard the change.</string>
@@ -967,7 +964,7 @@
     <string name="talks_your_note_accepted_body">Organisers are fitting it into the programme. We’ll notify you when your time slot is set. Details are locked now; message the organisers to change anything.</string>
     <string name="talks_your_note_scheduled_body">Talk details are locked now that your talk is on the programme. To change your title or abstract, message the organisers.</string>
     <string name="talks_your_note_declined_title">Thanks for pitching</string>
-    <string name="talks_your_note_declined_body">The committee couldn’t fit this talk into this season’s programme. It stays here, and you can reuse it as a new draft.</string>
+    <string name="talks_your_note_declined_body">The committee couldn’t fit this talk into the programme. It stays here, and you can reuse it as a new draft.</string>
     <string name="talks_your_action_edit">Edit talk</string>
     <string name="talks_your_action_discard">Discard change</string>
     <string name="talks_your_action_fix_and_resend">Fix and resend</string>
@@ -976,12 +973,8 @@
     <string name="talks_your_action_reuse">Reuse as a new draft</string>
     <string name="talks_your_timeline_submitted">Submitted</string>
     <string name="talks_your_timeline_submitted_edited">%1$s · Edited %2$s</string>
-    <string name="talks_your_timeline_open_title">Open for edits</string>
-    <string name="talks_your_timeline_open_body">Until the call closes on %1$s. Reviewers see your latest version.</string>
-    <string name="talks_your_timeline_call_closed">Call closed</string>
     <string name="talks_your_timeline_in_review">In review</string>
-    <string name="talks_your_timeline_review_upcoming">The committee reads every pitch after the call closes.</string>
-    <string name="talks_your_timeline_review_current">The committee is reading every pitch.</string>
+    <string name="talks_your_timeline_review_current">The committee reads every pitch, and always sees your latest version.</string>
     <string name="talks_your_timeline_decision">Decision</string>
     <string name="talks_your_timeline_decision_upcoming">You’ll get a notification and an email either way.</string>
     <string name="talks_your_timeline_decision_accepted">Accepted</string>

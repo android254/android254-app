@@ -139,8 +139,9 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `InvitePanelistRequestDto(memberId)`: the body of `POST me/talk-submissions/{id}/panelists`.
 - `TalkSubmissionsApi` (interface): the talk submission endpoints, all with a bearer token.
 - `TalkSubmissionsApi.getMySubmissions(cursor, limit)`: `GET me/talk-submissions`, giving `PageDto<TalkSubmissionDto>`.
+- `TalkSubmissionsApi.getTalkMonths()`: `GET me/talk-months`, giving `TalkMonthsDto`.
 - `TalkSubmissionsApi.getSubmission(id)`: `GET me/talk-submissions/{id}`, giving `TalkSubmissionDto`.
-- `TalkSubmissionsApi.saveSubmission(id, body)`: `PUT me/talk-submissions/{id}`, giving `TalkSubmissionDto`.
+- `TalkSubmissionsApi.saveSubmission(id, body)`: `PUT me/talk-submissions/{id}`, giving `TalkSubmissionDto`. A null `preferredMonth` is sent as `null`, because the server keeps the saved month when the field is missing.
 - `TalkSubmissionsApi.submit(id, idempotencyKey)`: `POST me/talk-submissions/{id}/submit`, giving `TalkSubmissionDto`.
 - `TalkSubmissionsApi.invitePanelist(id, memberId, idempotencyKey)`: `POST me/talk-submissions/{id}/panelists`, giving `PanelInviteDto`.
 - `TalkSubmissionsApi.leavePanel(id)`: `DELETE me/talk-submissions/{id}/panelists/me`, giving `Unit`.

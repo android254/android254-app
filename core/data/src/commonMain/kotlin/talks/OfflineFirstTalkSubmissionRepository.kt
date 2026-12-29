@@ -6,6 +6,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import ke.kotlinke.android254.core.data.error.toDomainError
+import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.data.paging.CursorRemoteMediator
 import ke.kotlinke.android254.core.data.paging.RefreshInvalidatedSources
 import ke.kotlinke.android254.core.data.people.toEntities
@@ -22,7 +23,6 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
-import ke.kotlinke.android254.core.domain.talks.CallForSpeakers
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.YearMonth
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -84,8 +85,8 @@ class OfflineFirstTalkSubmissionRepository(
 ) : TalkSubmissionRepository,
     Resendable {
     @OptIn(ExperimentalPagingApi::class)
-    override fun observeMySubmissions(decidedFirst: Boolean): Flow<PagingData<TalkSubmission>> {
-        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource(decidedFirst) }
+    override fun observeMySubmissions(): Flow<PagingData<TalkSubmission>> {
+        val sources = RefreshInvalidatedSources { talkSubmissionDao.pagingSource() }
         val pager =
             Pager(
                 config = PagingConfig(pageSize = SUBMISSION_PAGE_SIZE),
@@ -106,6 +107,8 @@ class OfflineFirstTalkSubmissionRepository(
             pager.flow.collect { pages -> send(pages.map { row -> row.toDomain(topicsOf(row)) }) }
         }
     }
+
+    override suspend fun openMonths(): DomainResult<List<YearMonth>> = talkSubmissionsApi.getTalkMonths().toDomainResult { months -> months.items }
 
     override fun observeSubmission(id: TalkSubmissionId): Flow<DomainResult<TalkSubmission>> =
         cacheThenFetch(
@@ -220,9 +223,6 @@ class OfflineFirstTalkSubmissionRepository(
         if (stored.submission.statusType != STATUS_SUBMITTED) {
             return DomainResult.Failure(DomainError.Conflict(reason = NOT_SUBMITTED_REASON))
         }
-        if (editedAt > CallForSpeakers.closesAt) {
-            return DomainResult.Failure(DomainError.Conflict(reason = CALL_CLOSED_REASON))
-        }
         val edited =
             submission.copy(
                 status = TalkSubmissionStatus.Submitted(at = checkNotNull(stored.submission.statusAt), editedAt = editedAt),
@@ -300,6 +300,7 @@ class OfflineFirstTalkSubmissionRepository(
                 id = TalkSubmissionId(Uuid.random().toString()),
                 panelists = emptyList(),
                 ownRole = PanelRole.Panelist,
+                preferredMonth = null,
             ),
         )
     }
@@ -743,7 +744,6 @@ class OfflineFirstTalkSubmissionRepository(
         const val SUBMISSIONS_LIST_KEY = "talk_submissions"
         const val MISSING_FIELD_REASON = "Required to submit"
         const val NOT_SUBMITTED_REASON = "Only a submitted talk can be edited"
-        const val CALL_CLOSED_REASON = "The call for speakers has closed"
         const val NOT_A_PANEL_REASON = "Only a panel takes panelists"
         const val MEMBER_NOT_CACHED_REASON = "Member not found"
     }
@@ -800,4 +800,6 @@ private fun TalkField.jsonName(): String =
 
         // The contract leaves this name open (open questions); it follows the camelCase pattern of the other names.
         TalkField.Moderator -> "moderator"
+
+        TalkField.PreferredMonth -> "preferredMonth"
     }

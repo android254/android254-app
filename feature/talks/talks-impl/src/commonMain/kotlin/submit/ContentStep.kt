@@ -187,7 +187,7 @@ private fun Overline(text: String) {
 }
 
 @Composable
-private fun ErrorText(text: String) {
+internal fun ErrorText(text: String) {
     Row(Modifier.fillMaxWidth().padding(top = Android254Theme.spacing.space4)) {
         Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }

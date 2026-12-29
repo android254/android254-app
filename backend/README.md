@@ -181,7 +181,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `POST /v1/me/connection-code/reset` | `resetMyConnectionCode` | Issues a new code; the old one returns `NOT_FOUND` |
 | `me` | `GET /v1/me/talk-submissions` | `listMyTalkSubmissions` | The member's talks, most recently changed first (the later of `last_saved_at` and `edited_at`), paged; panelists nest the full `Member` |
 | `me` | `GET /v1/me/talk-submissions/{id}` | `getTalkSubmission` | One of the member's talks; another member's talk is `NOT_FOUND` |
-| `me` | `PUT /v1/me/talk-submissions/{id}` | `saveTalkSubmission` | Creates a draft under the app's ID, updates it, or edits a `SUBMITTED` talk (sets `editedAt`) while the call is open; ignores `panelists`; a submitted talk sent as `DRAFT`, or edited after the close date, is `CONFLICT` |
+| `me` | `PUT /v1/me/talk-submissions/{id}` | `saveTalkSubmission` | Creates a draft under the app's ID, updates it, or edits a `SUBMITTED` talk (sets `editedAt`); ignores `panelists`; a submitted talk sent as `DRAFT`, or one that's been accepted or declined, is `CONFLICT` |
 | `me` | `POST /v1/me/talk-submissions/{id}/submit` | `submitTalkSubmission` | Submits a draft; the first missing field is `VALIDATION_FAILED` (`field`), a repeat is `CONFLICT`; honours `Idempotency-Key` |
 | `me` | `POST /v1/me/talk-submissions/{id}/panelists` | `invitePanelist` | Invites a member to a panel (`201`, `PanelInvite`); not a panel or no such member is `VALIDATION_FAILED`, already invited `CONFLICT`; honours `Idempotency-Key` |
 | `me` | `DELETE /v1/me/talk-submissions/{id}/panelists/me` | `leavePanel` | The member leaves a panel they're on (`204`); not on it is `NOT_FOUND` |

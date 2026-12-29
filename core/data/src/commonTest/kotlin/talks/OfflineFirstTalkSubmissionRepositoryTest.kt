@@ -34,6 +34,7 @@ import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.talks.PanelInviteDto
 import ke.kotlinke.android254.core.network.talks.PanelRoleDto
+import ke.kotlinke.android254.core.network.talks.TalkMonthsDto
 import ke.kotlinke.android254.core.network.talks.TalkSlotDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionDto
 import ke.kotlinke.android254.core.network.talks.TalkSubmissionStatusDto
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -171,7 +173,7 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
         }
 
     @Test
-    fun observeMySubmissionsGroupsByStatusAndDecidedFirstReversesTheDecidedGroups() =
+    fun observeMySubmissionsGroupsByStatus() =
         runTest {
             val page =
                 PageDto(
@@ -184,13 +186,28 @@ class OfflineFirstTalkSubmissionRepositoryTest : RobolectricTests() {
                         ),
                     nextCursor = null,
                 )
-            repeat(2) { talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Success(page)) }
+            talkSubmissionsApi.getMySubmissionsReplies.enqueue(NetworkResult.Success(page))
 
-            val openFirst = repository.observeMySubmissions().awaitItems(4).map { it.id.value }
-            val decidedFirst = repository.observeMySubmissions(decidedFirst = true).awaitItems(4).map { it.id.value }
+            val ids = repository.observeMySubmissions().awaitItems(4).map { it.id.value }
 
-            assertEquals(listOf("tsb_draft", "tsb_submitted", "tsb_accepted", "tsb_declined"), openFirst)
-            assertEquals(listOf("tsb_accepted", "tsb_declined", "tsb_submitted", "tsb_draft"), decidedFirst)
+            assertEquals(listOf("tsb_draft", "tsb_submitted", "tsb_accepted", "tsb_declined"), ids)
+        }
+
+    @Test
+    fun openMonthsReturnsTheMonthsTheServerOffers() =
+        runTest {
+            val months = listOf(YearMonth(2027, 3), YearMonth(2027, 4))
+            talkSubmissionsApi.getTalkMonthsReplies.enqueue(NetworkResult.Success(TalkMonthsDto(months)))
+
+            assertEquals(DomainResult.Success(months), repository.openMonths())
+        }
+
+    @Test
+    fun openMonthsFailsWithNetworkWhenTheServerCannotBeReached() =
+        runTest {
+            talkSubmissionsApi.getTalkMonthsReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            assertEquals(DomainResult.Failure(DomainError.Network), repository.openMonths())
         }
 
     @Test

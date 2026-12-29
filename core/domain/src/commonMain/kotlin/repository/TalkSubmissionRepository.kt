@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.talks.PanelRole
 import ke.kotlinke.android254.core.domain.talks.SubmissionStart
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.YearMonth
 
 /** Reads and writes the viewer's talk and panel proposals, including drafts, submission and panel invitations. */
 interface TalkSubmissionRepository {
@@ -18,14 +19,13 @@ interface TalkSubmissionRepository {
      *
      * Emits: pages come from the local cache, and more load from the network as the list is read. Failures arrive as
      * `LoadState.Error` holding a `DomainException`. Grouped by status: Drafts, Submitted, Accepted, then Declined, each
-     * most recently changed first. With [decidedFirst], the groups are Accepted, Declined, Submitted, then Drafts. An
-     * unsynced submission keeps its place in its group.
+     * most recently changed first. An unsynced submission keeps its place in its group.
      *
      * Guest: the first load fails with `LoadState.Error` holding `Unauthorized`.
-     *
-     * @param decidedFirst true to list the decided talks (Accepted, Declined) before the open ones.
      */
-    fun observeMySubmissions(decidedFirst: Boolean = false): Flow<PagingData<TalkSubmission>>
+    fun observeMySubmissions(): Flow<PagingData<TalkSubmission>>
+
+    suspend fun openMonths(): DomainResult<List<YearMonth>>
 
     /**
      * One of the viewer's submissions.
@@ -69,11 +69,11 @@ interface TalkSubmissionRepository {
     suspend fun submit(id: TalkSubmissionId): DomainResult<TalkSubmission>
 
     /**
-     * Saves changes to a submitted talk while the call for speakers is open.
+     * Saves changes to a submitted talk, until it is accepted or declined.
      *
      * Returns: `Success` with the talk, `Submitted` with `editedAt` set to now. `Failure` with `Validation`, where
-     * `field` names the first missing field and nothing is stored, `Conflict` (the talk isn't `Submitted`, or the call
-     * has closed), `NotFound`, `Unauthorized` or `Network`.
+     * `field` names the first missing field and nothing is stored, `Conflict` (the talk isn't `Submitted`), `NotFound`,
+     * `Unauthorized` or `Network`.
      * When the server can't be reached, the change is stored and this returns `Success` with `sync = Pending`; it is
      * sent later. When the server rejects the change, the edited talk is kept with `sync = Failed(error)`.
      *
@@ -116,8 +116,8 @@ interface TalkSubmissionRepository {
      * Reuses one of the viewer's talks as a new draft, leaving the original as it is.
      *
      * The new draft has a fresh ID and is saved now, as [saveDraft] saves it. It copies the title, format, abstract,
-     * outline, level, topics, material links, prior speaking and first-time flag. It has no panelists, and `ownRole` is
-     * the default.
+     * outline, level, topics, material links, prior speaking and first-time flag. It has no panelists, `ownRole` is the
+     * default, and it is for any month, because the original's month may have passed.
      *
      * Returns: `Success` with the new draft. `Failure(NotFound)` when no cached submission has the given [id].
      *
