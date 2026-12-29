@@ -9,6 +9,7 @@ sealed interface BlockedMembersUiState {
 
     data class Loaded(
         val members: List<BlockedMemberModel>,
+        val confirming: BlockedMemberModel? = null,
         val unblockingIds: Set<MemberId> = emptySet(),
     ) : BlockedMembersUiState
 }
@@ -18,12 +19,18 @@ data class BlockedMemberModel(
     val name: String,
     val githubHandle: String,
     val avatarUrl: String?,
-)
+) {
+    val firstName: String get() = name.trim().substringBefore(' ')
+}
 
 sealed interface BlockedMembersEvent {
-    data class Unblock(
+    data class UnblockClicked(
         val memberId: MemberId,
     ) : BlockedMembersEvent
+
+    data object UnblockConfirmed : BlockedMembersEvent
+
+    data object UnblockDismissed : BlockedMembersEvent
 
     data object Retry : BlockedMembersEvent
 }

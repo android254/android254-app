@@ -155,7 +155,8 @@ private fun PrivacySection(
             )
             SettingsRow(
                 title = stringResource(Android254Strings.PeopleBlockedTitle),
-                icon = Android254Icons.Person,
+                subtitle = stringResource(Android254Strings.PeopleBlockedRowBody),
+                icon = Android254Icons.Lock,
                 onClick = onBlockedClick,
                 modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
             )

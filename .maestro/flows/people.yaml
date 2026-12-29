@@ -128,7 +128,7 @@ appId: ${APP_ID}
 - assertNotVisible: "Designer who codes Compose"
 - takeScreenshot: 10-blocked
 
-# 11: Settings lists who is blocked, and Unblock takes them off it.
+# 11, 12 and 14: Settings lists who is blocked. Unblock asks first, then takes them off the list.
 - tapOn: "Profile"
 - extendedWaitUntil:
     visible: "Njeri Mwangi"
@@ -139,15 +139,28 @@ appId: ${APP_ID}
     timeout: 60000
 - tapOn: ".*Privacy, notifications, theme, account.*"
 - extendedWaitUntil:
-    visible: "Blocked members"
+    visible: ".*Blocked members.*"
     timeout: 20000
-- tapOn: "Blocked members"
+- tapOn: ".*Blocked members.*"
 - extendedWaitUntil:
     visible: "Unblock Zawadi Hassan"
     timeout: 20000
 - takeScreenshot: 11-blocked-list
 - tapOn: "Unblock Zawadi Hassan"
 - extendedWaitUntil:
-    visible: "No one is blocked"
+    visible: "Unblock Zawadi\\?"
+    timeout: 20000
+- takeScreenshot: 14-unblock-confirm
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "Unblock Zawadi Hassan"
+    timeout: 20000
+- tapOn: "Unblock Zawadi Hassan"
+- extendedWaitUntil:
+    visible: "Unblock Zawadi\\?"
+    timeout: 20000
+- tapOn: "Unblock"
+- extendedWaitUntil:
+    visible: "No blocked members"
     timeout: 20000
 - takeScreenshot: 12-unblocked

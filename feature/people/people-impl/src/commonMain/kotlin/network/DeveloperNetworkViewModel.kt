@@ -104,6 +104,8 @@ class DeveloperNetworkViewModel(
             }
         }.cachedIn(viewModelScope)
             .combine(blocks.knownBlockedIds) { page, blocked -> page.filter { it.id !in blocked } }
+            // Cached again after the filter, or the list is empty for a frame on return and loses its scroll position.
+            .cachedIn(viewModelScope)
 
     init {
         viewModelScope.launch {

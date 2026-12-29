@@ -18,7 +18,9 @@ internal class BlockedMembersViewModel(
 
     override fun onEvent(event: BlockedMembersEvent) {
         when (event) {
-            is BlockedMembersEvent.Unblock -> unblock(event.memberId)
+            is BlockedMembersEvent.UnblockClicked -> askToUnblock(event.memberId)
+            BlockedMembersEvent.UnblockConfirmed -> unblock()
+            BlockedMembersEvent.UnblockDismissed -> updateLoaded { copy(confirming = null) }
             BlockedMembersEvent.Retry -> load()
         }
     }
@@ -33,21 +35,26 @@ internal class BlockedMembersViewModel(
         }
     }
 
-    private fun unblock(memberId: MemberId) {
-        val loaded = state.value as? BlockedMembersUiState.Loaded ?: return
-        val member = loaded.members.firstOrNull { it.id == memberId } ?: return
-        if (memberId in loaded.unblockingIds) {
-            return
+    private fun askToUnblock(memberId: MemberId) {
+        updateLoaded {
+            when (memberId) {
+                in unblockingIds -> this
+                else -> copy(confirming = members.firstOrNull { it.id == memberId })
+            }
         }
-        updateLoaded { copy(unblockingIds = unblockingIds + memberId) }
+    }
+
+    private fun unblock() {
+        val member = (state.value as? BlockedMembersUiState.Loaded)?.confirming ?: return
+        updateLoaded { copy(confirming = null, unblockingIds = unblockingIds + member.id) }
         viewModelScope.launch {
             blocks
-                .unblock(memberId)
+                .unblock(member.id)
                 .onSuccess {
-                    updateLoaded { copy(members = members - member, unblockingIds = unblockingIds - memberId) }
-                    sendEffect(BlockedMembersEffect.Unblocked(member.name.trim().substringBefore(' ')))
+                    updateLoaded { copy(members = members - member, unblockingIds = unblockingIds - member.id) }
+                    sendEffect(BlockedMembersEffect.Unblocked(member.firstName))
                 }.onFailure {
-                    updateLoaded { copy(unblockingIds = unblockingIds - memberId) }
+                    updateLoaded { copy(unblockingIds = unblockingIds - member.id) }
                     sendEffect(BlockedMembersEffect.UnblockFailed)
                 }
         }

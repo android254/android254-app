@@ -445,9 +445,14 @@ object Android254Strings {
     val PeopleBlockCancel: StringResource get() = Res.string.people_block_cancel
     val PeopleBlockBlocking: StringResource get() = Res.string.people_block_blocking
     val PeopleBlockedTitle: StringResource get() = Res.string.people_blocked_title
+    val PeopleBlockedRowBody: StringResource get() = Res.string.people_blocked_row_body
     val PeopleBlockedBody: StringResource get() = Res.string.people_blocked_body
     val PeopleBlockedUnblock: StringResource get() = Res.string.people_blocked_unblock
     val PeopleBlockedUnblocking: StringResource get() = Res.string.people_blocked_unblocking
+    val PeopleBlockedConfirmTitle: StringResource get() = Res.string.people_blocked_confirm_title
+    val PeopleBlockedConfirmBody: StringResource get() = Res.string.people_blocked_confirm_body
+    val PeopleBlockedCancel: StringResource get() = Res.string.people_blocked_cancel
+    val PeopleBlockedRetry: StringResource get() = Res.string.people_blocked_retry
     val PeopleBlockedEmptyTitle: StringResource get() = Res.string.people_blocked_empty_title
     val PeopleBlockedEmptyBody: StringResource get() = Res.string.people_blocked_empty_body
     val PeopleBlockedErrorTitle: StringResource get() = Res.string.people_blocked_error_title

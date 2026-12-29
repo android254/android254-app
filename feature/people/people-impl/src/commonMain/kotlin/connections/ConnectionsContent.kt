@@ -57,9 +57,14 @@ internal fun ConnectionsContent(
         modifier = modifier,
         topBar = { TopBar(title = stringResource(Android254Strings.PeopleConnectionsTitle), onBack = onBack) },
     ) { padding ->
+        val spacing = Android254Theme.spacing
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = rememberWideLayout().sideMargin(), vertical = Android254Theme.spacing.space8),
+            contentPadding =
+                PaddingValues(
+                    horizontal = rememberWideLayout().sideMargin() - spacing.screenMargin,
+                    vertical = spacing.space8,
+                ),
         ) {
             when {
                 connections.itemCount > 0 -> {

@@ -129,5 +129,9 @@ appId: ${APP_ID}
     visible: "Profile updated"
     timeout: 20000
 - assertVisible: "LinkedIn"
-- assertVisible: "Open to collaborate"
+# The profile keeps its scroll position, so the badge can sit just above the fold.
+- scrollUntilVisible:
+    element: "Open to collaborate"
+    direction: UP
+    timeout: 60000
 - takeScreenshot: 11-saved
