@@ -23,6 +23,7 @@ import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
+import ke.kotlinke.android254.feature.organise.api.ManageMeetupKey
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -62,6 +63,10 @@ internal fun EventDetailRoute(eventId: String) {
 
             EventDetailEffect.OpenCheckIn -> {
                 navigator.push(CheckInKey(id.value))
+            }
+
+            EventDetailEffect.OpenManage -> {
+                navigator.push(ManageMeetupKey(id.value))
             }
 
             EventDetailEffect.AskForNotifications -> {

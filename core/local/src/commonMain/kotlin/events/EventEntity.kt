@@ -26,6 +26,8 @@ import kotlin.time.Instant
  * @property sessionCount the number of sessions in the schedule.
  * @property status the event's status name, such as `Scheduled` or `Cancelled`.
  * @property coverImageUrl the URL of the event's cover image, or null when it has none.
+ * @property topics what the event is about, stored as a JSON list.
+ * @property organisers the members who run the event, stored as a JSON list.
  */
 @Entity(tableName = "events", indices = [Index(value = ["chapterId"])])
 data class EventEntity(
@@ -43,4 +45,6 @@ data class EventEntity(
     val sessionCount: Int,
     val status: String,
     val coverImageUrl: String?,
+    val topics: List<SessionTopicEntry> = emptyList(),
+    val organisers: List<EventOrganiserEntry> = emptyList(),
 )

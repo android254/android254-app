@@ -30,6 +30,7 @@ import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.compose
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.faith
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kevin
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kisumu
+import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.kotlinMultiplatform
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.me
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.mombasa
 import ke.kotlinke.android254.core.testing.fixtures.PeopleFixtures.nairobi
@@ -173,6 +174,8 @@ internal object EventFixtures {
                     EventSponsor(sponsor = pwaniLabs, role = SponsorRole.Support),
                 ),
             coverImageUrl = null,
+            topics = listOf(compose, kotlinMultiplatform),
+            organisers = listOf(me.summary(), brian.summary()),
         )
 
     /** The March 2027 Mombasa meetup. Every seat is taken, so it is full. */

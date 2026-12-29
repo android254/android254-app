@@ -15,7 +15,7 @@ network models by field, not by import.
 - `InstantConverter`: Room type converter that stores `kotlin.time.Instant` as epoch milliseconds.
 - `InstantConverter.fromInstant(value)`: `Instant?` to `Long?` (epoch millis).
 - `InstantConverter.toInstant(value)`: `Long?` to `Instant?`.
-- `Android254Database`: the app's Room database (version 7), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
+- `Android254Database`: the app's Room database (version 9), with one DAO accessor per area: `venueDao()`, `eventDao()`, `sessionDao()`, `myAttendanceDao()`, `remoteKeyDao()`, `chapterTopicDao()`, `memberDao()`, `jobDao()`, `connectionDao()`, `notificationDao()` and `talkSubmissionDao()`.
 - `Android254DatabaseConstructor`: expect object Room's KSP processor implements per platform for `Android254Database`.
 - `buildAndroid254Database(builder)`: finishes a platform builder with the bundled SQLite driver and IO dispatching.
 - `android254DatabaseBuilder(context)` (Android): builder for `android254.db` at the app's database path.
@@ -26,7 +26,7 @@ network models by field, not by import.
 - `VenueEntity`: cached venue (table `venues`); Wi-Fi details are flattened into `wifiNetwork` and `wifiPassword`.
 - `VenueDao.upsert(venue)`: inserts or replaces a venue by ID.
 - `VenueDao.observe(id)`: emits the cached venue for an ID, or `null` when there is none.
-- `EventEntity`: cached event (table `events`), with its venue referenced by `venueId` and indexed by `chapterId`.
+- `EventEntity`: cached event (table `events`), with its venue referenced by `venueId` and indexed by `chapterId`. Its topics and organisers are stored in the row; `EventOrganiserEntry` is one organiser.
 - `SponsorEntity`: cached sponsor (table `sponsors`).
 - `MemberSummaryEntity`: cached attendee preview with its tags in display order (table `member_summaries`). Tags are stored on the row as `MemberSummaryTag`s through `MemberSummaryTagsConverter` (a JSON array; an unreadable value reads as no tags), separate from `member_tags`: a summary write never changes a full profile's tags, and a profile write never changes a summary's.
 - `EventSponsorCrossRef`: link between an event and a sponsor, with the sponsor's `role` and `position` (table `event_sponsors`).

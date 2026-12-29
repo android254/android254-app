@@ -27,6 +27,7 @@ sealed interface EventDetailUiState {
         val isOrganiser: Boolean = false,
         val hasEnded: Boolean = false,
         val roleKnown: Boolean = true,
+        val canManage: Boolean = false,
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
@@ -62,6 +63,8 @@ sealed interface EventDetailEvent {
 
     data object CheckInClicked : EventDetailEvent
 
+    data object ManageClicked : EventDetailEvent
+
     data object NotificationPromptShown : EventDetailEvent
 
     data object Resumed : EventDetailEvent
@@ -87,6 +90,8 @@ sealed interface EventDetailEffect {
     data object AddToCalendarFailed : EventDetailEffect
 
     data object OpenCheckIn : EventDetailEffect
+
+    data object OpenManage : EventDetailEffect
 
     data object AskForNotifications : EventDetailEffect
 }

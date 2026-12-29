@@ -411,6 +411,21 @@ TabRow(
 )
 ```
 
+### PickerField
+
+A labelled field that opens a picker instead of the keyboard, drawn like `TextField`. Designed here, because Figma has no picker field yet.
+
+- **Use when** a form asks for something picked from a list, a date or a time.
+- **Don't use when** the user types the answer (use `TextField`) or picks from two to four short choices (use `SegmentedButton`).
+- `PickerField(value: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: DrawableResource = Android254Icons.ExpandMore, placeholder: String? = null, supportingText: String? = null, errorText: String? = null)`. An empty `value` shows `placeholder`. `errorText` replaces `supportingText` and is announced by TalkBack. The label and value are read as one button.
+
+### Android254DatePicker and Android254TimePicker
+
+Material's date and time pickers in a dialog, with the app's buttons. Show them while a flag in the screen's state is set, opened from a `PickerField`.
+
+- `Android254DatePicker(selected: LocalDate?, earliest: LocalDate, confirmLabel: String, dismissLabel: String, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit)`. Days before `earliest` can't be picked.
+- `Android254TimePicker(title: String, selected: LocalTime, confirmLabel: String, dismissLabel: String, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit)`. The time is typed, with AM and PM.
+
 ### TextField
 
 A labelled text field for a form, single-line or multiline, from Figma's TextField. The label sits above the field, never as a placeholder.

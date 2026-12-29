@@ -25,6 +25,7 @@ import ke.kotlinke.android254.feature.jobs.impl.jobsModule
 import ke.kotlinke.android254.feature.notifications.api.NotificationDestinations
 import ke.kotlinke.android254.feature.notifications.impl.notificationsModule
 import ke.kotlinke.android254.feature.onboarding.impl.onboardingModule
+import ke.kotlinke.android254.feature.organise.impl.organiseModule
 import ke.kotlinke.android254.feature.people.impl.peopleModule
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
 import ke.kotlinke.android254.feature.profile.impl.profileModule
@@ -63,6 +64,7 @@ val appModule =
         includes(eventsModule)
         includes(jobsModule)
         includes(notificationsModule)
+        includes(organiseModule)
         includes(peopleModule)
         includes(profileModule)
         includes(talksModule)

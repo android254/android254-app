@@ -42,6 +42,7 @@ import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.events.SponsorDto
 import ke.kotlinke.android254.core.network.events.VenueDto
 import ke.kotlinke.android254.core.network.events.WifiInfoDto
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.TopicDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -157,6 +158,22 @@ class EventMappersTest : RobolectricTests() {
                     sponsors = emptyList(),
                 )
             assertEquals(expected, eventDao.observeEvent("evt_2702").first()!!.toDomain())
+        }
+
+    @Test
+    fun topicsAndOrganisersReadBackWithTheEvent() =
+        runTest {
+            val dto =
+                eventDto(id = "evt_2703", location = EventLocationDto.InPerson(kashaHub)).copy(
+                    topics = listOf(TopicDto(id = "top_compose", name = "Compose")),
+                    organisers = listOf(MemberSummaryDto("mem_1", "Njeri Mwangi", "njeri", avatarUrl = null)),
+                )
+
+            eventDao.upsertEvent(dto.toGraph())
+
+            val event = eventDao.observeEvent("evt_2703").first()!!.toDomain()
+            assertEquals(listOf(Topic(TopicId("top_compose"), "Compose")), event.topics)
+            assertEquals(listOf(MemberSummary(MemberId("mem_1"), "Njeri Mwangi", "njeri", avatarUrl = null, tags = emptyList())), event.organisers)
         }
 
     @Test

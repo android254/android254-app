@@ -149,6 +149,15 @@ private fun SignedInProfile(
         onTalkClick = { onEvent(ProfileEvent.TalkClicked(it)) },
         onRetryClick = onRetryTalks,
     )
+    if (header.organiser) {
+        SettingsRow(
+            title = stringResource(Android254Strings.ProfileYourMeetups),
+            modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
+            subtitle = stringResource(Android254Strings.ProfileYourMeetupsBody),
+            icon = Android254Icons.Event,
+            onClick = { onEvent(ProfileEvent.MeetupsClicked) },
+        )
+    }
     ProfileMentorshipsRow(
         mentorships = state.mentorships,
         onClick = { onEvent(ProfileEvent.MentorshipsClicked) },

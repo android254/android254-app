@@ -16,6 +16,7 @@ val NotificationType.category: NotificationCategoryDomain
             NotificationType.MeetupReminder,
             NotificationType.WaitlistPromoted,
             NotificationType.EventCancelled,
+            NotificationType.EventAnnounced,
             -> NotificationCategoryDomain.Events
 
             NotificationType.TalkAccepted -> NotificationCategoryDomain.Talks

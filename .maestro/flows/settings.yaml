@@ -40,7 +40,7 @@ appId: ${APP_ID}
     commands:
       - tapOn: ".*What we notify you about.*"
       - extendedWaitUntil:
-          visible: ".*Waitlist spots and cancelled events.*"
+          visible: ".*New meetups, waitlist spots and cancelled events.*"
           timeout: 20000
       - takeScreenshot: 12-notification-settings
       - back

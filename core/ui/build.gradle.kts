@@ -9,6 +9,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.datetime)
             implementation(libs.bundles.lifecycle.compose)
         }
         commonTest.dependencies {

@@ -55,6 +55,8 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `MembersApi.setPhoto(jpeg)`: `PUT me/photo` with the picture itself as the body, giving `MemberDto`.
 - `MembersApi.removePhoto()`: `DELETE me/photo`, giving `MemberDto` with the GitHub photo back.
 - `BlockMember`, `UnblockMember` and `GetBlockedMembers` (package `safety`): `POST` and `DELETE me/blocks/{memberId}`, giving `Unit`, and `GET me/blocks`, giving `ItemsDto<MemberSummaryDto>`.
+- `GetManagedEvents`, `SaveManagedEvent`, `ChangeManagedEventStatus` and `ChangeEventPoster` (package `organiser`): the meetups an organiser runs, under `organiser/events`. They read the list or one meetup, create (with an idempotency key) and update, publish, announce, cancel and remove, and set or remove the poster. All give `ManagedEventDto`, except `announce` (`AnnouncementDto`, with how many members were told) and `remove` (`Unit`).
+- `GetOrganiserChoices` (package `organiser`): `GET organiser/team` and `GET organiser/venues`, giving `ItemsDto<MemberSummaryDto>` and `ItemsDto<VenueDto>`.
 - `ChapterDto(id, name, city, kind, memberCount)`: a chapter, from the contract's `Chapter` model.
 - `ChapterKind` (enum): `CITY`, `ONLINE`.
 - `TopicDto(id, name)`: a topic.

@@ -188,7 +188,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/panel-invites/{submissionId}` | `getPanelInvitation` | The viewer's panel invite, with the submitter first in `speakers`; not invited is `NOT_FOUND` |
 | `me` | `POST /v1/me/panel-invites/{submissionId}/response` | `respondToPanelInvitation` | Accepts or declines with `{accept}`; an expired or answered invite is `CONFLICT` |
 
-- `chapters`, `topics`, `sessions`, `jobs` and the event reads are **Public**. `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
+- `chapters`, `topics`, `sessions`, `jobs`, `calendar` and the event reads are **Public**. `organiser` needs an organiser's token (another member gets `403`). `me`, `members` and the RSVP endpoints need a GitHub member's token (a guest gets `401`).
 - Each function sets `verify_jwt = false` in `config.toml` and checks the token itself, so Public endpoints work without one.
 - `POST` and `DELETE …/rsvp`, and `POST /v1/me/connections` and `/v1/me/connection-requests/{memberId}`, honour the contract's `Idempotency-Key` header: a repeated key gets the first response back, stored in `idempotency_keys`.
 - Shared code lives in `functions/_shared/`:
@@ -198,6 +198,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - `people.ts` holds the `Member` and `Topic` JSON shapes.
   - `events.ts` holds the `Event`, `Session` and `Rsvp` shapes.
   - `jobs.ts` holds the `Job` shape.
+  - `images.ts` checks an uploaded picture. `photos.ts` and `posters.ts` store them.
+  - `icalendar.ts` writes the calendar feed.
   - `paging.ts` reads `cursor` and `limit`.
   - `idempotency.ts` replays repeated writes.
 
@@ -215,6 +217,12 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261215130000_badges.sql` adds `badges` (the list) and `member_badges` (who earned what). Nothing awards a badge yet: each rule comes with the table it reads.
 - `migrations/20261216120000_account_deletion.sql` adds `delete_my_account`, which fills the member's spots at upcoming events from the waitlist, then deletes their `auth.users` row. Foreign keys remove the rest, so a new table that holds member data must reference `members` with `on delete cascade`, or `set null` when the row should outlive the member.
 - `migrations/20261229000000_profile_photos.sql` adds the public `avatars` bucket for members' own photos. Only the `me` function writes to it, and it sets `members.avatar_url`. Files aren't rows with a foreign key, so `DELETE /me` removes them before it deletes the account.
+- `migrations/20261229120000_organiser_events.sql` lets organisers manage meetups:
+  - `events` gains the `DRAFT` status, `created_by`, `updated_at` and `announced_at`. Row-level security hides a draft, its topics, sponsors and sessions from everyone but its organisers.
+  - `event_topics` and `event_organisers` are new. Nobody writes them or `events` directly; `save_event`, `publish_event`, `cancel_event`, `remove_event` and `announce_event` do, and each one checks that the caller organises the meetup.
+  - An event with no organisers left on the team, such as one added by hand, can be managed by any organiser.
+  - `remove_event` refuses while anyone is going or waitlisted.
+  - The public `event-posters` bucket holds the posters. Only the `organiser` function writes to it.
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
 - `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.
@@ -274,21 +282,21 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261221150000_talk_panel_invites.sql` adds `talk_panel_invites(id)`:
   - It is a `security definer` function that returns every invite on a panel to the talk's submitter or to an invited member. It is granted to `authenticated` only. Read a panel's full invite list through it, because the RLS on `panel_invites` shows an invitee only their own row.
 - `migrations/20261223180000_panel_invite_blocks.sql` makes `invite_panelist` refuse a blocked pair, in either direction. It raises `VALIDATION_FAILED` (`AN422`) with `memberId` in `detail` and the message "No member with that ID.", the same error as an unknown member, so a blocked member looks like no member. It also changes `block_member`: it deletes the pending panel invites between the pair, in both directions, and keeps accepted ones. Its grants are restated, as before.
-- Production has no events yet. Add a real meetup with a data migration, reviewed in a PR. `seed.sql` holds sample events for the local stack and staging.
+- Production has no events yet. Organisers add real meetups in the app or on the website. `seed.sql` holds sample events for the local stack and staging.
 
-**Files:** Supabase Storage isn't used. Images and other uploads will go to Cloudflare (R2 or Cloudflare Images), with only their URLs in the database. See `docs/architecture.md` → Decisions.
+**Files:** Supabase Storage holds profile photos (`avatars`) and meetup posters (`event-posters`), with only their URLs in the database.
 
 **Testing locally:**
 
 ```sh
-supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,mailpit,postgres-meta
+supabase start -x studio,imgproxy,realtime,logflare,vector,supavisor,mailpit,postgres-meta
 supabase test db             # database tests in supabase/tests/
 scripts/test-staging-refresh.sh   # the staging refresh, which `supabase test db` can't load
 supabase functions serve     # in a second terminal
 scripts/smoke.sh             # calls every endpoint as a guest and as a member
 ```
 
-**Deploying to production** (with the team's OK, after staging's run passes): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions jobs`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
+**Deploying to production** (with the team's OK, after staging's run passes): `supabase db push`, then `supabase functions deploy me members chapters topics events sessions jobs devices push organiser calendar`. Afterwards, `scripts/smoke.sh --public-only https://tzrxirfqqifvoglskouh.supabase.co` checks the Public endpoints.
 
 ## Making a change
 

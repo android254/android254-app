@@ -111,6 +111,8 @@ sealed interface ProfileEvent {
 
     data object AllTalksClicked : ProfileEvent
 
+    data object MeetupsClicked : ProfileEvent
+
     data object MentorshipsClicked : ProfileEvent
 
     data object SettingsClicked : ProfileEvent

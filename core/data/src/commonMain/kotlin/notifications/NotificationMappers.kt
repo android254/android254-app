@@ -76,6 +76,7 @@ internal fun NotificationTypeDto.toDomain(): NotificationType =
         NotificationTypeDto.TRENDING_TOPIC -> NotificationType.TrendingTopic
         NotificationTypeDto.WAITLIST_PROMOTED -> NotificationType.WaitlistPromoted
         NotificationTypeDto.EVENT_CANCELLED -> NotificationType.EventCancelled
+        NotificationTypeDto.EVENT_ANNOUNCED -> NotificationType.EventAnnounced
         NotificationTypeDto.CONNECTION_REQUEST -> NotificationType.ConnectionRequest
         NotificationTypeDto.GENERAL -> NotificationType.General
     }

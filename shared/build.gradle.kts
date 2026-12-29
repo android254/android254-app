@@ -37,6 +37,8 @@ kotlin {
             implementation(project(":feature:jobs:jobs-impl"))
             implementation(project(":feature:notifications:notifications-api"))
             implementation(project(":feature:notifications:notifications-impl"))
+            implementation(project(":feature:organise:organise-api"))
+            implementation(project(":feature:organise:organise-impl"))
             implementation(project(":feature:people:people-api"))
             implementation(project(":feature:people:people-impl"))
             implementation(project(":feature:profile:profile-api"))

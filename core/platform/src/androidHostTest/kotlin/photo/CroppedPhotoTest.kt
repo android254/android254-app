@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class SquarePhotoTest {
+class CroppedPhotoTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
@@ -33,11 +33,27 @@ class SquarePhotoTest {
         val wide = Bitmap.createBitmap(1600, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
         file.outputStream().use { wide.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
-        val jpeg = assertNotNull(squarePhoto(context.contentResolver, Uri.fromFile(file)).getOrNull())
+        val jpeg = assertNotNull(croppedPhoto(context.contentResolver, Uri.fromFile(file), PhotoShape.Profile).getOrNull())
         val square = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
 
-        assertEquals(PHOTO_PIXELS to PHOTO_PIXELS, square.width to square.height)
+        assertEquals(512 to 512, square.width to square.height)
         assertTrue(jpeg.size < 1_000_000)
+    }
+
+    @Test
+    fun aTallPictureIsCutToThePosterFromItsMiddle() {
+        val file = File(context.cacheDir, "tall.png")
+        val tall = Bitmap.createBitmap(1200, 2025, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        Canvas(tall).drawRect(0f, 675f, 1200f, 1350f, Paint().apply { color = Color.BLUE })
+        file.outputStream().use { tall.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        val jpeg = assertNotNull(croppedPhoto(context.contentResolver, Uri.fromFile(file), PhotoShape.Poster).getOrNull())
+        val poster = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
+
+        assertEquals(1200 to 675, poster.width to poster.height)
+        assertTrue(Color.blue(poster.getPixel(600, 20)) > 200)
+        assertTrue(Color.blue(poster.getPixel(600, 655)) > 200)
+        assertTrue(jpeg.size < 2_000_000)
     }
 
     @Test
@@ -51,17 +67,17 @@ class SquarePhotoTest {
             saveAttributes()
         }
 
-        val jpeg = assertNotNull(squarePhoto(context.contentResolver, Uri.fromFile(file)).getOrNull())
+        val jpeg = assertNotNull(croppedPhoto(context.contentResolver, Uri.fromFile(file), PhotoShape.Profile).getOrNull())
         val upright = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
 
-        assertTrue(Color.red(upright.getPixel(PHOTO_PIXELS / 2, PHOTO_PIXELS / 4)) > 200)
-        assertTrue(Color.blue(upright.getPixel(PHOTO_PIXELS / 2, PHOTO_PIXELS * 3 / 4)) > 200)
+        assertTrue(Color.red(upright.getPixel(256, 128)) > 200)
+        assertTrue(Color.blue(upright.getPixel(256, 384)) > 200)
     }
 
     @Test
     fun aFileThatIsntAPictureCantBeOpened() {
         val file = File(context.cacheDir, "notes.txt").apply { writeText("not a picture") }
 
-        assertNull(squarePhoto(context.contentResolver, Uri.fromFile(file)).getOrNull())
+        assertNull(croppedPhoto(context.contentResolver, Uri.fromFile(file), PhotoShape.Profile).getOrNull())
     }
 }

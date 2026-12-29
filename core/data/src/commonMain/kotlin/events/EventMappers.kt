@@ -31,6 +31,7 @@ import ke.kotlinke.android254.core.domain.people.MemberTag
 import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventGraph
+import ke.kotlinke.android254.core.local.events.EventOrganiserEntry
 import ke.kotlinke.android254.core.local.events.EventWithDetails
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.events.SessionEntity
@@ -80,6 +81,8 @@ internal fun EventDto.toGraph(): EventGraph {
                 sessionCount = sessionCount,
                 status = status.toDomain().name,
                 coverImageUrl = coverImageUrl,
+                topics = topics.map { SessionTopicEntry(topicId = it.id, name = it.name, category = it.category, description = it.description) },
+                organisers = organisers.map { EventOrganiserEntry(memberId = it.id, displayName = it.displayName, githubHandle = it.githubHandle, avatarUrl = it.avatarUrl) },
             ),
         venue = venue?.toEntity(),
         sponsors = sponsors.map { it.toEntityPair() },
@@ -134,6 +137,8 @@ internal fun EventWithDetails.toDomain(): Event =
         status = EventStatus.valueOf(event.status),
         sponsors = sponsors.map { EventSponsor(sponsor = it.sponsor.toDomain(), role = SponsorRole.valueOf(it.role)) },
         coverImageUrl = event.coverImageUrl,
+        topics = event.topics.map { it.toDomain() },
+        organisers = event.organisers.map { MemberSummary(MemberId(it.memberId), it.displayName, it.githubHandle, it.avatarUrl, tags = emptyList()) },
     )
 
 /** Maps a cached session with its speakers and poll sponsor to the domain [Session]. */
@@ -149,10 +154,12 @@ internal fun SessionWithSpeakers.toDomain(): Session =
         speakers = speakers.map { it.toDomain() },
         room = session.room,
         poll = session.pollOpen?.let { LivePoll(sponsor = pollSponsor?.toDomain(), isOpen = it) },
-        topics = session.topics.map { Topic(id = TopicId(it.topicId), name = it.name, category = it.category.toTopicCategoryDomain(), description = it.description) },
+        topics = session.topics.map { it.toDomain() },
         takeaways = session.takeaways.map { SessionTakeawayDomain(title = it.title, description = it.description) },
         resources = session.resources.map { SessionResourceDomain(kind = SessionResourceKindDomain.valueOf(it.kind), url = it.url, detail = it.detail) },
     )
+
+private fun SessionTopicEntry.toDomain(): Topic = Topic(id = TopicId(topicId), name = name, category = category.toTopicCategoryDomain(), description = description)
 
 private fun EventWithDetails.location(): EventLocation {
     val venue = venue

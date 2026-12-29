@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.common.CappedList
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.Topic
 import kotlin.time.Instant
 
 /**
@@ -25,6 +26,8 @@ import kotlin.time.Instant
  * @property status whether the event is still scheduled or has been cancelled.
  * @property sponsors the sponsors of the event, with their roles.
  * @property coverImageUrl the URL of the event's cover image, or null when it has none.
+ * @property topics what the event is about.
+ * @property organisers the members who run the event.
  * @throws IllegalArgumentException when [endsAt] is before [startsAt], [doorsOpenAt] is after [startsAt], or [capacity]
  *   is negative.
  */
@@ -43,6 +46,8 @@ data class Event(
     val status: EventStatus,
     val sponsors: List<EventSponsor>,
     val coverImageUrl: String?,
+    val topics: List<Topic> = emptyList(),
+    val organisers: List<MemberSummary> = emptyList(),
 ) {
     init {
         require(endsAt >= startsAt) { "An event cannot end before it starts" }

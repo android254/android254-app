@@ -13,22 +13,22 @@ import android.net.Uri
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import kotlin.math.roundToInt
 
-// Faces are usually nearer the top of a tall picture.
-private const val SPACE_ABOVE_DIVISOR = 3
 private const val QUARTER_TURN = 90f
 private const val HALF_TURN = 180f
 private const val THREE_QUARTER_TURN = 270f
 
-internal fun squarePhoto(
+internal fun croppedPhoto(
     resolver: ContentResolver,
     uri: Uri,
+    shape: PhotoShape,
 ): DomainResult<ByteArray> =
     try {
         resolver
-            .decodeSmall(uri)
+            .decodeSmall(uri, shape)
             ?.turned(resolver.orientationOf(uri))
-            ?.toSquareJpeg()
+            ?.toJpeg(shape)
             ?.let { DomainResult.Success(it) } ?: unreadablePhoto()
     } catch (_: IOException) {
         unreadablePhoto()
@@ -36,10 +36,13 @@ internal fun squarePhoto(
         unreadablePhoto()
     }
 
-private fun ContentResolver.decodeSmall(uri: Uri): Bitmap? {
+private fun ContentResolver.decodeSmall(
+    uri: Uri,
+    shape: PhotoShape,
+): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-    val sample = (minOf(bounds.outWidth, bounds.outHeight) / PHOTO_PIXELS).coerceAtLeast(1)
+    val sample = (minOf(bounds.outWidth, bounds.outHeight) / maxOf(shape.width, shape.height)).coerceAtLeast(1)
     val options = BitmapFactory.Options().apply { inSampleSize = sample }
     return openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }
@@ -77,22 +80,24 @@ private val MIRRORED =
         ExifInterface.ORIENTATION_TRANSVERSE,
     )
 
-private fun Bitmap.toSquareJpeg(): ByteArray {
-    val side = minOf(width, height)
-    val left = (width - side) / 2
-    val top = (height - side) / SPACE_ABOVE_DIVISOR
-    val square = Bitmap.createBitmap(PHOTO_PIXELS, PHOTO_PIXELS, Bitmap.Config.ARGB_8888)
-    Canvas(square).apply {
+private fun Bitmap.toJpeg(shape: PhotoShape): ByteArray {
+    val scale = maxOf(shape.width.toFloat() / width, shape.height.toFloat() / height)
+    val keptWidth = (shape.width / scale).roundToInt().coerceIn(1, width)
+    val keptHeight = (shape.height / scale).roundToInt().coerceIn(1, height)
+    val left = (width - keptWidth) / 2
+    val top = (height - keptHeight) / shape.spaceAboveDivisor
+    val cropped = Bitmap.createBitmap(shape.width, shape.height, Bitmap.Config.ARGB_8888)
+    Canvas(cropped).apply {
         drawColor(Color.WHITE)
         drawBitmap(
-            this@toSquareJpeg,
-            Rect(left, top, left + side, top + side),
-            Rect(0, 0, PHOTO_PIXELS, PHOTO_PIXELS),
+            this@toJpeg,
+            Rect(left, top, left + keptWidth, top + keptHeight),
+            Rect(0, 0, shape.width, shape.height),
             Paint(Paint.FILTER_BITMAP_FLAG),
         )
     }
     return ByteArrayOutputStream().use { bytes ->
-        square.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY_PERCENT, bytes)
+        cropped.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY_PERCENT, bytes)
         bytes.toByteArray()
     }
 }
