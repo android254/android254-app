@@ -177,6 +177,7 @@ private fun TopicGroupKind.label(): StringResource =
 private fun EditTopicsProblem.message(): String =
     when (this) {
         EditTopicsProblem.SaveFailed -> stringResource(Android254Strings.TopicsSheetSaveFailed)
+        EditTopicsProblem.ServerFailed -> stringResource(Android254Strings.ServerError)
         EditTopicsProblem.NameRejected -> stringResource(Android254Strings.TopicsSheetNameInvalid)
         EditTopicsProblem.TooManyTopics -> stringResource(Android254Strings.TopicsSheetLimit, MAX_TOPICS)
         EditTopicsProblem.TooManyOwnTopics -> stringResource(Android254Strings.TopicsSheetOwnLimit, MAX_CUSTOM_TOPICS)
@@ -199,6 +200,7 @@ private class EditTopicsStateProvider : PreviewParameterProvider<EditTopicsUiSta
             loaded,
             loaded.copy(query = "Gradle plugins"),
             loaded.copy(problem = EditTopicsProblem.SaveFailed),
+            loaded.copy(problem = EditTopicsProblem.ServerFailed),
             EditTopicsUiState(),
         )
 }

@@ -10,7 +10,9 @@ sealed interface TalkDetailsUiState {
     data object Loading : TalkDetailsUiState
 
     /** The submission could not be read, or doesn't exist. Retry reads it again. */
-    data object Error : TalkDetailsUiState
+    data class Error(
+        val offline: Boolean,
+    ) : TalkDetailsUiState
 
     /**
      * The submission, read-only.
@@ -109,6 +111,8 @@ enum class TalkDetailsMessage {
     Deleted,
 
     DeleteFailed,
+
+    ServerFailed,
 
     DeleteRefused,
 }

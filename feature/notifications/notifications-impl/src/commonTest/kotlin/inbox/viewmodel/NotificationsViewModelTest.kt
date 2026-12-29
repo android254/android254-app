@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.notifications.Notification
 import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.core.domain.notifications.NotificationType
 import ke.kotlinke.android254.core.domain.notifications.models.NotificationCategoryDomain
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
@@ -109,6 +110,10 @@ class NotificationsViewModelTest {
                 viewModel.effects.flow.first(),
             )
             assertEquals(2, viewModel.state.value.unreadCount)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(NotificationsEvent.MarkAllReadClicked)
+            assertEquals(NotificationsEffect.ShowMessage(NotificationsMessage.ServerFailed), viewModel.effects.flow.first())
             assertFalse(viewModel.state.value.markingAllRead)
         }
 
@@ -171,9 +176,11 @@ class NotificationsViewModelTest {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.onEvent(NotificationsEvent.PullRefreshFailed)
-
+            viewModel.onEvent(NotificationsEvent.PullRefreshFailed(offline = true))
             assertEquals(NotificationsEffect.ShowMessage(NotificationsMessage.RefreshFailed), viewModel.effects.flow.first())
+
+            viewModel.onEvent(NotificationsEvent.PullRefreshFailed(offline = false))
+            assertEquals(NotificationsEffect.ShowMessage(NotificationsMessage.ServerFailed), viewModel.effects.flow.first())
         }
 
     @Test

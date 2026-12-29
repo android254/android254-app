@@ -357,7 +357,7 @@ class HomeViewModel(
         viewModelScope.launch {
             attempts.flatMapLatest { chapterRepository.observeShownChapter() }.collectLatest { chapter ->
                 chapter.onSuccess { showChapter(it) }
-                chapter.onFailure { setState { copy(loading = false, failed = true) } }
+                chapter.onFailure { error -> setState { copy(loading = false, failed = true, unreachable = error == DomainError.Network) } }
                 chapter.getOrNull()?.let { observeChapter(it.id) }
             }
         }
@@ -387,8 +387,15 @@ class HomeViewModel(
                 eventRepository.observeNextEvent(chapterId)
             }
         results.collectLatest { result ->
-            result.onFailure {
-                setState { copy(loading = false, failed = true, nextMeetup = nextMeetup?.takeUnless { it.eventId == meetupQuery.value.endedId?.value }) }
+            result.onFailure { error ->
+                setState {
+                    copy(
+                        loading = false,
+                        failed = true,
+                        unreachable = error == DomainError.Network,
+                        nextMeetup = nextMeetup?.takeUnless { it.eventId == meetupQuery.value.endedId?.value },
+                    )
+                }
             }
             result.onSuccess { event ->
                 setState {

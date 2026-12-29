@@ -7,7 +7,9 @@ import ke.kotlinke.android254.core.domain.rules.Phase
 sealed interface SessionDetailUiState {
     data object Loading : SessionDetailUiState
 
-    data object Error : SessionDetailUiState
+    data class Error(
+        val offline: Boolean,
+    ) : SessionDetailUiState
 
     data class Content(
         val session: Session,

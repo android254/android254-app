@@ -63,7 +63,11 @@ class ConnectionRequestsViewModelTest {
         runTest {
             val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
             val harness = harness(conditions = conditions)
-            assertEquals(ConnectionRequestsUiState.Error, harness.viewModel.state.value)
+            assertEquals(ConnectionRequestsUiState.Error(offline = true), harness.viewModel.state.value)
+
+            conditions.set(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+            harness.viewModel.onEvent(ConnectionRequestsEvent.Retry)
+            assertEquals(ConnectionRequestsUiState.Error(offline = false), harness.viewModel.state.value)
 
             conditions.set(FakeConditionsState())
             harness.viewModel.onEvent(ConnectionRequestsEvent.Retry)

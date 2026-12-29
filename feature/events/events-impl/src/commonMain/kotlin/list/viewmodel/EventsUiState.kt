@@ -99,6 +99,7 @@ data class EventsUiState(
     val rsvpedEventIds: Set<EventId> = emptySet(),
     val refreshing: Boolean = false,
     val refreshFailed: Boolean = false,
+    val offline: Boolean = false,
     val dateChosen: Boolean = false,
     val now: Instant,
     val isOrganiser: Boolean = false,
@@ -153,7 +154,7 @@ data class EventsUiState(
         }
 
     val isLoading get() = homeChapterLoading || (windowEvents.isEmpty() && refreshing)
-    val isOffline get() = refreshFailed && windowEvents.isNotEmpty()
+    val isStale get() = refreshFailed && windowEvents.isNotEmpty()
     val isError get() = homeChapterError || (refreshFailed && windowEvents.isEmpty())
     val isEmptyDay get() = !isLoading && !isError && selectedEvents.isEmpty()
 }

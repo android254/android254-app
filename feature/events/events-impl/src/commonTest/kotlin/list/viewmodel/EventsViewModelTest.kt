@@ -188,7 +188,8 @@ class EventsViewModelTest {
 
             runCurrent()
 
-            assertTrue(viewModel.state.value.isOffline)
+            assertTrue(viewModel.state.value.isStale)
+            assertTrue(viewModel.state.value.offline)
             assertFalse(viewModel.state.value.isError)
             assertFalse(viewModel.state.value.isLoading)
             assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
@@ -203,8 +204,24 @@ class EventsViewModelTest {
             runCurrent()
 
             assertTrue(viewModel.state.value.isError)
-            assertFalse(viewModel.state.value.isOffline)
+            assertTrue(viewModel.state.value.offline)
+            assertFalse(viewModel.state.value.isStale)
             assertFalse(viewModel.state.value.isEmptyDay)
+        }
+
+    @Test
+    fun `a refresh the server refuses is not blamed on the connection`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            val withoutCache = viewModel(FakeEventRepository(events = emptyList(), sessions = emptyList(), conditions = conditions))
+            val withCache = viewModel(FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList(), conditions = conditions))
+
+            runCurrent()
+
+            assertTrue(withoutCache.state.value.isError)
+            assertFalse(withoutCache.state.value.offline)
+            assertTrue(withCache.state.value.isStale)
+            assertFalse(withCache.state.value.offline)
         }
 
     @Test
@@ -233,7 +250,7 @@ class EventsViewModelTest {
             runCurrent()
             viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 24)))
 
-            assertTrue(viewModel.state.value.isOffline)
+            assertTrue(viewModel.state.value.isStale)
             assertTrue(viewModel.state.value.isEmptyDay)
             assertEquals(LocalDate(2027, 1, 27), viewModel.state.value.nextEventDate)
         }

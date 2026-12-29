@@ -204,6 +204,17 @@ class HomeViewModelTest {
 
         assertFalse(state.loading)
         assertTrue(state.failed)
+        assertTrue(state.unreachable)
+    }
+
+    @Test
+    fun `a read the server refuses is not blamed on the connection`() {
+        val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+
+        val state = viewModel(conditions = conditions).state.value
+
+        assertTrue(state.failed)
+        assertFalse(state.unreachable)
     }
 
     @Test

@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -133,9 +134,9 @@ class ProfileViewModel(
                             member = me
                             setState { copy(account = auth.email?.ifBlank { null } ?: "@${me.githubHandle}") }
                             show()
-                        }.onFailure {
+                        }.onFailure { error ->
                             if (member == null) {
-                                setState { copy(loading = false, failed = true) }
+                                setState { copy(loading = false, failed = true, offline = error == DomainError.Network) }
                             }
                         }
                 }
@@ -150,9 +151,9 @@ class ProfileViewModel(
                 activityRepository.observeActivity().collect { result ->
                     result
                         .onSuccess(::onActivity)
-                        .onFailure {
+                        .onFailure { error ->
                             if (activity == null) {
-                                setState { copy(activityFailed = true) }
+                                setState { copy(activityFailed = true, activityOffline = error == DomainError.Network) }
                             }
                         }
                 }

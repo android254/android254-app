@@ -68,7 +68,7 @@ class TicketViewModel(
         val source: Flow<DomainResult<T>?> = this
         return source
             .onStart { emit(null) }
-            .catch { emit(DomainResult.Failure(DomainError.Network)) }
+            .catch { emit(DomainResult.Failure(DomainError.Unknown(it.message))) }
     }
 
     private fun publish(
@@ -92,8 +92,10 @@ class TicketViewModel(
             }
 
             ticketResult is DomainResult.Failure || eventResult is DomainResult.Failure -> {
-                setState { TicketUiState.Error }
+                setState { TicketUiState.Error(offline = ticketResult.isOffline() || eventResult.isOffline()) }
             }
         }
     }
+
+    private fun DomainResult<*>?.isOffline(): Boolean = this is DomainResult.Failure && error == DomainError.Network
 }

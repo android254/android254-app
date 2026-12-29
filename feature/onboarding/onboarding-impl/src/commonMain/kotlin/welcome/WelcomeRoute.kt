@@ -22,8 +22,10 @@ fun WelcomeRoute() {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
-    val githubFailed = stringResource(Android254Strings.OnboardingWelcomeGithubFailed)
-    val guestFailed = stringResource(Android254Strings.OnboardingWelcomeGuestFailed)
+    val githubUnreachable = stringResource(Android254Strings.OnboardingWelcomeGithubFailed)
+    val signInFailed = stringResource(Android254Strings.ProfileSignInFailed)
+    val guestUnreachable = stringResource(Android254Strings.OnboardingWelcomeGuestFailed)
+    val serverError = stringResource(Android254Strings.ServerError)
     val retry = stringResource(Android254Strings.OnboardingWelcomeRetry)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -34,8 +36,10 @@ fun WelcomeRoute() {
             is WelcomeEffect.ShowError -> {
                 val (message, retryEvent) =
                     when (effect.message) {
-                        WelcomeMessage.GithubFailed -> githubFailed to WelcomeEvent.ContinueWithGithub
-                        WelcomeMessage.GuestFailed -> guestFailed to WelcomeEvent.ExploreAsGuest
+                        WelcomeMessage.GithubUnreachable -> githubUnreachable to WelcomeEvent.ContinueWithGithub
+                        WelcomeMessage.SignInFailed -> signInFailed to WelcomeEvent.ContinueWithGithub
+                        WelcomeMessage.GuestUnreachable -> guestUnreachable to WelcomeEvent.ExploreAsGuest
+                        WelcomeMessage.GuestFailed -> serverError to WelcomeEvent.ExploreAsGuest
                     }
                 toasts.show(
                     ToastMessage(

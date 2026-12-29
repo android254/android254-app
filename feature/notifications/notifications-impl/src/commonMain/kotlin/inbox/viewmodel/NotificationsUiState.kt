@@ -24,7 +24,7 @@ enum class NotificationsFilter(
     Mentors(NotificationCategoryDomain.Mentorship),
 }
 
-enum class NotificationsMessage { MarkAllReadFailed, RefreshFailed }
+enum class NotificationsMessage { MarkAllReadFailed, RefreshFailed, ServerFailed }
 
 sealed interface NotificationsEvent {
     data class FilterPicked(
@@ -37,7 +37,9 @@ sealed interface NotificationsEvent {
 
     data object MarkAllReadClicked : NotificationsEvent
 
-    data object PullRefreshFailed : NotificationsEvent
+    data class PullRefreshFailed(
+        val offline: Boolean,
+    ) : NotificationsEvent
 
     data object SignInClicked : NotificationsEvent
 }

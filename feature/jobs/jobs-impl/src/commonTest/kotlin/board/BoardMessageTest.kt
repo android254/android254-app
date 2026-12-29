@@ -22,7 +22,10 @@ class BoardMessageTest {
 
     @Test
     fun `a failed load while online shows the error`() {
-        assertEquals(BoardMessage.Error, boardMessage(failed, 0, "", JobFilters(), offline = false))
+        val refused = LoadState.Error(DomainException(DomainError.Unknown(null)))
+
+        assertEquals(BoardMessage.Error(unreachable = true), boardMessage(failed, 0, "", JobFilters(), offline = false))
+        assertEquals(BoardMessage.Error(unreachable = false), boardMessage(refused, 0, "", JobFilters(), offline = false))
     }
 
     @Test

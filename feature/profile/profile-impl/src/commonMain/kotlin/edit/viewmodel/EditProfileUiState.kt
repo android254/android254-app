@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 data class EditProfileUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val offline: Boolean = false,
     val avatarUrl: String? = null,
     val savedName: String = "",
     val githubHandle: String = "",
@@ -81,11 +82,15 @@ sealed interface EditProfileEffect {
 
     data object Saved : EditProfileEffect
 
-    data object SaveFailed : EditProfileEffect
+    data class SaveFailed(
+        val offline: Boolean,
+    ) : EditProfileEffect
 
     data object PhotoSaved : EditProfileEffect
 
-    data object PhotoFailed : EditProfileEffect
+    data class PhotoFailed(
+        val offline: Boolean,
+    ) : EditProfileEffect
 
     data object PhotoUnreadable : EditProfileEffect
 }

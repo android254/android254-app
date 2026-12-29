@@ -91,7 +91,7 @@ class JobDetailViewModel(
                             }
 
                             is DomainResult.Failure -> {
-                                setState { JobDetailUiState.Error }
+                                setState { JobDetailUiState.Error(offline = job.error == DomainError.Network) }
                             }
                         }
                     }

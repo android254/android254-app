@@ -91,7 +91,12 @@ class TicketViewModelTest {
             val viewModel = viewModel(conditions = conditions)
             runCurrent()
 
-            assertEquals(TicketUiState.Error, viewModel.state.value)
+            assertEquals(TicketUiState.Error(offline = true), viewModel.state.value)
+
+            conditions.set(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+            runCurrent()
+
+            assertEquals(TicketUiState.Error(offline = false), viewModel.state.value)
         }
 
     @Test
@@ -144,7 +149,7 @@ class TicketViewModelTest {
                 )
             runCurrent()
 
-            assertEquals(TicketUiState.Error, viewModel.state.value)
+            assertEquals(TicketUiState.Error(offline = true), viewModel.state.value)
         }
 
     @Test
@@ -157,7 +162,7 @@ class TicketViewModelTest {
                 )
             runCurrent()
 
-            assertEquals(TicketUiState.Error, viewModel.state.value)
+            assertEquals(TicketUiState.Error(offline = true), viewModel.state.value)
         }
 
     @Test

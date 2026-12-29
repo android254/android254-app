@@ -243,6 +243,7 @@ class SettingsViewModelTest {
         val viewModel = viewModel()
 
         assertTrue(viewModel.state.value.failed)
+        assertTrue(viewModel.state.value.offline)
         assertNull(viewModel.state.value.profile)
 
         viewModel.onEvent(SettingsEvent.ThemePicked(ThemeDomain.Light))
@@ -276,6 +277,30 @@ class SettingsViewModelTest {
         assertFalse(viewModel.state.value.confirmDelete)
         assertNull(session.signedInMemberId)
     }
+
+    @Test
+    fun `failures on the server's side are not blamed on the connection`() =
+        runTest {
+            conditions.set(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+            assertFalse(viewModel().state.value.offline)
+
+            conditions.set(FakeConditionsState())
+            val viewModel = viewModel()
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            val changes =
+                listOf(
+                    SettingsEvent.NetworkPicked(showInNetwork = false),
+                    SettingsEvent.ChapterPicked(viewModel.chapter("Mombasa")),
+                    SettingsEvent.DeleteConfirmed,
+                )
+
+            changes.forEach { change ->
+                viewModel.onEvent(change)
+
+                assertEquals(SettingsEffect.ShowMessage(SettingsMessage.ServerFailed), viewModel.effects.flow.first())
+            }
+            assertEquals(me.id, session.signedInMemberId)
+        }
 
     @Test
     fun `a failed deletion keeps the member signed in and says so`() =

@@ -12,8 +12,8 @@ import org.jetbrains.compose.resources.StringResource
 object Android254Strings {
     val TabHome: StringResource get() = Res.string.tab_home
     val TabEvents: StringResource get() = Res.string.tab_events
+    val ServerError: StringResource get() = Res.string.server_error
     val EventsTitle: StringResource get() = Res.string.events_title
-    val EventsMyChapter: StringResource get() = Res.string.events_my_chapter
     val EventsUpcoming: StringResource get() = Res.string.events_upcoming
     val EventsPast: StringResource get() = Res.string.events_past
     val EventsMonth: StringResource get() = Res.string.events_month
@@ -1104,7 +1104,6 @@ object Android254Strings {
     val OrganiseRsvpd: PluralStringResource get() = Res.plurals.organise_rsvpd
     val OrganiseErrorTitle: StringResource get() = Res.string.organise_error_title
     val OrganiseErrorBody: StringResource get() = Res.string.organise_error_body
-    val OrganiseServerError: StringResource get() = Res.string.organise_server_error
     val OrganiseTryAgain: StringResource get() = Res.string.organise_try_again
     val OrganiseRefreshFailed: StringResource get() = Res.string.organise_refresh_failed
     val OrganiseCalendarTitle: StringResource get() = Res.string.organise_calendar_title

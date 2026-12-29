@@ -19,7 +19,9 @@ sealed interface JobDetailUiState {
     data object Loading : JobDetailUiState
 
     /** The job could not be read, or doesn't exist. Retry reads it again. */
-    data object Error : JobDetailUiState
+    data class Error(
+        val offline: Boolean,
+    ) : JobDetailUiState
 
     /**
      * The job, read-only apart from the saved state.

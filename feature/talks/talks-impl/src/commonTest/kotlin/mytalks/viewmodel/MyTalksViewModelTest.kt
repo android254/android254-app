@@ -143,6 +143,11 @@ class MyTalksViewModelTest {
             viewModel.onEvent(MyTalksEvent.DeleteConfirmed)
             assertEquals(MyTalksEffect.ShowToast(MyTalksMessage.DeleteFailed), viewModel.effects.flow.first())
 
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(MyTalksEvent.DeleteClicked(accepted))
+            viewModel.onEvent(MyTalksEvent.DeleteConfirmed)
+            assertEquals(MyTalksEffect.ShowToast(MyTalksMessage.ServerFailed), viewModel.effects.flow.first())
+
             conditions.set(FakeConditionsState())
             viewModel.onEvent(MyTalksEvent.DeleteClicked(accepted))
             viewModel.onEvent(MyTalksEvent.DeleteConfirmed)

@@ -30,6 +30,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.people.impl.connect.ConnectRequestSheetContent
 import ke.kotlinke.android254.feature.people.impl.connectionrequests.BlockMemberDialog
@@ -96,11 +97,11 @@ internal fun MemberProfileContent(
                 ProfileSkeleton(Modifier.padding(padding).padding(top = Android254Theme.spacing.space16))
             }
 
-            MemberProfileUiState.Error -> {
+            is MemberProfileUiState.Error -> {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.PeopleProfileErrorTitle),
-                    body = stringResource(Android254Strings.PeopleProfileErrorBody),
+                    body = failureText(state.offline, whenOffline = Android254Strings.PeopleProfileErrorBody),
                     actionLabel = stringResource(Android254Strings.PeopleTryAgain),
                     onAction = { onEvent(MemberProfileEvent.Retry) },
                     modifier = Modifier.padding(padding).fillMaxSize(),
@@ -253,6 +254,7 @@ private fun ConnectSheet(
             onNoteChange = { onEvent(MemberProfileEvent.NoteChanged(it)) },
             sending = sheet.sending,
             failed = sheet.failed,
+            offline = sheet.offline,
             onSend = { onEvent(MemberProfileEvent.SendRequest) },
             onCancel = { onEvent(MemberProfileEvent.CancelSheet) },
         )
@@ -320,7 +322,8 @@ private class MemberProfilePreviewProvider : PreviewParameterProvider<MemberProf
             previewNotConnected.copy(blocking = true),
             previewNotConnected.copy(isMe = true, canReportOrBlock = false),
             MemberProfileUiState.Loading,
-            MemberProfileUiState.Error,
+            MemberProfileUiState.Error(offline = true),
+            MemberProfileUiState.Error(offline = false),
         )
 }
 

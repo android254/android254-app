@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -66,7 +67,9 @@ class SettingsViewModel(
                     memberRepository.observeMe().collect { result ->
                         result
                             .onSuccess(::showMember)
-                            .onFailure { setState { copy(loading = false, failed = profile == null) } }
+                            .onFailure { error ->
+                                setState { copy(loading = false, failed = profile == null, offline = error == DomainError.Network) }
+                            }
                     }
                 }
                 launch {
@@ -109,7 +112,7 @@ class SettingsViewModel(
             memberRepository
                 .updateProfile(me.toProfileUpdate().copy(showInNetwork = showInNetwork))
                 .onSuccess(::showMember)
-                .onFailure { sendEffect(SettingsEffect.ShowMessage(SettingsMessage.NetworkFailed)) }
+                .onFailure { showFailure(it, SettingsMessage.NetworkFailed) }
             setState { copy(savingNetwork = false) }
         }
     }
@@ -133,7 +136,7 @@ class SettingsViewModel(
             chapterRepository
                 .setHomeChapter(chapter.id)
                 .onSuccess { setState { copy(homeChapter = chapter) } }
-                .onFailure { sendEffect(SettingsEffect.ShowMessage(SettingsMessage.ChapterFailed)) }
+                .onFailure { showFailure(it, SettingsMessage.ChapterFailed) }
             setState { copy(savingChapter = false) }
         }
     }
@@ -150,9 +153,16 @@ class SettingsViewModel(
         viewModelScope.launch {
             accountRepository.deleteAccount().onFailure {
                 setState { copy(deleting = false) }
-                sendEffect(SettingsEffect.ShowMessage(SettingsMessage.DeleteFailed))
+                showFailure(it, SettingsMessage.DeleteFailed)
             }
         }
+    }
+
+    private fun showFailure(
+        error: DomainError,
+        whenOffline: SettingsMessage,
+    ) {
+        sendEffect(SettingsEffect.ShowMessage(whenOffline.takeIf { error == DomainError.Network } ?: SettingsMessage.ServerFailed))
     }
 }
 

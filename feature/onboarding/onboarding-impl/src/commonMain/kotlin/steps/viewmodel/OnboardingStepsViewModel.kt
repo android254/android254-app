@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -124,7 +125,7 @@ class OnboardingStepsViewModel(
             topicRepository
                 .setMyTopics(state.value.savedTopicIds)
                 .onSuccess { setState { copy(topicsSaved = true) } }
-                .onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.TopicsSaveFailed)) }
+                .onFailure { showSaveFailure(it, OnboardingStepsMessage.TopicsSaveFailed) }
             setState { copy(saving = false) }
         }
     }
@@ -135,9 +136,17 @@ class OnboardingStepsViewModel(
             chapterRepository
                 .setHomeChapter(id)
                 .onSuccess { moveBy(1) }
-                .onFailure { sendEffect(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.ChapterSaveFailed)) }
+                .onFailure { showSaveFailure(it, OnboardingStepsMessage.ChapterSaveFailed) }
             setState { copy(saving = false) }
         }
+    }
+
+    private fun showSaveFailure(
+        error: DomainError,
+        whenOffline: OnboardingStepsMessage,
+    ) {
+        val message = whenOffline.takeIf { error == DomainError.Network } ?: OnboardingStepsMessage.ServerFailed
+        sendEffect(OnboardingStepsEffect.ShowError(message))
     }
 
     private fun toggleTopic(id: TopicId) {

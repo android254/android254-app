@@ -250,7 +250,7 @@ class SubmitTalkViewModel(
                 }
 
                 is DomainResult.Failure -> {
-                    setState { copy(loading = false, error = true) }
+                    setState { copy(loading = false, error = true, offline = result.error == DomainError.Network) }
                 }
             }
         }
@@ -314,7 +314,7 @@ class SubmitTalkViewModel(
                 }
 
                 is DomainResult.Failure -> {
-                    setState { copy(inviteFailed = true) }
+                    setState { copy(inviteFailed = true, inviteOffline = result.error == DomainError.Network) }
                 }
             }
         }

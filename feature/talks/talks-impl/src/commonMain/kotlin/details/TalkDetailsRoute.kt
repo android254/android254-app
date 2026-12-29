@@ -28,6 +28,7 @@ internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
     val deletedMessage = stringResource(Android254Strings.TalksDeleteDeleted)
     val deleteFailedMessage = stringResource(Android254Strings.TalksDeleteFailed)
     val deleteRefusedMessage = stringResource(Android254Strings.TalksDeleteAccepted)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is TalkDetailsEffect.Navigate -> {
@@ -54,6 +55,8 @@ internal fun TalkDetailsRoute(submissionId: TalkSubmissionId) {
                     TalkDetailsMessage.ReuseFailed -> toasts.show(ToastMessage(message = reuseFailedMessage, tone = ToastTone.Error))
 
                     TalkDetailsMessage.DeleteFailed -> toasts.show(ToastMessage(message = deleteFailedMessage, tone = ToastTone.Error))
+
+                    TalkDetailsMessage.ServerFailed -> toasts.show(ToastMessage(message = serverErrorMessage, tone = ToastTone.Error))
 
                     TalkDetailsMessage.DeleteRefused -> toasts.show(ToastMessage(message = deleteRefusedMessage, tone = ToastTone.Error))
                 }

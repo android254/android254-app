@@ -54,7 +54,7 @@ class SessionDetailViewModel(
                     val result = outcome.getOrNull()
                     if (result == null) {
                         if (session.value == null) {
-                            setState { SessionDetailUiState.Error }
+                            setState { SessionDetailUiState.Error(offline = false) }
                         }
                         return@collect
                     }
@@ -65,9 +65,9 @@ class SessionDetailViewModel(
                         }.onFailure {
                             if (it is DomainError.NotFound) {
                                 session.value = null
-                                setState { SessionDetailUiState.Error }
-                            } else if (session.value == null) {
-                                setState { SessionDetailUiState.Error }
+                            }
+                            if (session.value == null) {
+                                setState { SessionDetailUiState.Error(offline = it == DomainError.Network) }
                             }
                         }
                 }

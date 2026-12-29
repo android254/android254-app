@@ -190,7 +190,7 @@ class EventsViewModel(
                         if (changed) {
                             refresh(chapter.id)
                         }
-                    }.onFailure {
+                    }.onFailure { error ->
                         refreshJob?.cancel()
                         homeChapter.value = null
                         setState {
@@ -198,6 +198,7 @@ class EventsViewModel(
                                 homeChapter = null,
                                 homeChapterLoading = false,
                                 homeChapterError = true,
+                                offline = error == DomainError.Network,
                                 windowEvents = emptyList(),
                                 workshopEventIds = emptySet(),
                                 rsvpedEventIds = emptySet(),
@@ -278,8 +279,8 @@ class EventsViewModel(
                     .onSuccess {
                         setState { copy(refreshing = false, refreshFailed = false) }
                         settleAfterRefresh()
-                    }.onFailure {
-                        setState { copy(refreshing = false, refreshFailed = true) }
+                    }.onFailure { error ->
+                        setState { copy(refreshing = false, refreshFailed = true, offline = error == DomainError.Network) }
                         settleAfterRefresh()
                     }
             }

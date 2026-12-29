@@ -69,6 +69,7 @@ enum class TopicGroupKind {
 
 enum class EditTopicsProblem {
     SaveFailed,
+    ServerFailed,
     NameRejected,
     TooManyTopics,
     TooManyOwnTopics,

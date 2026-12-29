@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -45,11 +46,7 @@ internal fun seatsLabel(
     }
 
 @Composable
-internal fun loadFailedBody(offline: Boolean): String =
-    when {
-        offline -> stringResource(Android254Strings.OrganiseErrorBody)
-        else -> stringResource(Android254Strings.OrganiseServerError)
-    }
+internal fun loadFailedBody(offline: Boolean): String = failureText(offline, whenOffline = Android254Strings.OrganiseErrorBody)
 
 @Android254ComponentPreviews
 @Composable

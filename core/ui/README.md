@@ -175,6 +175,7 @@ Every string the app shows lives in `core/ui/composeResources/values/strings.xml
 
 - Read a string only through `Android254Strings`, such as `Android254Strings.TabHome`. Never call `Res.string` outside `core/ui/src/resources/`.
 - To add a string, add a snake_case key to `strings.xml`, then an accessor in PascalCase to `Android254Strings`, such as `profile_sign_out` and `ProfileSignOut`.
+- Only blame the connection when the server couldn't be reached. For an error body, call `failureText(offline, whenOffline = …)` (`resources/FailureText.kt`), which returns the connection text when `offline` is true and the shared `Android254Strings.ServerError` otherwise. For a toast, use `ServerError` for every failure that isn't `DomainError.Network`.
 - Labels wrap rather than truncate, so every text must still fit when the translation is longer. This keeps the app ready for Swahili (`sw`).
 
 ```kotlin
@@ -336,7 +337,8 @@ Pressed draws a 10% state layer, and focus draws the shared focus ring (see [Foc
 
 Overloads and parameters:
 
-- `Chip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: ChipStyle = ChipStyle.Assist, selected: Boolean = false, enabled: Boolean = true, leadingIcon: DrawableResource? = null, count: String? = null)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`, for any style. `count` shows only for `Topic`, and is ignored for the others.
+- `onClick = null` draws the same pill as a label: it can't be pressed or focused, and TalkBack doesn't call it a button. Use it for topics that only describe something. Never pass an empty `{}`.
+- `Chip(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, style: ChipStyle = ChipStyle.Assist, selected: Boolean = false, enabled: Boolean = true, leadingIcon: DrawableResource? = null, count: String? = null)`: the default. `leadingIcon` comes from `Android254Icons` and is drawn at `iconMd`, for any style. `count` shows only for `Topic`, and is ignored for the others.
 - `Chip(label, onClick, colors: ButtonColorsSpec, labelStyle: TextStyle, insets: ChipInsets, modifier, leadingIcon, showCheck, selected: Boolean?, count, countColors: ChipCountColors?, enabled)`: the styled overload, for colours Figma doesn't draw. `ChipStyle.colors(selected, colorScheme)` returns the colours for each style, and `ChipStyle.countColors`, `labelStyle` and `insets` return the rest.
 - Pure mappers, all unit-tested in `ChipTest`: `allowsSelected()`, `showsCheck(selected)`, `showsCount()`, `colors`, `countColors`, `labelStyle` and `insets`.
 - Pass `selected = null` to the styled overload for a plain chip. Pass a boolean for a toggle, which exposes its checked state through `selectable`. The typed overload sets this for you.

@@ -21,6 +21,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.ListItem
@@ -34,6 +35,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.people.impl.connections.viewmodel.ConnectionModel
 import ke.kotlinke.android254.feature.people.impl.connections.viewmodel.ConnectionsEvent
@@ -87,7 +89,13 @@ internal fun ConnectionsContent(
                 }
 
                 refresh is LoadState.Error -> {
-                    centred { ConnectionsError(offline = offline, onRetry = { connections.retry() }) }
+                    centred {
+                        ConnectionsError(
+                            offline = offline,
+                            unreachable = offline || refresh.error.isNetworkFailure(),
+                            onRetry = { connections.retry() },
+                        )
+                    }
                 }
 
                 else -> {
@@ -117,6 +125,7 @@ private fun LazyListScope.centred(content: @Composable () -> Unit) {
 @Composable
 private fun ConnectionsError(
     offline: Boolean,
+    unreachable: Boolean,
     onRetry: () -> Unit,
 ) {
     StateMessage(
@@ -126,7 +135,7 @@ private fun ConnectionsError(
                 false -> StateMessageType.Error
             },
         title = stringResource(Android254Strings.PeopleConnectionsErrorTitle),
-        body = stringResource(Android254Strings.PeopleConnectionsErrorBody),
+        body = failureText(unreachable, whenOffline = Android254Strings.PeopleConnectionsErrorBody),
         actionLabel = stringResource(Android254Strings.PeopleTryAgain),
         onAction = onRetry,
         modifier = Modifier.fillMaxWidth(),

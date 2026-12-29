@@ -229,6 +229,10 @@ class OnboardingStepsViewModelTest {
                 viewModel.effects.flow.first(),
             )
             assertEquals(OnboardingStep.Emerging, viewModel.state.value.step)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+            assertEquals(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.ServerFailed), viewModel.effects.flow.first())
             assertFalse(viewModel.state.value.topicsSaved)
             assertFalse(viewModel.state.value.saving)
         }
@@ -345,6 +349,10 @@ class OnboardingStepsViewModelTest {
                 OnboardingStepsEffect.ShowError(OnboardingStepsMessage.ChapterSaveFailed),
                 viewModel.effects.flow.first(),
             )
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(OnboardingStepsEvent.Continue)
+            assertEquals(OnboardingStepsEffect.ShowError(OnboardingStepsMessage.ServerFailed), viewModel.effects.flow.first())
             assertEquals(OnboardingStep.Chapter, viewModel.state.value.step)
             assertFalse(viewModel.state.value.saving)
         }

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvitation
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -87,7 +88,7 @@ class PanelInviteViewModel(
                         }
 
                         is DomainResult.Failure -> {
-                            setState { PanelInviteUiState.Error }
+                            setState { PanelInviteUiState.Error(offline = result.error == DomainError.Network) }
                         }
                     }
                 }

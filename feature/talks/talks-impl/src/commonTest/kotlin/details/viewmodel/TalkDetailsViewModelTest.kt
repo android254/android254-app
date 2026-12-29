@@ -88,7 +88,7 @@ class TalkDetailsViewModelTest {
         runTest {
             val viewModel = viewModel(Fixtures.acceptedTalk, id = TalkSubmissionId("missing"))
 
-            assertEquals(TalkDetailsUiState.Error, viewModel.state.value)
+            assertEquals(TalkDetailsUiState.Error(offline = false), viewModel.state.value)
         }
 
     @Test
@@ -96,7 +96,7 @@ class TalkDetailsViewModelTest {
         runTest {
             val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
             val viewModel = viewModel(Fixtures.acceptedTalk, conditions = conditions)
-            assertEquals(TalkDetailsUiState.Error, viewModel.state.value)
+            assertEquals(TalkDetailsUiState.Error(offline = true), viewModel.state.value)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(TalkDetailsEvent.Retry)
@@ -254,6 +254,11 @@ class TalkDetailsViewModelTest {
             viewModel.onEvent(TalkDetailsEvent.DeleteConfirmed)
 
             assertEquals(TalkDetailsEffect.ShowToast(TalkDetailsMessage.DeleteFailed), viewModel.effects.flow.first())
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(TalkDetailsEvent.DeleteClicked)
+            viewModel.onEvent(TalkDetailsEvent.DeleteConfirmed)
+            assertEquals(TalkDetailsEffect.ShowToast(TalkDetailsMessage.ServerFailed), viewModel.effects.flow.first())
             assertEquals(talk, loaded(viewModel).submission)
             assertFalse(loaded(viewModel).deleting)
         }

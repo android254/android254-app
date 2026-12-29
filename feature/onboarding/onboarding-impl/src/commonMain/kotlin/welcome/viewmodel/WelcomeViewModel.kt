@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.analytics.Analytics
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.legal.LegalLinksReader
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -55,7 +56,7 @@ class WelcomeViewModel(
             authRepository
                 .githubSignInUrl()
                 .onSuccess { url -> sendEffect(WelcomeEffect.OpenSignIn(url)) }
-                .onFailure { failGithubSignIn() }
+                .onFailure(::failGithubSignIn)
         }
     }
 
@@ -71,13 +72,21 @@ class WelcomeViewModel(
         authRepository
             .completeGithubSignIn(code)
             .onSuccess { trackGithub(OnboardingEvents.SIGN_IN_SUCCEEDED) }
-            .onFailure { failGithubSignIn() }
+            .onFailure(::failGithubSignIn)
         setState { copy(signingIn = false) }
     }
 
-    private fun failGithubSignIn() {
+    private fun failGithubSignIn(error: DomainError? = null) {
         trackGithub(OnboardingEvents.SIGN_IN_FAILED)
-        sendEffect(WelcomeEffect.ShowError(WelcomeMessage.GithubFailed))
+        showFailure(error, whenOffline = WelcomeMessage.GithubUnreachable, otherwise = WelcomeMessage.SignInFailed)
+    }
+
+    private fun showFailure(
+        error: DomainError?,
+        whenOffline: WelcomeMessage,
+        otherwise: WelcomeMessage,
+    ) {
+        sendEffect(WelcomeEffect.ShowError(whenOffline.takeIf { error == DomainError.Network } ?: otherwise))
     }
 
     private fun trackGithub(event: String) {
@@ -93,7 +102,7 @@ class WelcomeViewModel(
             authRepository
                 .continueAsGuest()
                 .onSuccess { analytics.trackOnboarding(OnboardingEvents.GUEST_CONTINUED) }
-                .onFailure { sendEffect(WelcomeEffect.ShowError(WelcomeMessage.GuestFailed)) }
+                .onFailure { showFailure(it, whenOffline = WelcomeMessage.GuestUnreachable, otherwise = WelcomeMessage.GuestFailed) }
             setState { copy(continuingAsGuest = false) }
         }
     }

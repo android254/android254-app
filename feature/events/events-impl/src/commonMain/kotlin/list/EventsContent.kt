@@ -81,6 +81,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.calendar.EventsCalendarMode
@@ -139,16 +140,16 @@ internal fun EventsContent(
                         StateMessage(
                             type = StateMessageType.Error,
                             title = stringResource(Android254Strings.EventsErrorTitle),
-                            body = stringResource(Android254Strings.EventsErrorBody),
+                            body = failureText(state.offline, whenOffline = Android254Strings.EventsErrorBody),
                             actionLabel = stringResource(Android254Strings.EventsTryAgain),
                             onAction = onRetry,
                         )
                     }
                 }
             } else {
-                if (state.isOffline) {
+                if (state.isStale) {
                     InlineNote(
-                        text = stringResource(Android254Strings.EventsOfflineNote),
+                        text = failureText(state.offline, whenOffline = Android254Strings.EventsOfflineNote),
                         actionLabel = stringResource(Android254Strings.EventsTryAgain),
                         onAction = onRetry,
                     )
@@ -214,7 +215,6 @@ private fun Filters(
     onEvent: (EventsEvent) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-        Chip(stringResource(Android254Strings.EventsMyChapter), onClick = {}, style = ChipStyle.Assist, leadingIcon = Android254Icons.Groups, enabled = false)
         Chip(stringResource(Android254Strings.EventsUpcoming), onClick = { onEvent(EventsEvent.SetTimeFilter(EventsTimeFilter.Upcoming)) }, style = ChipStyle.Filter, selected = timeFilter == EventsTimeFilter.Upcoming, animateSelection = false)
         Chip(stringResource(Android254Strings.EventsPast), onClick = { onEvent(EventsEvent.SetTimeFilter(EventsTimeFilter.Past)) }, style = ChipStyle.Filter, selected = timeFilter == EventsTimeFilter.Past, animateSelection = false)
     }
@@ -729,8 +729,9 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             previewState().copy(windowEvents = listOf(previewEvent(Instant.parse("2027-02-06T06:30:00Z")))),
             previewState().copy(windowEvents = emptyList()),
             previewState().copy(windowEvents = emptyList(), refreshFailed = true),
+            previewState().copy(windowEvents = emptyList(), refreshFailed = true, offline = true),
             previewState().copy(windowEvents = emptyList(), refreshing = true),
-            previewState().copy(refreshFailed = true),
+            previewState().copy(refreshFailed = true, offline = true),
             previewState().copy(selectedDate = LocalDate(2027, 1, 20)),
             previewState().copy(selectedDate = LocalDate(2027, 1, 30)),
             previewState().copy(selectedDate = LocalDate(2027, 1, 20), refreshFailed = true),
