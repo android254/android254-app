@@ -897,6 +897,98 @@ expect "DELETE /me/photo goes back to the GitHub photo" 200 '.avatarUrl == null'
 expect_photo "The removed photo is gone" "$SECOND_PHOTO?again" 400
 photo_call "$TOKEN"
 LAST_PHOTO="$(jq -r .avatarUrl <<<"$BODY")"
+
+meetup() {
+  local changes='{}'
+  [[ -n "${1:-}" ]] && changes="$1"
+  jq -nc --argjson changes "$changes" '{
+    title: "Smoke meetup", description: "A meetup made by the smoke test.", chapterId: "chp_nairobi",
+    startsAt: (now + 864000 | todate), endsAt: (now + 874800 | todate), locationType: "IN_PERSON",
+    venueId: "ven_westlands", capacity: 50, topicIds: ["top_compose"], organiserIds: []
+  } + $changes'
+}
+poster_call() {
+  STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' -X PUT "$BASE/organiser/events/$1/poster" \
+    -H "Authorization: Bearer $2" -H "Content-Type: image/png" --data-binary "@$PHOTO_FILE")"
+  BODY="$(cat /tmp/android254-smoke-body)"
+}
+calendar_has() {
+  STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' "$BASE/calendar/meetups.ics")"
+  BODY="$(jq -Rs --arg text "$2" 'contains($text)' /tmp/android254-smoke-body)"
+  expect "$1" 200 ". == $3"
+}
+
+call GET /organiser/events ""
+expect "GET /organiser/events without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /organiser/events "$GUEST_TOKEN"
+expect "GET /organiser/events as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /organiser/events "$BOLA_TOKEN"
+expect "GET /organiser/events as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST /organiser/events "$BOLA_TOKEN" "$(meetup)"
+expect "POST /organiser/events as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call GET /organiser/team "$TOKEN"
+expect "GET /organiser/team lists the organisers" 200 "[.items[].id] | index(\"$MEMBER_ID\") != null"
+call GET /organiser/venues "$TOKEN"
+expect "GET /organiser/venues lists the venues" 200 '[.items[].id] | index("ven_westlands") != null'
+call POST /organiser/events "$TOKEN" "$(meetup '{"title": ""}')"
+expect "POST /organiser/events needs a title" 422 '.field == "title"'
+call POST /organiser/events "$TOKEN" "$(meetup)" "meetup-$SUFFIX"
+expect "POST /organiser/events creates a draft" 201 \
+  "(.status == \"DRAFT\") and .createdByMe and (.organisers[0].id == \"$MEMBER_ID\") and ([.topics[].id] == [\"top_compose\"]) and (.announcedAt == null)"
+MEETUP_ID="$(jq -r .id <<<"$BODY")"
+call POST /organiser/events "$TOKEN" "$(meetup)" "meetup-$SUFFIX"
+expect "POST the same meetup again with the same key makes no second one" 201 ".id == \"$MEETUP_ID\""
+call GET "/events/$MEETUP_ID" ""
+expect "GET a draft as anyone is not found" 404 '.code == "NOT_FOUND"'
+calendar_has "The calendar leaves out drafts" "$MEETUP_ID" false
+poster_call "$MEETUP_ID" "$BOLA_TOKEN"
+expect "PUT a poster as a member is forbidden" 403 '.code == "FORBIDDEN"'
+poster_call "$MEETUP_ID" "$TOKEN"
+expect "PUT a poster saves it" 200 '.coverImageUrl | test("/storage/v1/object/public/event-posters/.+[.]png$")'
+POSTER="$(jq -r .coverImageUrl <<<"$BODY")"
+expect_photo "The poster opens" "$POSTER" 200
+call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"title": "Smoke meetup, edited"}')"
+expect "PUT /organiser/events/{id} edits the meetup" 200 ".title == \"Smoke meetup, edited\" and .coverImageUrl == \"$POSTER\""
+call POST "/organiser/events/$MEETUP_ID/publish" "$TOKEN"
+expect "POST …/publish publishes it" 200 '.status == "SCHEDULED"'
+call GET "/events/$MEETUP_ID" ""
+expect "GET the published meetup shows its topics and organisers" 200 \
+  "([.topics[].id] == [\"top_compose\"]) and (.organisers[0].id == \"$MEMBER_ID\")"
+calendar_has "The calendar has the published meetup" "SUMMARY:Smoke meetup\\, edited" true
+call PUT /me/home-chapter "$BOLA_TOKEN" '{"chapterId": "chp_nairobi"}'
+call POST "/organiser/events/$MEETUP_ID/announce" "$TOKEN"
+expect "POST …/announce tells the chapter" 200 '.notifiedCount >= 1 and .event.announcedAt != null'
+call GET /me/notifications "$BOLA_TOKEN"
+expect "A member of the chapter gets the announcement" 200 \
+  "any(.items[]; .type == \"EVENT_ANNOUNCED\" and .target.id == \"$MEETUP_ID\")"
+call POST "/organiser/events/$MEETUP_ID/announce" "$TOKEN"
+expect "POST …/announce again is a conflict" 409 '.code == "CONFLICT"'
+
+call POST /organiser/events "$TOKEN" "$(meetup "{\"title\": \"Smoke copy\", \"copiedFromEventId\": \"$MEETUP_ID\"}")"
+expect "POST a copy starts a draft with its own poster" 201 \
+  ".status == \"DRAFT\" and (.coverImageUrl | test(\"event-posters\")) and .coverImageUrl != \"$POSTER\""
+COPY_ID="$(jq -r .id <<<"$BODY")"
+COPY_POSTER="$(jq -r .coverImageUrl <<<"$BODY")"
+call DELETE "/organiser/events/$COPY_ID/poster" "$TOKEN"
+expect "DELETE …/poster removes it" 200 '.coverImageUrl == null'
+expect_photo "The copy's poster is gone" "$COPY_POSTER" 400
+expect_photo "The original's poster stays" "$POSTER?again" 200
+
+call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
+expect "POST an RSVP to the new meetup" 200 '.status.type == "GOING"'
+call DELETE "/organiser/events/$MEETUP_ID" "$TOKEN"
+expect "DELETE a meetup people have RSVP'd to is a conflict" 409 '.code == "CONFLICT"'
+call POST "/organiser/events/$MEETUP_ID/cancel" "$TOKEN"
+expect "POST …/cancel cancels it" 200 '.status == "CANCELLED"'
+calendar_has "The calendar marks it as cancelled" "SUMMARY:Cancelled: Smoke meetup" true
+call DELETE "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
+call DELETE "/organiser/events/$MEETUP_ID" "$TOKEN"
+expect "DELETE a meetup nobody is going to removes it" 204 '. == null'
+expect_photo "Its poster is gone" "$POSTER?gone" 400
+call DELETE "/organiser/events/$COPY_ID" "$TOKEN"
+expect "DELETE the draft copy" 204 '. == null'
+call GET "/organiser/events/$COPY_ID" "$TOKEN"
+expect "GET a removed meetup is not found" 404 '.code == "NOT_FOUND"'
 rm -f "$PHOTO_FILE"
 
 call DELETE /me ""

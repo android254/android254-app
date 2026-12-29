@@ -31,13 +31,13 @@ import platform.posix.memcpy
 private const val IMAGE_TYPE = "public.image"
 private const val PERCENT = 100.0
 
-// Faces are usually nearer the top of a tall picture.
-private const val SPACE_ABOVE_DIVISOR = 3
-
 @Composable
-actual fun rememberPhotoPicker(onPicked: (DomainResult<ByteArray>) -> Unit): PhotoPicker {
+actual fun rememberPhotoPicker(
+    shape: PhotoShape,
+    onPicked: (DomainResult<ByteArray>) -> Unit,
+): PhotoPicker {
     val currentOnPicked by rememberUpdatedState(onPicked)
-    return remember { IosPhotoPicker(PhotoPickerDelegate { currentOnPicked(it) }) }
+    return remember(shape) { IosPhotoPicker(PhotoPickerDelegate(shape) { currentOnPicked(it) }) }
 }
 
 // The controller holds its delegate weakly, so the picker keeps it.
@@ -56,6 +56,7 @@ private class IosPhotoPicker(
 }
 
 private class PhotoPickerDelegate(
+    private val shape: PhotoShape,
     private val onPicked: (DomainResult<ByteArray>) -> Unit,
 ) : NSObject(),
     PHPickerViewControllerDelegateProtocol {
@@ -69,7 +70,7 @@ private class PhotoPickerDelegate(
             val photo =
                 data
                     ?.let { UIImage.imageWithData(it) }
-                    ?.toSquareJpeg()
+                    ?.toJpeg(shape)
                     ?.let { DomainResult.Success(it) } ?: unreadablePhoto()
             dispatch_async(dispatch_get_main_queue()) { onPicked(photo) }
         }
@@ -77,20 +78,19 @@ private class PhotoPickerDelegate(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun UIImage.toSquareJpeg(): ByteArray {
-    val pixels = PHOTO_PIXELS.toDouble()
+private fun UIImage.toJpeg(shape: PhotoShape): ByteArray {
     val (width, height) = size.useContents { width to height }
-    val scale = pixels / minOf(width, height)
-    val left = (pixels - width * scale) / 2
-    val top = (pixels - height * scale) / SPACE_ABOVE_DIVISOR
+    val scale = maxOf(shape.width / width, shape.height / height)
+    val left = (shape.width - width * scale) / 2
+    val top = (shape.height - height * scale) / shape.spaceAboveDivisor
     val format = UIGraphicsImageRendererFormat.defaultFormat()
     format.scale = 1.0
     format.opaque = true
-    val renderer = UIGraphicsImageRenderer(size = CGSizeMake(pixels, pixels), format = format)
+    val renderer = UIGraphicsImageRenderer(size = CGSizeMake(shape.width.toDouble(), shape.height.toDouble()), format = format)
     return renderer
         .JPEGDataWithCompressionQuality(PHOTO_QUALITY_PERCENT / PERCENT) {
             UIColor.whiteColor.setFill()
-            UIRectFill(CGRectMake(0.0, 0.0, pixels, pixels))
+            UIRectFill(CGRectMake(0.0, 0.0, shape.width.toDouble(), shape.height.toDouble()))
             drawInRect(CGRectMake(left, top, width * scale, height * scale))
         }.toByteArray()
 }

@@ -21,6 +21,8 @@ import ke.kotlinke.android254.core.data.notifications.NotificationTargetParserIm
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.notifications.PushTokenRegistrarImpl
 import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
+import ke.kotlinke.android254.core.data.organiser.ManagedEventRepositoryImpl
+import ke.kotlinke.android254.core.data.organiser.OrganiserChoicesRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
@@ -40,6 +42,8 @@ import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepo
 import ke.kotlinke.android254.core.domain.notifications.NotificationTargetParser
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
+import ke.kotlinke.android254.core.domain.organiser.OrganiserChoicesRepository
 import ke.kotlinke.android254.core.domain.safety.BlockRepository
 import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.domain.theme.ThemeRepository
@@ -84,6 +88,8 @@ val dataModule: Module =
         singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }
         singleOf(::BlockRepositoryImpl) { bind<BlockRepository>() }
         singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
+        singleOf(::ManagedEventRepositoryImpl) { bind<ManagedEventRepository>() }
+        singleOf(::OrganiserChoicesRepositoryImpl) { bind<OrganiserChoicesRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         // Lambda: the defaulted time source has no binding, so the constructor reference can't resolve.

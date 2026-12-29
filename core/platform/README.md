@@ -207,15 +207,17 @@ class InviteViewModel(private val shareService: ShareService) : ViewModel() {
 
 ## Photo picker
 
-`rememberPhotoPicker(onPicked: (DomainResult<ByteArray>) -> Unit): PhotoPicker` (`photo/PhotoPicker.kt`) lets the user pick
-one picture. Call `pick()` to open the phone's picker. It needs no permission.
+`rememberPhotoPicker(shape: PhotoShape, onPicked: (DomainResult<ByteArray>) -> Unit): PhotoPicker` (`photo/PhotoPicker.kt`)
+lets the user pick one picture. Call `pick()` to open the phone's picker. It needs no permission.
 
-- **Result:** a 512×512 JPEG, cropped to a square (a little nearer the top, where faces are), upright, with white behind any
-  transparency. Saving it again also drops details such as where it was taken. `onPicked` runs on the main thread. It gets a
-  `Failure(Validation)` for a picture that can't be opened, and isn't called when the user picks nothing.
-- **Android:** `PickVisualMedia`, then `squarePhoto` off the main thread.
-- **iOS:** `PHPickerViewController`. It compiles, but hasn't been tried on an iPhone.
-- **Tests:** `SquarePhotoTest` (Robolectric) checks the size, the rotation and a file that isn't a picture.
+- **Shape:** `PhotoShape.Profile` is a 512×512 square, cut a little nearer the top, where faces are. `PhotoShape.Poster` is
+  1200×675 (16:9), the size Meetup uses for event photos, cut from the middle.
+- **Result:** a JPEG in that shape, upright, with white behind any transparency. Saving it again also drops details such as
+  where it was taken. `onPicked` runs on the main thread. It gets a `Failure(Validation)` for a picture that can't be opened,
+  and isn't called when the user picks nothing.
+- **Android:** `PickVisualMedia`, then `croppedPhoto` off the main thread.
+- **iOS:** `PHPickerViewController`. It hasn't been tried on an iPhone.
+- **Tests:** `CroppedPhotoTest` (Robolectric) checks both sizes, the rotation and a file that isn't a picture.
 
 ## Clipboard
 

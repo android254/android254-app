@@ -1,13 +1,16 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { ApiError, invalid, notFound } from "./http.ts";
+import { topicColumns, topicJson, type TopicRow } from "./people.ts";
 import { failOn } from "./supabase.ts";
 
 const sponsorColumns = "id, name, logo_url, website_url, description";
 
+export const venueColumns = "id, name, address, directions, wifi_network, wifi_password, map_url";
+
 export const eventColumns =
   "id, chapter_id, title, description, starts_at, ends_at, doors_open_at, location_type, join_url, capacity, status, " +
-  "cover_image_url, venue:venues(id, name, address, directions, wifi_network, wifi_password, map_url), " +
-  `event_sponsors(role, sponsor:sponsors(${sponsorColumns}))`;
+  `cover_image_url, venue:venues(${venueColumns}), ` +
+  `event_sponsors(role, sponsor:sponsors(${sponsorColumns})), event_topics(topic:topics(${topicColumns}))`;
 
 export const sessionColumns =
   "id, event_id, title, description, format, starts_at, ends_at, room, poll_open, " +
@@ -16,7 +19,7 @@ export const sessionColumns =
 
 type SponsorRow = { id: string; name: string; logo_url: string; website_url: string | null; description: string | null };
 
-type VenueRow = {
+export type VenueRow = {
   id: string;
   name: string;
   address: string;
@@ -41,6 +44,7 @@ export type EventRow = {
   cover_image_url: string | null;
   venue: VenueRow | null;
   event_sponsors: { role: string; sponsor: SponsorRow }[];
+  event_topics: { topic: TopicRow | null }[];
 };
 
 type SpeakerRow = {
@@ -67,6 +71,8 @@ type SessionRow = {
   session_speakers: { position: number; speaker: SpeakerRow }[];
 };
 
+type OrganiserRow = { event_id: string; id: string; display_name: string; github_handle: string; avatar_url: string | null };
+
 type Counts = { going_count: number; session_count: number };
 
 const instant = (value: string) => new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -81,25 +87,25 @@ function sponsorJson(row: SponsorRow) {
   };
 }
 
+export function venueJson(venue: VenueRow) {
+  return {
+    id: venue.id,
+    name: venue.name,
+    address: venue.address,
+    directions: venue.directions,
+    wifi: venue.wifi_network && venue.wifi_password ? { network: venue.wifi_network, password: venue.wifi_password } : null,
+    mapUrl: venue.map_url,
+  };
+}
+
 function locationJson(row: EventRow) {
   if (row.location_type === "ONLINE" || !row.venue) {
     return { type: "ONLINE", joinUrl: row.join_url };
   }
-  const venue = row.venue;
-  return {
-    type: "IN_PERSON",
-    venue: {
-      id: venue.id,
-      name: venue.name,
-      address: venue.address,
-      directions: venue.directions,
-      wifi: venue.wifi_network && venue.wifi_password ? { network: venue.wifi_network, password: venue.wifi_password } : null,
-      mapUrl: venue.map_url,
-    },
-  };
+  return { type: "IN_PERSON", venue: venueJson(row.venue) };
 }
 
-function eventJson(row: EventRow, counts: Counts | undefined) {
+function eventJson(row: EventRow, counts: Counts | undefined, organisers: OrganiserRow[]) {
   return {
     id: row.id,
     chapterId: row.chapter_id,
@@ -117,6 +123,15 @@ function eventJson(row: EventRow, counts: Counts | undefined) {
       .sort((a, b) => a.sponsor.name.localeCompare(b.sponsor.name))
       .map((it) => ({ sponsor: sponsorJson(it.sponsor), role: it.role })),
     coverImageUrl: row.cover_image_url,
+    topics: row.event_topics
+      .flatMap(({ topic }) => (topic ? [topicJson(topic)] : []))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    organisers: organisers.map((it) => ({
+      id: it.id,
+      displayName: it.display_name,
+      githubHandle: it.github_handle,
+      avatarUrl: it.avatar_url,
+    })),
   };
 }
 
@@ -149,10 +164,16 @@ export async function eventsJson(client: SupabaseClient, rows: EventRow[]) {
   if (rows.length === 0) {
     return [];
   }
-  const { data, error } = await client.rpc("event_counts", { p_event_ids: rows.map((row) => row.id) });
-  failOn(error);
-  const counts = new Map(((data ?? []) as ({ event_id: string } & Counts)[]).map((it) => [it.event_id, it]));
-  return rows.map((row) => eventJson(row, counts.get(row.id)));
+  const ids = { p_event_ids: rows.map((row) => row.id) };
+  const [counted, organised] = await Promise.all([
+    client.rpc("event_counts", ids),
+    client.rpc("event_organiser_summaries", ids),
+  ]);
+  failOn(counted.error);
+  failOn(organised.error);
+  const counts = new Map(((counted.data ?? []) as ({ event_id: string } & Counts)[]).map((it) => [it.event_id, it]));
+  const organisers = (organised.data ?? []) as OrganiserRow[];
+  return rows.map((row) => eventJson(row, counts.get(row.id), organisers.filter((it) => it.event_id === row.id)));
 }
 
 export async function loadEvent(client: SupabaseClient, id: string) {

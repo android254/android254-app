@@ -23,6 +23,12 @@ class SessionContentConverter {
     @TypeConverter
     fun toResources(value: String): List<SessionResourceEntry> = decode(value)
 
+    @TypeConverter
+    fun fromOrganisers(organisers: List<EventOrganiserEntry>): String = Json.encodeToString(organisers)
+
+    @TypeConverter
+    fun toOrganisers(value: String): List<EventOrganiserEntry> = decode(value)
+
     private inline fun <reified T> decode(value: String): List<T> =
         try {
             Json.decodeFromString<List<T>>(value)

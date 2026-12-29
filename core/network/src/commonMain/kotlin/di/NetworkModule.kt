@@ -36,6 +36,16 @@ import ke.kotlinke.android254.core.network.notifications.RemoveDevice
 import ke.kotlinke.android254.core.network.notifications.RemoveDeviceImpl
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettings
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettingsImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeEventPoster
+import ke.kotlinke.android254.core.network.organiser.ChangeEventPosterImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatus
+import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatusImpl
+import ke.kotlinke.android254.core.network.organiser.GetManagedEvents
+import ke.kotlinke.android254.core.network.organiser.GetManagedEventsImpl
+import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoices
+import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoicesImpl
+import ke.kotlinke.android254.core.network.organiser.SaveManagedEvent
+import ke.kotlinke.android254.core.network.organiser.SaveManagedEventImpl
 import ke.kotlinke.android254.core.network.people.ChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorMembersApi
@@ -93,4 +103,9 @@ val networkModule: Module =
         singleOf(::UnblockMemberImpl) { bind<UnblockMember>() }
         singleOf(::GetBlockedMembersImpl) { bind<GetBlockedMembers>() }
         singleOf(::ReportMemberImpl) { bind<ReportMember>() }
+        singleOf(::GetOrganiserChoicesImpl) { bind<GetOrganiserChoices>() }
+        singleOf(::GetManagedEventsImpl) { bind<GetManagedEvents>() }
+        singleOf(::SaveManagedEventImpl) { bind<SaveManagedEvent>() }
+        singleOf(::ChangeManagedEventStatusImpl) { bind<ChangeManagedEventStatus>() }
+        singleOf(::ChangeEventPosterImpl) { bind<ChangeEventPoster>() }
     }

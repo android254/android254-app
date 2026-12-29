@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-29):** Organisers manage meetups. Added the `/v1/organiser` endpoints (see "Managing meetups") and `GET /v1/calendar/meetups.ics`, a calendar feed of every published meetup. `Event` gains `topics` and `organisers`. `Event.status` gains `DRAFT`, which only the organiser endpoints return. `Notification.type` gains `EVENT_ANNOUNCED`.
 - **v0.1, draft (2026-12-29):** Members can use their own profile photo. Added `PUT /v1/me/photo` and `DELETE /v1/me/photo`. `avatarUrl` can now be an address in our own storage as well as GitHub's. The website and the app use them. The app also lists and unblocks blocked members now (`GET /v1/me/blocks`, `DELETE /v1/me/blocks/{memberId}`).
 - **v0.1, draft (2026-12-28):** The call for speakers is open all year, and a talk can have a `preferredMonth`. Added `GET /v1/me/talk-months`, the months a talk can be for. The backend no longer refuses a talk after 10 Feb 2027. The app has no close date either, and offers the months in its form (#291).
 - **v0.1, draft (2026-12-28):** Added `DELETE /v1/me/talk-submissions/{id}`, which deletes one of the member's own talks with its topics and panel invites. An `ACCEPTED` talk can't be deleted. The website and the app use it.
@@ -411,15 +412,25 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
       "role": "HOST"
     }
   ],
-  "coverImageUrl": null
+  "coverImageUrl": null,
+  "topics": [
+    { "id": "top_compose", "name": "Jetpack Compose", "category": "STACK", "description": "Declarative UI for Android", "isCustom": false }
+  ],
+  "organisers": [
+    { "id": "mem_07", "displayName": "Wanjiru Kamau", "githubHandle": "wanjirukamau", "avatarUrl": null }
+  ]
 }
 ```
+
+`Event.coverImageUrl`: the poster, 1200 × 675 (16:9). `null` when there is none.
+
+`Event.topics` and `Event.organisers` may be empty. `organisers` starts with the member who created the meetup.
 
 `Event.location`: a `type` discriminator. `IN_PERSON` carries `venue`; `ONLINE` carries `joinUrl` instead, for example `{ "type": "ONLINE", "joinUrl": "https://meet.example.com/android254" }`.
 
 `Event.capacity` is `null` when the event has no limit. The app shows "Unlimited" and never computes seats left for it.
 
-`Event.status`: `SCHEDULED`, `CANCELLED`. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).
+`Event.status`: `SCHEDULED`, `CANCELLED`, and `DRAFT` from the organiser endpoints only. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).
 
 `Event.sponsors[].role`: `HOST`, `SUPPORT`.
 
@@ -479,6 +490,60 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 **Open:** Vote counts for live polls are not in this contract. They belong to the planned area "live poll votes".
 
 `Venue.wifi` is `null` when the venue has no Wi-Fi details to share.
+
+### Managing meetups
+
+All of these are Live once `20261229120000_organiser_events.sql` is deployed. Every one needs an organiser's **Token**: a guest gets `UNAUTHORIZED` and any other member `FORBIDDEN`. An organiser manages the meetups they're picked for. Another organiser's meetup is `NOT_FOUND`. A meetup with no organisers left on the team can be managed by any organiser.
+
+| Method and path | Request | Response | Errors |
+| --- | --- | --- | --- |
+| `GET /v1/organiser/team` | none | `{ "items": [ MemberSummary ] }`, the members who can be picked as organisers | |
+| `GET /v1/organiser/venues` | none | `{ "items": [ Venue ] }` | |
+| `GET /v1/organiser/events` | none | `{ "items": [ ManagedEvent ] }`, latest date first, drafts included, up to 200 | |
+| `POST /v1/organiser/events` | `EventForm` | `201` with the new `ManagedEvent`, a `DRAFT` | `VALIDATION_FAILED` |
+| `GET /v1/organiser/events/{id}` | none | `ManagedEvent` | `NOT_FOUND` |
+| `PUT /v1/organiser/events/{id}` | `EventForm` | Updated `ManagedEvent` | `VALIDATION_FAILED`, `CONFLICT` (cancelled or ended) |
+| `DELETE /v1/organiser/events/{id}` | none | `204` | `CONFLICT` (someone is going or waitlisted; cancel it instead) |
+| `POST /v1/organiser/events/{id}/publish` | none | `ManagedEvent`, now `SCHEDULED` | `CONFLICT` (already published), `VALIDATION_FAILED` (`startsAt` has passed) |
+| `POST /v1/organiser/events/{id}/cancel` | none | `ManagedEvent`, now `CANCELLED`. Members who are going or waitlisted are told. | `CONFLICT` (a draft, already cancelled, or ended) |
+| `POST /v1/organiser/events/{id}/announce` | none | `{ "event": ManagedEvent, "notifiedCount": 42 }` | `CONFLICT` (not published, already started, or already announced) |
+| `PUT /v1/organiser/events/{id}/poster` | The image itself, JPEG, PNG or WebP, up to 2 MB | `ManagedEvent` with its new `coverImageUrl` | `VALIDATION_FAILED` (`poster`) |
+| `DELETE /v1/organiser/events/{id}/poster` | none | `ManagedEvent` with no poster | |
+
+`ManagedEvent` is an `Event` with two more fields: `createdByMe`, and `announcedAt` (`null` until it's announced).
+
+`EventForm`:
+
+```json
+{
+  "title": "Compose night",
+  "description": "An evening of Compose.",
+  "chapterId": "chp_nairobi",
+  "startsAt": "2027-02-20T06:00:00Z",
+  "endsAt": "2027-02-20T10:00:00Z",
+  "doorsOpenAt": null,
+  "locationType": "IN_PERSON",
+  "venueId": "ven_westlands",
+  "newVenue": null,
+  "joinUrl": null,
+  "capacity": 120,
+  "topicIds": ["top_compose"],
+  "organiserIds": ["mem_07"],
+  "copiedFromEventId": null
+}
+```
+
+- **Place:** an `IN_PERSON` meetup has a `venueId`, or a `newVenue` (`{ "name", "address", "directions", "mapUrl" }`, the last two optional). An `ONLINE` one has an `https` `joinUrl`.
+- **Times:** `startsAt` can't be in the past, and `endsAt` comes after it. `doorsOpenAt` is `startsAt` when `null`.
+- **Capacity:** `null` means no limit. It can't go below the number of people going, and raising it fills the new seats from the waitlist.
+- **Topics:** up to 10, from `GET /v1/topics`.
+- **Organisers:** members of the team. The creator and the member saving are always kept.
+- **Copying:** the app fills the form from another meetup and sends `copiedFromEventId`. The backend copies that meetup's poster. RSVPs and sessions aren't copied.
+- `field` in `VALIDATION_FAILED` names the bad field. For a new venue it is `venueName`, `venueAddress` or `venueMapUrl`.
+
+### Calendar feed
+
+`GET /v1/calendar/meetups.ics` is **Public**. It is an iCalendar file with every published meetup, including new and changed ones. A cancelled meetup stays in it, marked as cancelled. Drafts aren't in it. An organiser adds its address to their calendar app once, and the calendar app decides how often it reads it again.
 
 ---
 
@@ -764,13 +829,14 @@ All three are Live.
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
 
-Four types are sent today. The first three have an `EVENT` target, and `CONNECTION_REQUEST` has a `MEMBER` target. Each other type starts with the feature it belongs to.
+Five types are sent today. The first four have an `EVENT` target, and `CONNECTION_REQUEST` has a `MEMBER` target. Each other type starts with the feature it belongs to.
 
 | Type | Sent | To |
 | --- | --- | --- |
 | `MEETUP_REMINDER` | At 9:00 in Nairobi, 1 week, 3 days and 1 day before the event, then 1 hour before it starts. If the event moves to another day, they are sent again for the new date. | Members who are going |
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
+| `EVENT_ANNOUNCED` | When an organiser announces a published meetup, once per meetup | Members whose home chapter is the meetup's, or who follow it, except the organiser announcing it |
 | `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings

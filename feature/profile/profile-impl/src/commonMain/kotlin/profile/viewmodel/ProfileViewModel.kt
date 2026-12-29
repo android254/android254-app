@@ -23,6 +23,7 @@ import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.onboarding.api.AuthCallback
 import ke.kotlinke.android254.feature.onboarding.api.AuthCallbackInbox
+import ke.kotlinke.android254.feature.organise.api.MyMeetupsKey
 import ke.kotlinke.android254.feature.profile.api.EditProfileKey
 import ke.kotlinke.android254.feature.profile.api.MentorshipsKey
 import ke.kotlinke.android254.feature.profile.api.ProfileDebugLinks
@@ -80,6 +81,7 @@ class ProfileViewModel(
             is ProfileEvent.BadgeShown -> unlock(event.id)
             is ProfileEvent.TalkClicked -> navigate(TalkDetailsKey(event.id.value))
             ProfileEvent.AllTalksClicked -> navigate(MyTalksKey)
+            ProfileEvent.MeetupsClicked -> navigate(MyMeetupsKey)
             ProfileEvent.MentorshipsClicked -> navigate(MentorshipsKey)
             ProfileEvent.SettingsClicked -> navigate(SettingsKey)
             ProfileEvent.SignInClicked -> linkGithub()

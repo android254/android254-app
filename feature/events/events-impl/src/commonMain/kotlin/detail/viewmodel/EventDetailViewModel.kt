@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -66,6 +67,7 @@ class EventDetailViewModel(
     private val checkedIn = MutableStateFlow<Int?>(null)
     private val roleAttempts = MutableStateFlow(0)
     private val countAttempts = MutableStateFlow(0)
+    private var organiserId: MemberId? = null
     private var roleFailed = false
     private var countFailed = false
     private var promotionPending = false
@@ -128,9 +130,11 @@ class EventDetailViewModel(
                     result
                         .onSuccess {
                             roleFailed = false
+                            organiserId = it.id.takeIf { _ -> it.isOrganiser }
                             isOrganiser.value = it.isOrganiser && checkInAvailability.isAvailable
                         }.onFailure { error ->
                             val guest = error == DomainError.Unauthorized
+                            organiserId = organiserId.takeUnless { guest }
                             roleFailed = !guest && checkInAvailability.isAvailable
                             isOrganiser.value = !guest && isOrganiser.value == true
                         }
@@ -140,6 +144,7 @@ class EventDetailViewModel(
                         copy(
                             isOrganiser = organiser,
                             roleKnown = role != null,
+                            canManage = canManage(event),
                             cancelDialog = cancelDialog && !organiser,
                             confirmationSheet = confirmationSheet && !organiser,
                         ).rechecked()
@@ -265,6 +270,10 @@ class EventDetailViewModel(
                 }
             }
 
+            EventDetailEvent.ManageClicked -> {
+                sendEffect(EventDetailEffect.OpenManage)
+            }
+
             EventDetailEvent.AddToCalendarClicked -> {
                 val current = state.value as? EventDetailUiState.Content ?: return
                 viewModelScope.launch {
@@ -310,6 +319,7 @@ class EventDetailViewModel(
                     isOrganiser = isOrganiser.value == true,
                     hasEnded = ended,
                     roleKnown = isOrganiser.value != null,
+                    canManage = canManage(event),
                 )
             }
 
@@ -317,6 +327,8 @@ class EventDetailViewModel(
                 EventDetailUiState.UnsupportedOnline
             }
         }
+
+    private fun canManage(event: Event): Boolean = organiserId != null && event.organisers.any { it.id == organiserId }
 
     private fun hasEndedNow(event: Event): Boolean = hasEnded(event, clock.now())
 

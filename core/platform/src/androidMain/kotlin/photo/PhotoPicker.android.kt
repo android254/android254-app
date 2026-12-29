@@ -15,7 +15,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-actual fun rememberPhotoPicker(onPicked: (DomainResult<ByteArray>) -> Unit): PhotoPicker {
+actual fun rememberPhotoPicker(
+    shape: PhotoShape,
+    onPicked: (DomainResult<ByteArray>) -> Unit,
+): PhotoPicker {
     val currentOnPicked by rememberUpdatedState(onPicked)
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
@@ -23,7 +26,7 @@ actual fun rememberPhotoPicker(onPicked: (DomainResult<ByteArray>) -> Unit): Pho
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 scope.launch {
-                    currentOnPicked(withContext(Dispatchers.IO) { squarePhoto(resolver, uri) })
+                    currentOnPicked(withContext(Dispatchers.IO) { croppedPhoto(resolver, uri, shape) })
                 }
             }
         }

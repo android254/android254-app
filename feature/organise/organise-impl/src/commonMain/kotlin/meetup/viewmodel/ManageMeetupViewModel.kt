@@ -1,0 +1,143 @@
+package ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel
+
+import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
+import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
+import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventDomain
+import ke.kotlinke.android254.core.domain.organiser.models.canAnnounce
+import ke.kotlinke.android254.core.domain.organiser.models.canCancel
+import ke.kotlinke.android254.core.domain.organiser.models.canEdit
+import ke.kotlinke.android254.core.domain.organiser.models.canRemove
+import ke.kotlinke.android254.core.domain.organiser.models.stageAt
+import ke.kotlinke.android254.core.domain.result.DomainError
+import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.onFailure
+import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.domain.time.toEatDate
+import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.events.api.EventDetailKey
+import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
+import ke.kotlinke.android254.feature.organise.impl.dateLabel
+import ke.kotlinke.android254.feature.organise.impl.shortDateLabel
+import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
+import ke.kotlinke.android254.feature.organise.impl.venueName
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+internal class ManageMeetupViewModel(
+    private val eventId: EventId,
+    private val repository: ManagedEventRepository,
+    private val clock: Clock,
+) : Android254ViewModel<ManageMeetupUiState, ManageMeetupEvent, ManageMeetupEffect>(ManageMeetupUiState()) {
+    private var loading: Job? = null
+
+    override fun onEvent(event: ManageMeetupEvent) {
+        when (event) {
+            ManageMeetupEvent.Opened -> load()
+            ManageMeetupEvent.RetryClicked -> load()
+            ManageMeetupEvent.EditClicked -> sendEffect(ManageMeetupEffect.Navigate(MeetupFormKey(eventId = eventId.value)))
+            ManageMeetupEvent.CopyClicked -> sendEffect(ManageMeetupEffect.Navigate(MeetupFormKey(copiedFromEventId = eventId.value)))
+            ManageMeetupEvent.ViewPageClicked -> sendEffect(ManageMeetupEffect.Navigate(EventDetailKey(eventId.value)))
+            is ManageMeetupEvent.ActionClicked -> confirm(event.action)
+            ManageMeetupEvent.ActionDismissed -> setState { copy(confirming = null) }
+            ManageMeetupEvent.ActionConfirmed -> run()
+        }
+    }
+
+    private fun load() {
+        if (loading?.isActive == true || state.value.running != null) {
+            return
+        }
+        setState { copy(loading = meetup == null, failed = false) }
+        loading =
+            viewModelScope.launch {
+                repository
+                    .event(eventId)
+                    .onSuccess(::show)
+                    .onFailure {
+                        val hasMeetup = state.value.meetup != null
+                        setState { copy(loading = false, failed = !hasMeetup) }
+                        if (hasMeetup) {
+                            sendEffect(ManageMeetupEffect.RefreshFailed)
+                        }
+                    }
+            }
+    }
+
+    private fun show(event: ManagedEventDomain) {
+        setState { copy(loading = false, failed = false, meetup = event.toDetails(clock.now())) }
+    }
+
+    private fun confirm(action: MeetupAction) {
+        if (state.value.running == null) {
+            setState { copy(confirming = action) }
+        }
+    }
+
+    private fun run() {
+        val action = state.value.confirming ?: return
+        loading?.cancel()
+        setState { copy(confirming = null, running = action, loading = false) }
+        viewModelScope.launch {
+            when (action) {
+                MeetupAction.Publish -> repository.publish(eventId).finish(action, ::show) { ManageMeetupEffect.Published }
+                MeetupAction.Announce -> repository.announce(eventId).finish(action, { show(it.event) }) { ManageMeetupEffect.Announced(it.notifiedCount) }
+                MeetupAction.Cancel -> repository.cancel(eventId).finish(action, ::show) { ManageMeetupEffect.Cancelled }
+                MeetupAction.Remove -> repository.remove(eventId).finish(action, {}) { ManageMeetupEffect.Removed }
+            }
+        }
+    }
+
+    private fun <T> DomainResult<T>.finish(
+        action: MeetupAction,
+        update: (T) -> Unit,
+        effect: (T) -> ManageMeetupEffect,
+    ) {
+        setState { copy(running = null) }
+        onSuccess {
+            update(it)
+            sendEffect(effect(it))
+        }
+        onFailure { error ->
+            when (error) {
+                is DomainError.Conflict, is DomainError.Validation -> {
+                    sendEffect(ManageMeetupEffect.ActionRefused(action))
+                    load()
+                }
+
+                else -> {
+                    sendEffect(ManageMeetupEffect.ActionFailed)
+                }
+            }
+        }
+    }
+}
+
+private fun ManagedEventDomain.toDetails(now: Instant): MeetupDetails =
+    MeetupDetails(
+        title = title,
+        description = description,
+        stage = stageAt(now),
+        date = dateLabel(startsAt.toEatDate()),
+        time = timeRangeLabel(startsAt, endsAt),
+        venue = location.venueName(),
+        goingCount = goingCount,
+        capacity = capacity,
+        posterUrl = posterUrl,
+        topics = topics.map { it.name },
+        organisers = organisers.map { MeetupOrganiser(name = it.displayName, avatarUrl = it.avatarUrl) },
+        announcement =
+            MeetupAnnouncement(
+                sent = announcedAt != null,
+                canSend = canAnnounce(now),
+                day = shortDateLabel(startsAt.toEatDate()),
+                time = startsAt.formatEatClockTime(),
+            ).takeIf { stageAt(now) == EventStageDomain.Upcoming && (it.sent || it.canSend) },
+        canEdit = canEdit(now),
+        canCancel = canCancel(now),
+        canRemove = canRemove(),
+    )

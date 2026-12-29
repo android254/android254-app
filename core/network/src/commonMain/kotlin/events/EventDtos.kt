@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.network.events
 
+import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.TopicDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -23,6 +24,8 @@ import kotlin.time.Instant
  * @property status whether the event is scheduled or cancelled.
  * @property sponsors the sponsors of the event, with their roles.
  * @property coverImageUrl the cover image URL, or null when the event has none.
+ * @property topics what the event is about.
+ * @property organisers the members who run the event.
  */
 @Serializable
 data class EventDto(
@@ -40,6 +43,8 @@ data class EventDto(
     val status: EventStatus,
     val sponsors: List<EventSponsorDto>,
     val coverImageUrl: String?,
+    val topics: List<TopicDto> = emptyList(),
+    val organisers: List<MemberSummaryDto> = emptyList(),
 )
 
 /**

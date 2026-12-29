@@ -31,7 +31,7 @@ type MemberRow = {
   organisers: { member_id: string } | null;
 };
 
-type TopicRow = { id: string; name: string; category: string | null; description: string | null; is_custom: boolean };
+export type TopicRow = { id: string; name: string; category: string | null; description: string | null; is_custom: boolean };
 
 export function memberJson(row: MemberRow) {
   const customTopics = (row.member_topics ?? []).flatMap((it) => (it.topics?.is_custom ? [topicJson(it.topics)] : []));

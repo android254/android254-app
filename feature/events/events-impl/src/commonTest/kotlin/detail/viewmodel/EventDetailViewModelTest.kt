@@ -966,6 +966,19 @@ class EventDetailViewModelTest {
         }
 
     @Test
+    fun `only a meetup's own organisers can manage it`() =
+        runTest {
+            val organiser = Fixtures.me.copy(isOrganiser = true)
+            val own = viewModel(FakeEventRepository(), Fixtures.meetup.id, me = organiser)
+            val someoneElses = viewModel(FakeEventRepository(), Fixtures.fullEvent.id, me = organiser)
+            val member = viewModel(FakeEventRepository(), Fixtures.meetup.id)
+
+            assertTrue(assertIs<EventDetailUiState.Content>(own.state.value).canManage)
+            assertFalse(assertIs<EventDetailUiState.Content>(someoneElses.state.value).canManage)
+            assertFalse(assertIs<EventDetailUiState.Content>(member.state.value).canManage)
+        }
+
+    @Test
     fun `organiser state is organising whether going or not responded`() =
         runTest {
             val going = FakeRsvpRepository(FakeSession())

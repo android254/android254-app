@@ -154,6 +154,8 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeMemberRepository.searchMembers(query)`: members whose name or handle contains the query, ignoring case, A to Z, as paged data.
 - `FakeMemberRepository.updateProfile(update)`: saves the editable profile fields of the signed-in member and returns the result.
 - `ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository`: blocks and unblocks fixture members in memory, newest first. `blocked` lists the IDs in the order they were blocked.
+- `ke.kotlinke.android254.core.testing.fakes.FakeManagedEventRepository`: an organiser's meetups in memory, starting from `OrganiserFixtures.managedEvents` (one upcoming, one draft, one past, one cancelled). `current` is what's saved now. The same request key creates one meetup, a copy keeps the poster, and `remove` gives `Conflict` once anyone is going.
+- `ke.kotlinke.android254.core.testing.fakes.FakeOrganiserChoicesRepository`: the team and venues an organiser picks from, from `OrganiserFixtures`.
 - `FakeMemberRepository.setPhoto(jpeg)` / `removePhoto()`: give the signed-in member an own-photo address, or no photo. `Unauthorized` for a guest.
 - `FakeMemberRepository.refresh()`: `Success` for the signed-in member, `Unauthorized` for a guest.
 - `FakeMemberRepository.observeDirectory(query, tag, openToWork)`: everyone but the viewer as paged data, filtered by name, handle or topic name (case-insensitive), tag ID and open to work, most shared topics first, then name. A guest gets a load error holding `Unauthorized`.

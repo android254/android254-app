@@ -50,10 +50,14 @@ import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.ids.SponsorId
+import ke.kotlinke.android254.core.domain.ids.TopicId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.people.Topic
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
@@ -178,6 +182,7 @@ private fun EventDetailBody(
                 .padding(top = Android254Theme.spacing.space8, bottom = Android254Theme.spacing.space32),
             verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.sectionGap),
         ) {
+            event.coverImageUrl?.let { EventPoster(it) }
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
                     if (state.roleKnown || event.status == EventStatus.Cancelled) {
@@ -221,6 +226,14 @@ private fun EventDetailBody(
                     }
                 }
             }
+            if (state.canManage) {
+                Button(
+                    text = stringResource(Android254Strings.EventDetailManage),
+                    onClick = { onEvent(EventDetailEvent.ManageClicked) },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = ButtonStyle.Tonal,
+                )
+            }
             checkInCardState(state.checkIn, event)?.let { cardState ->
                 OrganiserCheckInCard(
                     state = cardState,
@@ -261,6 +274,9 @@ private fun EventDetailBody(
             }
             if (sponsors.isNotEmpty()) {
                 EventSponsorStrip(sponsors)
+            }
+            if (event.topics.isNotEmpty()) {
+                EventTopics(event.topics.map { it.name })
             }
             if (state.sessions.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
@@ -308,6 +324,9 @@ private fun EventDetailBody(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            if (event.organisers.isNotEmpty()) {
+                EventOrganisers(event.organisers)
             }
         }
     }
@@ -764,7 +783,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, isOrganiser = true)),
-            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12), isOrganiser = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12), isOrganiser = true, canManage = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, pendingAction = PendingAction.Rsvp, checkingStatus = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, pendingAction = PendingAction.Cancel)),
@@ -810,6 +829,8 @@ private val sampleEvent =
         status = EventStatus.Scheduled,
         sponsors = listOf(EventSponsor(sampleSponsor, SponsorRole.Host)),
         coverImageUrl = null,
+        topics = listOf(Topic(TopicId("compose"), "Compose"), Topic(TopicId("kmp"), "Kotlin Multiplatform")),
+        organisers = listOf(MemberSummary(MemberId("njeri"), "Njeri Kariuki", "njerikariuki", null, tags = emptyList())),
     )
 private val sampleSpeaker = Speaker(SpeakerId("speaker-demo"), "Amina Otieno", "Android Engineer", "Savanna Cloud", null, null, null)
 private val sampleFaith = Speaker(SpeakerId("speaker-faith"), "Faith Achieng", "Mobile lead, KMP", "Pwani Labs", null, "Shares one codebase between Android and iOS, and writes about what breaks.", null)

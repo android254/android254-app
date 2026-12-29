@@ -7,6 +7,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.platform.photo.PhotoShape
 import ke.kotlinke.android254.core.platform.photo.rememberPhotoPicker
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
@@ -30,7 +31,7 @@ internal fun EditProfileRoute() {
     val photoSavedMessage = stringResource(Android254Strings.EditProfilePhotoSaved)
     val photoFailedMessage = stringResource(Android254Strings.EditProfilePhotoFailed)
     val photoUnreadableMessage = stringResource(Android254Strings.EditProfilePhotoUnreadable)
-    val photoPicker = rememberPhotoPicker { photo -> viewModel.onEvent(EditProfileEvent.PhotoPicked(photo)) }
+    val photoPicker = rememberPhotoPicker(PhotoShape.Profile) { photo -> viewModel.onEvent(EditProfileEvent.PhotoPicked(photo)) }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         isBackEnabled = true,
