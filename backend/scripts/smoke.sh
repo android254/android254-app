@@ -977,6 +977,58 @@ expect_photo "The original's poster stays" "$POSTER?again" 200
 
 call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
 expect "POST an RSVP to the new meetup" 200 '.status.type == "GOING"'
+
+call GET "/events/$MEETUP_ID/ticket" ""
+expect "GET a ticket without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/events/$MEETUP_ID/ticket" "$GUEST_TOKEN"
+expect "GET a ticket as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /events/evt_nope/ticket "$BOLA_TOKEN"
+expect "GET a ticket for an unknown event is not found" 404 '.code == "NOT_FOUND"'
+call GET "/events/$MEETUP_ID/ticket" "$BOLA_TOKEN"
+expect "GET a ticket after an RSVP" 200 \
+  ".eventId == \"$MEETUP_ID\" and .entryType == \"GENERAL\" and .hall == null and .floor == null and (.shortCode | test(\"^[A-Z0-9]{6}$\")) and (.shortCode as \$code | .qrPayload | endswith(\"-\" + \$code))"
+TICKET_QR="$(jq -c '{type: "QR_PAYLOAD", value: .qrPayload}' <<<"$BODY")"
+TICKET_CODE="$(jq -c '{type: "SHORT_CODE", value: .shortCode}' <<<"$BODY")"
+call GET "/events/$MEETUP_ID/ticket" "$TOKEN"
+expect "GET a ticket as an organiser needs no RSVP" 200 '.entryType == "ORGANISER"'
+DOOR="/events/$MEETUP_ID/check-ins"
+call POST "$DOOR" "" "$TICKET_QR"
+expect "POST a check-in without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "$DOOR" "$BOLA_TOKEN" "$TICKET_QR"
+expect "POST a check-in as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call GET "/events/$MEETUP_ID/check-in-summary" "$BOLA_TOKEN"
+expect "GET the check-in summary as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call GET "$DOOR/recent" "$BOLA_TOKEN"
+expect "GET recent check-ins as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST "$DOOR/undo" "$BOLA_TOKEN"
+expect "POST an undo as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST /events/evt_nope/check-ins "$TOKEN" "$TICKET_QR"
+expect "POST a check-in to an unknown event is not found" 404 '.code == "NOT_FOUND"'
+call POST "$DOOR" "$TOKEN" '{"type": "QR_PAYLOAD", "value": "https://example.com"}'
+expect "POST a check-in with another QR code is rejected" 422 '.code == "VALIDATION_FAILED"'
+call POST "$DOOR" "$TOKEN" '{"type": "SHORT_CODE", "value": "000000"}'
+expect "POST a check-in with an unknown code is not on the list" 200 '. == {"type": "NOT_ON_LIST", "scannedCode": "000000"}'
+call POST "$DOOR/undo" "$TOKEN"
+expect "POST an undo with nothing to undo is a conflict" 409 '.code == "CONFLICT"'
+call POST "$DOOR" "$TOKEN" "$TICKET_QR" "door-$SUFFIX"
+expect "POST a check-in with the QR code" 200 '.type == "CHECKED_IN" and .entryType == "GENERAL" and (.attendeeName | length) > 0 and (.at | endswith("Z"))'
+CHECKED_IN="$BODY"
+call POST "$DOOR" "$TOKEN" "$TICKET_CODE" "door-$SUFFIX"
+expect "POST the check-in again with the same key gives the first answer" 200 ". == $CHECKED_IN"
+call POST "$DOOR" "$TOKEN" "$TICKET_CODE"
+expect "POST a second check-in says they are already in" 200 '.type == "ALREADY_CHECKED_IN" and (.firstCheckedInAt | endswith("Z"))'
+call GET "/events/$MEETUP_ID/check-in-summary" "$TOKEN"
+expect "GET the check-in summary counts them once" 200 ". == {\"eventId\": \"$MEETUP_ID\", \"checkedIn\": 1, \"capacity\": 50}"
+call GET "$DOOR/recent?limit=1" "$TOKEN"
+expect "GET recent check-ins lists them" 200 ".items == [$CHECKED_IN] and .nextCursor == null"
+call GET "$DOOR/recent?limit=101" "$TOKEN"
+expect "GET recent check-ins with a limit over 100 is rejected" 422 '.field == "limit"'
+call POST "$DOOR/undo" "$TOKEN" "" "undo-$SUFFIX"
+expect "POST an undo returns the check-in it undid" 200 ". == $CHECKED_IN"
+call POST "$DOOR/undo" "$TOKEN" "" "undo-$SUFFIX"
+expect "POST the undo again with the same key gives the first answer" 200 ". == $CHECKED_IN"
+call GET "/events/$MEETUP_ID/check-in-summary" "$TOKEN"
+expect "GET the check-in summary after the undo" 200 '.checkedIn == 0'
 call DELETE "/organiser/events/$MEETUP_ID" "$TOKEN"
 expect "DELETE a meetup people have RSVP'd to is a conflict" 409 '.code == "CONFLICT"'
 call POST "/organiser/events/$MEETUP_ID/cancel" "$TOKEN"

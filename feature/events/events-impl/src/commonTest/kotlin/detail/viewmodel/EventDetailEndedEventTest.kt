@@ -4,7 +4,6 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCalendarService
-import ke.kotlinke.android254.core.testing.fakes.FakeCheckInAvailability
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
@@ -130,7 +129,6 @@ class EventDetailEndedEventTest {
         FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = false))),
         FakeNotificationPromptRepository(shown = promptShown),
         FakeCheckInRepository(FakeSession()),
-        FakeCheckInAvailability(true),
         Fixtures.meetup.id,
         object : Clock {
             override fun now(): Instant = now()

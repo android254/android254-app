@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.feature.events.impl.list.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
@@ -48,10 +47,9 @@ class EventsViewModel(
     private val rsvpRepository: RsvpRepository,
     private val chapters: ChapterRepository,
     private val memberRepository: MemberRepository,
-    private val checkInAvailability: CheckInAvailability,
     private val clock: Clock = Clock.System,
 ) : Android254ViewModel<EventsUiState, EventsEvent, EventsEffect>(
-        EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now(), roleKnown = !checkInAvailability.isAvailable),
+        EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now(), roleKnown = false),
     ) {
     private val homeChapter = MutableStateFlow<Chapter?>(null)
     private var refreshJob: Job? = null
@@ -142,10 +140,10 @@ class EventsViewModel(
                     result
                         .onSuccess { member ->
                             roleFailed = false
-                            setState { copy(isOrganiser = member.isOrganiser && checkInAvailability.isAvailable, roleKnown = true) }
+                            setState { copy(isOrganiser = member.isOrganiser, roleKnown = true) }
                         }.onFailure { error ->
                             val guest = error == DomainError.Unauthorized
-                            roleFailed = !guest && checkInAvailability.isAvailable
+                            roleFailed = !guest
                             setState { copy(isOrganiser = isOrganiser && !guest, roleKnown = true) }
                         }
                 }

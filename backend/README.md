@@ -132,7 +132,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `DELETE /v1/me/chapters/{id}/follow` | `unfollowChapter` | Unfollows a chapter |
 | `me` | `GET /v1/me/topics` | `listMyTopics` | The topics the member picked |
 | `me` | `PUT /v1/me/topics` | `replaceMyTopics` | Replaces the member's topics in one go, and creates the ones in `newTopics` (onboarding saves here) |
-| `me` | `GET /v1/me/activity` | `getMyActivity` | The season, attendance numbers, mentorship summary and badges. The numbers are 0 until check-ins have a table |
+| `me` | `GET /v1/me/activity` | `getMyActivity` | The season, attendance numbers, mentorship summary and badges. The numbers are still 0: they don't read check-ins yet |
 | `me` | `GET /v1/me/notifications` | `listMyNotifications` | The member's notifications, newest first, paged |
 | `me` | `POST /v1/me/notifications/{id}/read` | `markNotificationRead` | Marks one as read |
 | `me` | `POST /v1/me/notifications/read-all` | `markAllNotificationsRead` | Marks all as read |
@@ -157,6 +157,11 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `events` | `GET /v1/events/{id}/rsvp` | `getMyRsvp` | The member's RSVP (`NOT_RESPONDED` when there's none; a waitlist position when waitlisted) |
 | `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
 | `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
+| `events` | `GET /v1/events/{id}/ticket` | `getMyTicket` | The member's ticket for an in-person event they're going to or organising, made the first time it's opened |
+| `events` | `POST /v1/events/{id}/check-ins` | `checkInAttendee` | Checks someone in from their QR code or typed code; organisers only |
+| `events` | `POST /v1/events/{id}/check-ins/undo` | `undoCheckIn` | Takes back the latest check-in; organisers only |
+| `events` | `GET /v1/events/{id}/check-ins/recent` | `listRecentCheckIns` | Who arrived, newest first, paged; organisers only |
+| `events` | `GET /v1/events/{id}/check-in-summary` | `getCheckInSummary` | How many people are in, and the capacity; organisers only |
 | `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
 | `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
 | `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
@@ -223,6 +228,10 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - An event with no organisers left on the team, such as one added by hand, can be managed by any organiser.
   - `remove_event` refuses while anyone is going or waitlisted.
   - The public `event-posters` bucket holds the posters. Only the `organiser` function writes to it.
+- `migrations/20261229180000_tickets_and_check_in.sql` adds `event_tickets` and the door check-in:
+  - Nobody reads or writes the table directly. `my_ticket`, `check_in`, `undo_last_check_in`, `check_in_summary` and `recent_check_ins` do, and all but the first need an organiser.
+  - A ticket is made when its owner first opens it, so existing RSVPs, waitlist promotions and organisers need no backfill. It stops working when they cancel, and is the same ticket if they RSVP again.
+  - Check-in and undo save their reply under the `Idempotency-Key` in the same transaction, so a retry after a lost reply gets the first answer.
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
 - `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.

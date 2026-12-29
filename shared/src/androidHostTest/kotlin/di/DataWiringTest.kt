@@ -22,15 +22,12 @@ import ke.kotlinke.android254.core.domain.repository.TopicRepository
 import ke.kotlinke.android254.core.network.NetworkConfig
 import ke.kotlinke.android254.core.network.auth.models.SupabaseConfig
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
-import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
-import org.koin.core.module.Module
-import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -46,15 +43,15 @@ class DataWiringTest {
         stopKoin()
     }
 
-    private fun startWith(vararg overrides: Module): Koin =
+    private fun startWith(): Koin =
         startKoin {
-            modules(listOf(appModule, androidContextModule(RuntimeEnvironment.getApplication())) + overrides)
+            modules(listOf(appModule, androidContextModule(RuntimeEnvironment.getApplication())))
         }.koin
 
     @Test
-    fun `default app module keeps check-ins on their fake`() {
+    fun `check-ins come from the real repository outside demo mode`() {
         val koin = startWith()
-        assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
+        assertIs<NetworkCheckInRepository>(koin.get<CheckInRepository>())
     }
 
     @Test
@@ -80,11 +77,5 @@ class DataWiringTest {
     fun `auth is bound to the real repository`() {
         val koin = startWith()
         assertFalse(koin.get<AuthRepository>() is FakeAuthRepository)
-    }
-
-    @Test
-    fun `check-in switch line binds the real check-in repository`() {
-        val koin = startWith(module { single<CheckInRepository> { get<NetworkCheckInRepository>() } })
-        assertIs<NetworkCheckInRepository>(koin.get<CheckInRepository>())
     }
 }

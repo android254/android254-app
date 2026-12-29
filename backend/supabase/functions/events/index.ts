@@ -1,9 +1,13 @@
 import { eventExists, failOnRsvp, loadEvent, loadMyRsvp, loadSessions } from "../_shared/events.ts";
-import { json, notFound } from "../_shared/http.ts";
-import { idempotent } from "../_shared/idempotency.ts";
+import { json, notFound, readJson } from "../_shared/http.ts";
+import { idempotencyKey, idempotent } from "../_shared/idempotency.ts";
+import { readPage } from "../_shared/paging.ts";
 import { loadMe } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { type MemberContext, publicClient, requireMember } from "../_shared/supabase.ts";
+import { checkIn, loadCheckInSummary, loadMyTicket, loadRecentCheckIns, undoLastCheckIn } from "../_shared/tickets.ts";
+
+const maxCheckInsPage = 100;
 
 serveEndpoints("events", [
   { method: "GET", path: "/events/:eventId", handler: getEvent },
@@ -11,6 +15,11 @@ serveEndpoints("events", [
   { method: "GET", path: "/events/:eventId/rsvp", handler: getMyRsvp },
   { method: "POST", path: "/events/:eventId/rsvp", handler: rsvpToEvent },
   { method: "DELETE", path: "/events/:eventId/rsvp", handler: cancelMyRsvp },
+  { method: "GET", path: "/events/:eventId/ticket", handler: getMyTicket },
+  { method: "POST", path: "/events/:eventId/check-ins", handler: checkInAttendee },
+  { method: "POST", path: "/events/:eventId/check-ins/undo", handler: undoCheckIn },
+  { method: "GET", path: "/events/:eventId/check-ins/recent", handler: listRecentCheckIns },
+  { method: "GET", path: "/events/:eventId/check-in-summary", handler: getCheckInSummary },
 ]);
 
 async function signedInMember(req: Request): Promise<MemberContext> {
@@ -52,4 +61,30 @@ async function cancelMyRsvp(req: Request, { eventId }: Params) {
     failOnRsvp(error);
     return json(await loadMyRsvp(context.client, eventId));
   });
+}
+
+async function getMyTicket(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await loadMyTicket(client, eventId));
+}
+
+async function checkInAttendee(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await checkIn(client, eventId, await readJson(req), idempotencyKey(req)));
+}
+
+async function undoCheckIn(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await undoLastCheckIn(client, eventId, idempotencyKey(req)));
+}
+
+async function listRecentCheckIns(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  const page = readPage(new URL(req.url).searchParams, maxCheckInsPage);
+  return json(await loadRecentCheckIns(client, eventId, page));
+}
+
+async function getCheckInSummary(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await loadCheckInSummary(client, eventId));
 }

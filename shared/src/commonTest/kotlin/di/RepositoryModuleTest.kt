@@ -36,9 +36,10 @@ class RepositoryModuleTest {
     }
 
     @Test
-    fun `the repositories not yet backed by the API resolve to their fakes`() {
+    fun `demo mode keeps check-ins on their fake`() {
         initKoin()
         val koin = KoinPlatformTools.defaultContext().get()
+        koin.get<DemoModeSwitch>().enable()
         assertIs<FakeCheckInRepository>(koin.get<CheckInRepository>())
     }
 

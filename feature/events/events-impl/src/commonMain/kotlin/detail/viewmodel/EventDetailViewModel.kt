@@ -1,7 +1,6 @@
 package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
 import androidx.lifecycle.viewModelScope
-import ke.kotlinke.android254.core.domain.attendance.CheckInAvailability
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
@@ -50,7 +49,6 @@ class EventDetailViewModel(
     private val memberRepository: MemberRepository,
     private val notificationPromptRepository: NotificationPromptRepository,
     private val checkInRepository: CheckInRepository,
-    private val checkInAvailability: CheckInAvailability,
     eventId: EventId,
     private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
@@ -63,7 +61,7 @@ class EventDetailViewModel(
     private val visibleEvent = MutableStateFlow<Event?>(null)
     private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
-    private val isOrganiser = MutableStateFlow(false.takeUnless { checkInAvailability.isAvailable })
+    private val isOrganiser = MutableStateFlow<Boolean?>(null)
     private val checkedIn = MutableStateFlow<Int?>(null)
     private val roleAttempts = MutableStateFlow(0)
     private val countAttempts = MutableStateFlow(0)
@@ -131,11 +129,11 @@ class EventDetailViewModel(
                         .onSuccess {
                             roleFailed = false
                             organiserId = it.id.takeIf { _ -> it.isOrganiser }
-                            isOrganiser.value = it.isOrganiser && checkInAvailability.isAvailable
+                            isOrganiser.value = it.isOrganiser
                         }.onFailure { error ->
                             val guest = error == DomainError.Unauthorized
                             organiserId = organiserId.takeUnless { guest }
-                            roleFailed = !guest && checkInAvailability.isAvailable
+                            roleFailed = !guest
                             isOrganiser.value = !guest && isOrganiser.value == true
                         }
                     val role = isOrganiser.value
