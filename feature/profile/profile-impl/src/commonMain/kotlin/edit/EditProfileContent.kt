@@ -27,6 +27,8 @@ import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.AvatarSize
 import ke.kotlinke.android254.core.ui.components.BottomActionBar
+import ke.kotlinke.android254.core.ui.components.Button
+import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.SelectableCard
@@ -56,6 +58,7 @@ private const val SKELETON_ROWS = 4
 internal fun EditProfileContent(
     state: EditProfileUiState,
     onEvent: (EditProfileEvent) -> Unit,
+    onPickPhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = Android254Theme.spacing
@@ -93,7 +96,7 @@ internal fun EditProfileContent(
             when {
                 state.failed -> EditProfileError(onRetry = { onEvent(EditProfileEvent.RetryClicked) })
                 state.loading -> repeat(SKELETON_ROWS) { SkeletonListItem() }
-                else -> EditProfileFields(state, onEvent)
+                else -> EditProfileFields(state, onEvent, onPickPhoto)
             }
         }
     }
@@ -114,9 +117,17 @@ internal fun EditProfileContent(
 private fun EditProfileFields(
     state: EditProfileUiState,
     onEvent: (EditProfileEvent) -> Unit,
+    onPickPhoto: () -> Unit,
 ) {
     val onText = { field: EditProfileField, text: String -> onEvent(EditProfileEvent.TextChanged(field, text)) }
-    PhotoSection(name = state.savedName, avatarUrl = state.avatarUrl)
+    PhotoSection(
+        name = state.savedName,
+        avatarUrl = state.avatarUrl,
+        hasOwnPhoto = state.hasOwnPhoto,
+        saving = state.savingPhoto,
+        onPickPhoto = onPickPhoto,
+        onUseGithubPhoto = { onEvent(EditProfileEvent.GithubPhotoClicked) },
+    )
     AboutSection(
         form = state.form,
         nameMissing = state.nameMissing,
@@ -129,10 +140,13 @@ private fun EditProfileFields(
         linkedinInvalid = state.linkedinInvalid,
         x = state.form.x,
         xInvalid = state.xInvalid,
+        website = state.form.website,
+        websiteInvalid = state.websiteInvalid,
         onText = onText,
     )
     VisibilitySection(
         showInNetwork = state.form.showInNetwork,
+        openToWork = state.form.openToWork,
         openToCollaborate = state.form.openToCollaborate,
         mentor = state.form.mentor,
         onToggle = { onEvent(EditProfileEvent.ChoiceToggled(it)) },
@@ -143,6 +157,10 @@ private fun EditProfileFields(
 private fun PhotoSection(
     name: String,
     avatarUrl: String?,
+    hasOwnPhoto: Boolean,
+    saving: Boolean,
+    onPickPhoto: () -> Unit,
+    onUseGithubPhoto: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth(),
@@ -156,6 +174,23 @@ private fun PhotoSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        Button(
+            text =
+                when (saving) {
+                    true -> stringResource(Android254Strings.EditProfilePhotoSaving)
+                    false -> stringResource(Android254Strings.EditProfilePhotoChange)
+                },
+            onClick = onPickPhoto,
+            style = ButtonStyle.Outlined,
+            enabled = !saving,
+        )
+        if (hasOwnPhoto && !saving) {
+            Button(
+                text = stringResource(Android254Strings.EditProfilePhotoGithub),
+                onClick = onUseGithubPhoto,
+                style = ButtonStyle.Text,
+            )
+        }
     }
 }
 
@@ -203,6 +238,8 @@ private fun LinksSection(
     linkedinInvalid: Boolean,
     x: String,
     xInvalid: Boolean,
+    website: String,
+    websiteInvalid: Boolean,
     onText: (EditProfileField, String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16)) {
@@ -231,7 +268,16 @@ private fun LinksSection(
             modifier = Modifier.fillMaxWidth(),
             supportingText = stringResource(Android254Strings.EditProfileXHelp),
             errorText = stringResource(Android254Strings.EditProfileXError).takeIf { xInvalid },
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+        )
+        TextField(
+            value = website,
+            onValueChange = { onText(EditProfileField.Website, it) },
+            label = stringResource(Android254Strings.EditProfileWebsite),
+            modifier = Modifier.fillMaxWidth(),
+            supportingText = stringResource(Android254Strings.EditProfileWebsiteHelp),
+            errorText = stringResource(Android254Strings.EditProfileWebsiteError).takeIf { websiteInvalid },
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
         )
     }
 }
@@ -239,6 +285,7 @@ private fun LinksSection(
 @Composable
 private fun VisibilitySection(
     showInNetwork: Boolean,
+    openToWork: Boolean,
     openToCollaborate: Boolean,
     mentor: Boolean,
     onToggle: (EditProfileChoice) -> Unit,
@@ -250,6 +297,12 @@ private fun VisibilitySection(
             title = stringResource(Android254Strings.EditProfileNetwork),
             description = stringResource(Android254Strings.EditProfileNetworkBody),
             onClick = { onToggle(EditProfileChoice.ShowInNetwork) },
+        )
+        VisibilityCard(
+            selected = openToWork,
+            title = stringResource(Android254Strings.EditProfileWork),
+            description = stringResource(Android254Strings.EditProfileWorkBody),
+            onClick = { onToggle(EditProfileChoice.OpenToWork) },
         )
         VisibilityCard(
             selected = openToCollaborate,
@@ -317,6 +370,8 @@ private class EditProfileStateProvider : PreviewParameterProvider<EditProfileUiS
     override val values: Sequence<EditProfileUiState> =
         sequenceOf(
             filled,
+            filled.copy(hasOwnPhoto = true, form = filled.form.copy(website = "zawadi.dev", openToWork = true)),
+            filled.copy(savingPhoto = true),
             filled.copy(form = filled.form.copy(name = "", linkedin = "zawadi"), nameMissing = true, linkedinInvalid = true),
             EditProfileUiState(),
             EditProfileUiState(loading = false, failed = true),
@@ -328,5 +383,5 @@ private class EditProfileStateProvider : PreviewParameterProvider<EditProfileUiS
 private fun EditProfileContentPreview(
     @PreviewParameter(EditProfileStateProvider::class) state: EditProfileUiState,
 ) {
-    ScreenPreviewWrapper { EditProfileContent(state = state, onEvent = {}) }
+    ScreenPreviewWrapper { EditProfileContent(state = state, onEvent = {}, onPickPhoto = {}) }
 }

@@ -152,6 +152,10 @@ class FakeMemberRepository(
 
     override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> = conditions.call { updateIfAllowed(update) }
 
+    override suspend fun setPhoto(jpeg: ByteArray): DomainResult<Member> = conditions.call { changePhoto(OWN_PHOTO_URL) }
+
+    override suspend fun removePhoto(): DomainResult<Member> = conditions.call { changePhoto(avatarUrl = null) }
+
     override suspend fun refresh(): DomainResult<Unit> =
         conditions.call {
             if (session.signedInMemberId == null) {
@@ -199,9 +203,21 @@ class FakeMemberRepository(
                         .withTag(Fixtures.mentorTag, update.acceptsMentees)
                         .withTag(Fixtures.collaborateTag, update.openToCollaborate),
             )
+        return save(updated)
+    }
+
+    private fun changePhoto(avatarUrl: String?): DomainResult<Member> {
+        val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)
+        return when (val current = findMember(memberList.value, memberId)) {
+            is DomainResult.Success -> save(current.value.copy(avatarUrl = avatarUrl))
+            is DomainResult.Failure -> current
+        }
+    }
+
+    private fun save(updated: Member): DomainResult<Member> {
         memberList.update { list ->
             list.map {
-                if (it.id == memberId) {
+                if (it.id == updated.id) {
                     updated
                 } else {
                     it
@@ -240,5 +256,6 @@ class FakeMemberRepository(
 
     private companion object {
         const val SUGGESTION_LIMIT = 10
+        const val OWN_PHOTO_URL = "https://example.invalid/storage/v1/object/public/avatars/me.jpg"
     }
 }

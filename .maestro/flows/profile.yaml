@@ -103,7 +103,7 @@ appId: ${APP_ID}
 - takeScreenshot: 10-discard
 - tapOn: "Keep editing"
 
-# 11: fix the link, turn on "Open to collaborate" and save.
+# 11 and 12: fix the link, turn on "Open to collaborate" and save.
 - scrollUntilVisible:
     element: "Enter a LinkedIn profile link.*"
     direction: DOWN
@@ -114,6 +114,11 @@ appId: ${APP_ID}
       FIELD_LABEL: "LinkedIn"
       FIELD_BELOW: "Enter a LinkedIn profile link.*"
       TEXT: "linkedin.com/in/njeri"
+- scrollUntilVisible:
+    element: ".*Open to work.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 12-website-and-work
 - scrollUntilVisible:
     element: ".*Open to collaborate.*"
     direction: DOWN

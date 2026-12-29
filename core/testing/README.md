@@ -153,6 +153,8 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeMemberRepository.observeMember(id)`: a member by ID, `NotFound` for an unknown ID and `Unauthorized` for a guest.
 - `FakeMemberRepository.searchMembers(query)`: members whose name or handle contains the query, ignoring case, A to Z, as paged data.
 - `FakeMemberRepository.updateProfile(update)`: saves the editable profile fields of the signed-in member and returns the result.
+- `ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository`: blocks and unblocks fixture members in memory, newest first. `blocked` lists the IDs in the order they were blocked.
+- `FakeMemberRepository.setPhoto(jpeg)` / `removePhoto()`: give the signed-in member an own-photo address, or no photo. `Unauthorized` for a guest.
 - `FakeMemberRepository.refresh()`: `Success` for the signed-in member, `Unauthorized` for a guest.
 - `FakeMemberRepository.observeDirectory(query, tag, openToWork)`: everyone but the viewer as paged data, filtered by name, handle or topic name (case-insensitive), tag ID and open to work, most shared topics first, then name. A guest gets a load error holding `Unauthorized`.
 - `FakeMemberRepository.observeSuggestions()`: up to 10 members who aren't connected, read through the injected `connectedIds` (defaults to the fixture connections). Empty for a guest.
@@ -209,6 +211,7 @@ implementation, change its line there. The other bindings stay as they are.
 - `FakeTalkSubmissionRepository.saveChanges(submission)` / `discardChange(id)`: edit a submitted talk (`editedAt` is the fake's `clock`, `Conflict` when not submitted) and restore its server version. `editError` rejects every `saveChanges`, keeping the edit with `sync = Failed(error)`.
 - `FakeTalkSubmissionRepository.openMonths()`: the `openMonths` passed to the constructor (`Fixtures.openTalkMonths` by default), and `Unauthorized` for a guest. Saving a talk with a different `preferredMonth` that isn't open, or submitting one whose month isn't open, is `Validation` on `preferredMonth`.
 - `FakeTalkSubmissionRepository.submit(id)`: `Validation` (`field` is the first missing field) while a field is missing, `Conflict` for a submission that is no longer a draft, and otherwise sets it to submitted.
+- `FakeTalkSubmissionRepository.delete(id)`: removes the talk, or `Conflict` when it is accepted.
 - `FakeTalkSubmissionRepository.invitePanelist(id, memberId)` and `leavePanel(id)`: change the panelists. An invite needs a panel and a known member, and `Conflict` for a member already on the panel. Leaving removes the viewer, and `NotFound` when they are not on the panel.
 - `ke.kotlinke.android254.core.testing.fakes.FakeNotificationRepository`: the in-memory notification repository, which follows the shared `FakeSession`. The paged list is newest first, and a guest gets a load error holding `Unauthorized`.
 - `FakeNotificationRepository.observeUnreadCount()`: the unread count, `0` for a guest.

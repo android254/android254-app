@@ -8,6 +8,8 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.content.ByteArrayContent
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.common.page
@@ -85,6 +87,10 @@ interface MembersApi {
     suspend fun completeOnboarding(): NetworkResult<MemberDto>
 
     suspend fun deleteMe(): NetworkResult<Unit>
+
+    suspend fun setPhoto(jpeg: ByteArray): NetworkResult<MemberDto>
+
+    suspend fun removePhoto(): NetworkResult<MemberDto>
 }
 
 /** The Ktor-backed [MembersApi]. Paths resolve under `/v1/` through the client's default request. */
@@ -175,5 +181,21 @@ internal class KtorMembersApi(
     override suspend fun deleteMe(): NetworkResult<Unit> =
         safeRequest(
             block = { client.delete("me") },
+        )
+
+    override suspend fun setPhoto(jpeg: ByteArray): NetworkResult<MemberDto> =
+        safeRequest(
+            block = {
+                client.put("me/photo") {
+                    setBody(ByteArrayContent(jpeg, ContentType.Image.JPEG))
+                }
+            },
+            decode = { response -> response.body<MemberDto>() },
+        )
+
+    override suspend fun removePhoto(): NetworkResult<MemberDto> =
+        safeRequest(
+            block = { client.delete("me/photo") },
+            decode = { response -> response.body<MemberDto>() },
         )
 }

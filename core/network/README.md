@@ -52,6 +52,9 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `MembersApi.searchMembers(query, cursor, limit)`: `GET members`, giving `PageDto<MemberDto>`.
 - `MembersApi.updateMe(body)`: `PUT me`, giving `MemberDto`.
 - `MembersApi.deleteMe()`: `DELETE me`, which deletes the account and gives `Unit`.
+- `MembersApi.setPhoto(jpeg)`: `PUT me/photo` with the picture itself as the body, giving `MemberDto`.
+- `MembersApi.removePhoto()`: `DELETE me/photo`, giving `MemberDto` with the GitHub photo back.
+- `BlockMember`, `UnblockMember` and `GetBlockedMembers` (package `safety`): `POST` and `DELETE me/blocks/{memberId}`, giving `Unit`, and `GET me/blocks`, giving `ItemsDto<MemberSummaryDto>`.
 - `ChapterDto(id, name, city, kind, memberCount)`: a chapter, from the contract's `Chapter` model.
 - `ChapterKind` (enum): `CITY`, `ONLINE`.
 - `TopicDto(id, name)`: a topic.
@@ -144,6 +147,7 @@ It depends on Ktor, kotlinx-serialization, kotlinx-coroutines and kotlinx-dateti
 - `TalkSubmissionsApi.saveSubmission(id, body)`: `PUT me/talk-submissions/{id}`, giving `TalkSubmissionDto`. A null `preferredMonth` is sent as `null`, because the server keeps the saved month when the field is missing.
 - `TalkSubmissionsApi.submit(id, idempotencyKey)`: `POST me/talk-submissions/{id}/submit`, giving `TalkSubmissionDto`.
 - `TalkSubmissionsApi.invitePanelist(id, memberId, idempotencyKey)`: `POST me/talk-submissions/{id}/panelists`, giving `PanelInviteDto`.
+- `TalkSubmissionsApi.deleteSubmission(id)`: `DELETE me/talk-submissions/{id}`, giving `Unit`.
 - `TalkSubmissionsApi.leavePanel(id)`: `DELETE me/talk-submissions/{id}/panelists/me`, giving `Unit`.
 - `NotificationDto(id, type, title, body, createdAt, isRead, target)`: a notification, from the contract's `Notification` model.
 - `NotificationType` (enum): `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `GENERAL`.

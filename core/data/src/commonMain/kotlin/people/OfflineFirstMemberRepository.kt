@@ -106,11 +106,17 @@ class OfflineFirstMemberRepository(
 
     override suspend fun requestMentorship(id: MemberId): DomainResult<Unit> = membersApi.requestMentorship(id.value).toDomainResult { }
 
-    override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> {
+    override suspend fun updateProfile(update: ProfileUpdate): DomainResult<Member> = saveViewer { membersApi.updateMe(update.toDto()) }
+
+    override suspend fun setPhoto(jpeg: ByteArray): DomainResult<Member> = saveViewer { membersApi.setPhoto(jpeg) }
+
+    override suspend fun removePhoto(): DomainResult<Member> = saveViewer { membersApi.removePhoto() }
+
+    private suspend fun saveViewer(push: suspend () -> NetworkResult<MemberDto>): DomainResult<Member> {
         val saved =
             write(
                 strategy = WriteStrategy.Persistent,
-                remotePush = { membersApi.updateMe(update.toDto()) },
+                remotePush = { push() },
                 onSynced = { storeViewer(it) },
                 onNeedsAttention = {},
             ).toDomainResult()

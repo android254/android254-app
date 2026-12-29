@@ -47,6 +47,20 @@ class ProfileLinkTextTest {
     }
 
     @Test
+    fun `a website gets https when it has none`() {
+        assertEquals("https://njeri.dev", websiteUrl(" njeri.dev ").getOrNull())
+        assertEquals("http://njeri.dev/talks", websiteUrl("http://njeri.dev/talks").getOrNull())
+        assertEquals("njeri.dev", websiteText("https://www.njeri.dev/"))
+    }
+
+    @Test
+    fun `text that isn't a web address is not a website`() {
+        listOf("njeri", "two words.dev", "javascript:alert(1)", "https://", "njeri.dev/${"a".repeat(500)}").forEach { text ->
+            assertNull(websiteUrl(text).getOrNull(), text)
+        }
+    }
+
+    @Test
     fun `saved links show in their short form`() {
         assertEquals("linkedin.com/in/njeri", linkedinText("https://www.linkedin.com/in/njeri/"))
         assertEquals("@njeri_dev", xText("https://twitter.com/njeri_dev"))

@@ -19,6 +19,7 @@ class FakeMembersApi : MembersApi {
     val updateMeReplies = Replies<MemberDto>("updateMe")
     val completeOnboardingReplies = Replies<MemberDto>("completeOnboarding")
     val deleteMeReplies = Replies<Unit>("deleteMe")
+    val photoReplies = Replies<MemberDto>("photo")
 
     val directoryReplies = Replies<PageDto<MemberDto>>("getDirectory")
     val suggestionsReplies = Replies<ItemsDto<MemberDto>>("getSuggestions")
@@ -66,4 +67,8 @@ class FakeMembersApi : MembersApi {
     override suspend fun completeOnboarding(): NetworkResult<MemberDto> = completeOnboardingReplies.next()
 
     override suspend fun deleteMe(): NetworkResult<Unit> = deleteMeReplies.next()
+
+    override suspend fun setPhoto(jpeg: ByteArray): NetworkResult<MemberDto> = photoReplies.next()
+
+    override suspend fun removePhoto(): NetworkResult<MemberDto> = photoReplies.next()
 }

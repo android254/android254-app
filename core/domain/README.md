@@ -138,7 +138,8 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 
 ## Repositories (`repository`)
 
-- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `observeDirectory(query, tag, openToWork)` (paged), `observeSuggestions()`, `observeTalks(id)`, `requestMentorship(id)`, `updateProfile(update)` and `refresh()`.
+- `MemberRepository`: the signed-in member and other members. `observeMe()`, `observeMember(id)`, `searchMembers(query)` (paged), `observeDirectory(query, tag, openToWork)` (paged), `observeSuggestions()`, `observeTalks(id)`, `requestMentorship(id)`, `updateProfile(update)`, `setPhoto(jpeg)`, `removePhoto()` (back to the GitHub photo) and `refresh()`. `Member.hasOwnPhoto()` tells whether the photo is one the member chose.
+- `BlockRepository` (package `safety`): `block(memberId)`, `blockedMembers()`, `unblock(memberId)` (someone who isn't blocked counts as done) and `knownBlockedIds`, who the app knows is blocked since sign-in, so lists can leave them out before they reload.
 - `ChapterRepository`: chapters and the viewer's home and followed chapters. `observeChapters()`, `observeHomeChapter()`, `setHomeChapter(id)`, `followChapter(id)`, `unfollowChapter(id)` and `refresh()`.
 - `TopicRepository`: topics and trending topics. `observeTopics()`, `observeMyTopics()`, `observeTrending(chapterId)` and `setMyTopics(ids)`.
 - Paged reads (`observeRecentCheckIns`, `searchMembers`, and the community, talks and notifications lists) return `Flow<PagingData<T>>`. Their failures arrive as `LoadState.Error` holding a `DomainException`. Other list reads return `Flow<List<T>>`, and their KDoc says why they aren't paged.
@@ -150,7 +151,7 @@ Dates and times are grouped in EAT whatever the device's zone is, so an event at
 - `ThemeRepository`: the theme chosen on this device. `theme` emits a `ThemeDomain` (`System`, `Light` or `Dark`), and `setTheme(theme)` returns `Success(true)` once stored.
 - `JobFilters`: the work modes, topics and featured flag a job search is narrowed by.
 - `ConnectionRepository`: the viewer's connections and own connection code. `observeConnections()`, `observeConnectionState(memberId)`, `connectByCode(qrPayload)`, `connect(memberId)`, `observeNetwork()`, `removeConnection(memberId)`, `observeMyCode()` and `resetMyCode()`.
-- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `openMonths()` (the months a talk can be for), `observeSubmission(id)`, `startSubmission(id)`, `reuseAsDraft(id)` (copies a talk into a new draft without panelists), `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk until it is accepted or declined), `discardChange(id)` (takes the server's version), `invitePanelist(id, memberId)` and `leavePanel(id)`.
+- `TalkSubmissionRepository`: talk and panel proposals. `observeMySubmissions()`, `openMonths()` (the months a talk can be for), `observeSubmission(id)`, `startSubmission(id)`, `reuseAsDraft(id)` (copies a talk into a new draft without panelists), `saveDraft(submission)`, `submit(id)`, `saveChanges(submission)` (edits a submitted talk until it is accepted or declined), `discardChange(id)` (takes the server's version), `delete(id)` (any talk that isn't accepted), `invitePanelist(id, memberId)` and `leavePanel(id)`.
 - `NotificationRepository`: the viewer's notifications. `observeNotifications()`, `observeUnreadCount()`, `markRead(id)`, `markAllRead()` and `refresh()`.
 
 ## Sync (`sync`)
