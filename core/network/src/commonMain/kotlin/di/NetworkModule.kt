@@ -53,6 +53,14 @@ import ke.kotlinke.android254.core.network.people.KtorTopicsApi
 import ke.kotlinke.android254.core.network.people.MembersApi
 import ke.kotlinke.android254.core.network.people.TopicsApi
 import ke.kotlinke.android254.core.network.platformEngine
+import ke.kotlinke.android254.core.network.ratings.GetFeedback
+import ke.kotlinke.android254.core.network.ratings.GetFeedbackImpl
+import ke.kotlinke.android254.core.network.ratings.GetMeetupRatings
+import ke.kotlinke.android254.core.network.ratings.GetMeetupRatingsImpl
+import ke.kotlinke.android254.core.network.ratings.SaveMeetupRatings
+import ke.kotlinke.android254.core.network.ratings.SaveMeetupRatingsImpl
+import ke.kotlinke.android254.core.network.ratings.ScreenComment
+import ke.kotlinke.android254.core.network.ratings.ScreenCommentImpl
 import ke.kotlinke.android254.core.network.safety.BlockMember
 import ke.kotlinke.android254.core.network.safety.BlockMemberImpl
 import ke.kotlinke.android254.core.network.safety.GetBlockedMembers
@@ -108,4 +116,8 @@ val networkModule: Module =
         singleOf(::SaveManagedEventImpl) { bind<SaveManagedEvent>() }
         singleOf(::ChangeManagedEventStatusImpl) { bind<ChangeManagedEventStatus>() }
         singleOf(::ChangeEventPosterImpl) { bind<ChangeEventPoster>() }
+        singleOf(::GetMeetupRatingsImpl) { bind<GetMeetupRatings>() }
+        singleOf(::SaveMeetupRatingsImpl) { bind<SaveMeetupRatings>() }
+        singleOf(::GetFeedbackImpl) { bind<GetFeedback>() }
+        singleOf(::ScreenCommentImpl) { bind<ScreenComment>() }
     }

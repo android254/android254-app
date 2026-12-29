@@ -12,6 +12,7 @@ import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.people.observeShownChapter
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -35,8 +36,10 @@ import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
+import ke.kotlinke.android254.feature.ratings.api.RateMeetupKey
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -83,6 +86,7 @@ class HomeViewModel(
     private val clipboardService: ClipboardService,
     private val connectivityMonitor: ConnectivityMonitor,
     private val checkInRepository: CheckInRepository,
+    private val ratingRepository: RatingRepository,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState(roleKnown = false)) {
@@ -93,6 +97,7 @@ class HomeViewModel(
     private val roleAttempts = MutableStateFlow(0)
     private val countAttempts = MutableStateFlow(0)
     private var roleFailed = false
+    private var ratePromptJob: Job? = null
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
     private val meetupQuery = MutableStateFlow(MeetupQuery())
     private val resumes = MutableStateFlow(0)
@@ -129,6 +134,7 @@ class HomeViewModel(
             HomeEvent.DirectionsClicked -> openForEventDay { day -> day.venue.mapUrl?.let { sendEffect(HomeEffect.OpenUrl(it)) } }
             HomeEvent.HostClicked -> openForEventDay { openHost(it) }
             HomeEvent.WifiCopyClicked -> copyWifiPassword()
+            HomeEvent.RateClicked -> state.value.ratePrompt?.let { sendEffect(HomeEffect.Navigate(RateMeetupKey(it.eventId.value))) }
             HomeEvent.Resumed -> resume()
         }
     }
@@ -136,6 +142,11 @@ class HomeViewModel(
     private fun resume() {
         refreshTimeOfDay()
         retryFailed()
+        ratePromptJob?.cancel()
+        ratePromptJob =
+            viewModelScope.launch {
+                ratingRepository.unskippedPrompt().onSuccess { prompt -> setState { copy(ratePrompt = prompt) } }
+            }
         if (clock.now() < meetupReadAt) {
             meetupQuery.update { MeetupQuery(rewinds = it.rewinds + 1) }
         }

@@ -132,6 +132,16 @@ private fun MeetupSections(
     if (meetup.announcement != null) {
         AnnouncementSection(title = meetup.title, venue = meetup.venue, announcement = meetup.announcement, running = running, onEvent = onEvent)
     }
+    if (meetup.stage == EventStageDomain.Past) {
+        MeetupSection(title = stringResource(Android254Strings.FeedbackManageTitle)) {
+            QuietText(stringResource(Android254Strings.FeedbackManageNote))
+            Button(
+                text = stringResource(Android254Strings.FeedbackSee),
+                onClick = { onEvent(ManageMeetupEvent.FeedbackClicked) },
+                style = ButtonStyle.Tonal,
+            )
+        }
+    }
     MeetupSection(title = stringResource(Android254Strings.OrganiseAbout)) {
         Text(meetup.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }

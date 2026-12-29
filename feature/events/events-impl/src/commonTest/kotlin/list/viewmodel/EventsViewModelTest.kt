@@ -10,15 +10,21 @@ import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Member
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
+import ke.kotlinke.android254.core.domain.ratings.models.MeetupRatingDomain
+import ke.kotlinke.android254.core.domain.ratings.models.RatingFormDomain
+import ke.kotlinke.android254.core.domain.ratings.models.prompt
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.time.toEatDate
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeRatingRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
@@ -28,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -688,6 +695,7 @@ class EventsViewModelTest {
                     rsvpRepository = FakeRsvpRepository(FakeSession(), rsvps = mapOf(todayEvent.id to going(todayEvent))),
                     chapters = FakeChapterRepository(FakeSession()),
                     memberRepository = members,
+                    ratingRepository = FakeRatingRepository(),
                     clock = FixedClock,
                 )
             val effects = mutableListOf<EventsEffect>()
@@ -754,6 +762,7 @@ class EventsViewModelTest {
                     rsvpRepository = FakeRsvpRepository(FakeSession()),
                     chapters = FakeChapterRepository(FakeSession()),
                     memberRepository = FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = true))),
+                    ratingRepository = FakeRatingRepository(),
                     clock =
                         object : Clock {
                             override fun now(): Instant = now
@@ -792,6 +801,24 @@ class EventsViewModelTest {
         }
     }
 
+    @Test
+    fun `a meetup waiting to be rated is shown and opens the form, even after Skip`() =
+        runTest {
+            val ratings = FakeRatingRepository(conditions = FakeConditions(FakeConditionsState(eventDay = EventDayScenario.CheckInClosed)))
+            ratings.skip(ratings.ratings.eventId)
+            val viewModel = viewModel(ratings = ratings)
+
+            viewModel.onEvent(EventsEvent.Resumed)
+            assertEquals(ratings.ratings.prompt(), viewModel.state.value.ratePrompt)
+
+            viewModel.onEvent(EventsEvent.RateClicked)
+            assertEquals(EventsEffect.OpenRating(ratings.ratings.eventId), viewModel.effects.flow.first())
+
+            ratings.save(ratings.ratings.eventId, RatingFormDomain(MeetupRatingDomain(stars = 5)))
+            viewModel.onEvent(EventsEvent.Resumed)
+            assertEquals(null, viewModel.state.value.ratePrompt)
+        }
+
     private fun viewModel(
         repository: FakeEventRepository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()),
         rsvps: Map<EventId, Rsvp> = emptyMap(),
@@ -801,12 +828,14 @@ class EventsViewModelTest {
         organiser: Boolean = false,
         now: Instant? = null,
         members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser))),
+        ratings: RatingRepository = FakeRatingRepository(),
     ): EventsViewModel =
         EventsViewModel(
             eventsRepository = repository,
             rsvpRepository = FakeRsvpRepository(session, rsvps = rsvps),
             chapters = chapterRepository,
             memberRepository = members,
+            ratingRepository = ratings,
             clock =
                 now?.let {
                     object : Clock {

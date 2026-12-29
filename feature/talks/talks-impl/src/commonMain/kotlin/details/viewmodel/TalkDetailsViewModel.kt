@@ -16,14 +16,17 @@ import ke.kotlinke.android254.core.domain.talks.PanelSpeaker
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
+import ke.kotlinke.android254.core.domain.talks.models.TalkSlotDomain
 import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
+import ke.kotlinke.android254.feature.ratings.api.FeedbackKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.impl.dayLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /**
  * Drives the Talk details screen: reads one of the viewer's submissions and, for a panel, lists its speakers with the
@@ -33,12 +36,14 @@ import kotlinx.coroutines.launch
  * @param talks reads the submission.
  * @param members reads the signed-in member, who is the author's row on a panel.
  * @param shareService opens the share sheet for Share the news.
+ * @param clock tells whether the talk has been given.
  */
 class TalkDetailsViewModel(
     private val submissionId: TalkSubmissionId,
     private val talks: TalkSubmissionRepository,
     private val members: MemberRepository,
     private val shareService: ShareService,
+    private val clock: Clock,
 ) : Android254ViewModel<TalkDetailsUiState, TalkDetailsEvent, TalkDetailsEffect>(TalkDetailsUiState.Loading) {
     private var observeJob: Job? = null
 
@@ -70,8 +75,11 @@ class TalkDetailsViewModel(
             }
 
             TalkDetailsEvent.ViewSessionClicked -> {
-                val slot = (loadedOrNull()?.submission?.status as? TalkSubmissionStatus.Accepted)?.slot
-                slot?.let { sendEffect(TalkDetailsEffect.Navigate(EventDetailKey(it.eventId.value))) }
+                loadedOrNull()?.submission?.slot()?.let { sendEffect(TalkDetailsEffect.Navigate(EventDetailKey(it.eventId.value))) }
+            }
+
+            TalkDetailsEvent.SeeFeedbackClicked -> {
+                loadedOrNull()?.submission?.slot()?.let { sendEffect(TalkDetailsEffect.Navigate(FeedbackKey(it.eventId.value, it.sessionId.value))) }
             }
 
             TalkDetailsEvent.ReuseClicked -> {
@@ -128,9 +136,11 @@ class TalkDetailsViewModel(
 
     private fun shareText(submission: TalkSubmission): String {
         val base = "I'm speaking at Android254: ${submission.title}"
-        val slot = (submission.status as? TalkSubmissionStatus.Accepted)?.slot ?: return base
+        val slot = submission.slot() ?: return base
         return "$base · ${slot.eventTitle}, ${dayLabel(slot.startsAt)}"
     }
+
+    private fun TalkSubmission.slot(): TalkSlotDomain? = (status as? TalkSubmissionStatus.Accepted)?.slot
 
     private fun observe() {
         observeJob?.cancel()
@@ -180,6 +190,7 @@ class TalkDetailsViewModel(
                 },
             isSending = submission.sync == SyncStatus.Pending,
             canDelete = submission.status !is TalkSubmissionStatus.Accepted,
+            given = submission.slot()?.let { it.startsAt <= clock.now() } == true,
         )
     }
 }

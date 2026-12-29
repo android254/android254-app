@@ -162,7 +162,12 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `events` | `POST /v1/events/{id}/check-ins/undo` | `undoCheckIn` | Takes back the latest check-in; organisers only |
 | `events` | `GET /v1/events/{id}/check-ins/recent` | `listRecentCheckIns` | Who arrived, newest first, paged; organisers only |
 | `events` | `GET /v1/events/{id}/check-in-summary` | `getCheckInSummary` | How many people are in, and the capacity; organisers only |
+| `events` | `GET`, `PUT /v1/events/{id}/rating` | `getMyRatings`, `rateEvent` | The member's own ratings for a meetup and its talks, read and saved together |
+| `me` | `GET /v1/me/meetup-to-rate` | `getMeetupToRate` | The latest meetup the member came to and hasn't rated |
+| `events` | `GET /v1/events/{id}/feedback` | `getEventFeedback` | The meetup's ratings and comments without names; its organisers only |
 | `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
+| `sessions` | `GET /v1/sessions/{id}/feedback` | `getSessionFeedback` | A talk's ratings and comments without names; its speakers and the meetup's organisers |
+| `sessions` | `PUT /v1/sessions/{id}/feedback/comments/{commentId}` | `screenSessionComment` | Approves or hides a comment before the speaker sees it; the meetup's organisers only |
 | `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
 | `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
 | `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
@@ -232,6 +237,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Nobody reads or writes the table directly. `my_ticket`, `check_in`, `undo_last_check_in`, `check_in_summary` and `recent_check_ins` do, and all but the first need an organiser.
   - A ticket is made when its owner first opens it, so existing RSVPs, waitlist promotions and organisers need no backfill. It stops working when they cancel, and is the same ticket if they RSVP again.
   - Check-in and undo save their reply under the `Idempotency-Key` in the same transaction, so a retry after a lost reply gets the first answer.
+- `migrations/20261229200000_ratings.sql` adds `ratings`, one row per member for a meetup and for each talk:
+  - A row says who wrote it, so nobody can read the table, organisers included. `feedback` returns the numbers and comments without names, and only once 5 people have rated.
+  - `event_attendees` decides who came: the people checked in, or everyone going when nobody was.
 - `migrations/20261216130000_guest_upgrade.sql` builds a member from the GitHub identity as well as the user, because linking GitHub to a guest leaves the name, handle and photo on `auth.identities`.
 - `migrations/20261216140000_notifications.sql` adds `notifications` and what fills it:
   - Triggers on `rsvps` and `events` tell members about a waitlist spot or a cancelled event. If one fails, it logs a warning and the change still goes through.

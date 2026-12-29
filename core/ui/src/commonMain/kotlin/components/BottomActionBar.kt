@@ -30,8 +30,9 @@ import org.jetbrains.compose.resources.DrawableResource
  *
  * The bar sits on surfaceContainer with a 1dp outlineVariant rule along its top edge. The navigation bar inset is
  * padded below the buttons, and the background covers it. Pass [primaryEnabled] as `false` to disable the primary
- * action; the secondary is always enabled. [secondaryIcon] adds a leading icon to the secondary, and
- * [primaryTrailingIcon] replaces the primary's trailing arrow (`null` for none).
+ * action, and [secondaryEnabled] as `false` to disable the secondary. [secondaryStyle] replaces the outline, such as
+ * Text for a quiet Skip. [secondaryIcon] adds a leading icon to the secondary, and [primaryTrailingIcon] replaces the
+ * primary's trailing arrow (`null` for none).
  *
  * For a flow with one action, use the overload without a secondary action.
  */
@@ -45,12 +46,15 @@ fun BottomActionBar(
     primaryEnabled: Boolean = true,
     secondaryIcon: DrawableResource? = null,
     primaryTrailingIcon: DrawableResource? = Android254Icons.ArrowForward,
+    secondaryStyle: ButtonStyle = ButtonStyle.Outlined,
+    secondaryEnabled: Boolean = true,
 ) {
     ActionBarBand(modifier) {
         Button(
             text = secondaryLabel,
             onClick = onSecondary,
-            style = ButtonStyle.Outlined,
+            style = secondaryStyle,
+            enabled = secondaryEnabled,
             leadingIcon = secondaryIcon,
         )
         Button(

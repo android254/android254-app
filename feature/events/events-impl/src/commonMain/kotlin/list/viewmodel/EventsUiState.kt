@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
+import ke.kotlinke.android254.core.domain.ratings.models.RatingPromptDomain
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.checkInPhase
 import ke.kotlinke.android254.core.domain.rules.hasEnded
@@ -102,6 +103,7 @@ data class EventsUiState(
     val now: Instant,
     val isOrganiser: Boolean = false,
     val roleKnown: Boolean = true,
+    val ratePrompt: RatingPromptDomain? = null,
 ) {
     val daySummaries: Map<LocalDate, EventsDaySummary>
         get() = daySummaries(windowEvents, workshopEventIds, timeFilter, now)
@@ -185,6 +187,8 @@ sealed interface EventsEvent {
         val eventId: EventId,
     ) : EventsEvent
 
+    data object RateClicked : EventsEvent
+
     data object Retry : EventsEvent
 
     data object Resumed : EventsEvent
@@ -200,6 +204,10 @@ sealed interface EventsEffect {
     ) : EventsEffect
 
     data class OpenTicket(
+        val eventId: EventId,
+    ) : EventsEffect
+
+    data class OpenRating(
         val eventId: EventId,
     ) : EventsEffect
 }

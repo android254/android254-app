@@ -16,6 +16,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
+import ke.kotlinke.android254.feature.ratings.api.FeedbackKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 class TalkDetailsViewModelTest {
     @BeforeTest
@@ -124,6 +128,31 @@ class TalkDetailsViewModelTest {
             viewModel.onEvent(TalkDetailsEvent.ViewSessionClicked)
 
             assertEquals(TalkDetailsEffect.Navigate(EventDetailKey(slot.eventId.value)), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a talk has been given once its slot has started`() =
+        runTest {
+            val talk = Fixtures.scheduledTalk
+            val slot = assertIs<TalkSubmissionStatus.Accepted>(talk.status).slot!!
+
+            assertFalse(loaded(viewModel(talk, now = slot.startsAt - 1.minutes)).given)
+            assertTrue(loaded(viewModel(talk, now = slot.startsAt)).given)
+        }
+
+    @Test
+    fun `see feedback opens the feedback on the talk`() =
+        runTest {
+            val talk = Fixtures.scheduledTalk
+            val slot = assertIs<TalkSubmissionStatus.Accepted>(talk.status).slot!!
+            val viewModel = viewModel(talk, now = slot.startsAt)
+
+            viewModel.onEvent(TalkDetailsEvent.SeeFeedbackClicked)
+
+            assertEquals(
+                TalkDetailsEffect.Navigate(FeedbackKey(slot.eventId.value, slot.sessionId.value)),
+                viewModel.effects.flow.first(),
+            )
         }
 
     @Test
@@ -254,6 +283,7 @@ class TalkDetailsViewModelTest {
         conditions: FakeConditions = FakeConditions(),
         share: FakeShareService = FakeShareService(),
         repository: FakeTalkSubmissionRepository? = null,
+        now: Instant = Instant.parse("2027-01-04T09:00:00Z"),
     ): TalkDetailsViewModel {
         val session = FakeSession()
         return TalkDetailsViewModel(
@@ -261,6 +291,10 @@ class TalkDetailsViewModelTest {
             talks = repository ?: repository(talk, conditions, session),
             members = FakeMemberRepository(session, conditions = conditions),
             shareService = share,
+            clock =
+                object : Clock {
+                    override fun now(): Instant = now
+                },
         )
     }
 }

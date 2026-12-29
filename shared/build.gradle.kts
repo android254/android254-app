@@ -43,6 +43,8 @@ kotlin {
             implementation(project(":feature:people:people-impl"))
             implementation(project(":feature:profile:profile-api"))
             implementation(project(":feature:profile:profile-impl"))
+            implementation(project(":feature:ratings:ratings-api"))
+            implementation(project(":feature:ratings:ratings-impl"))
             implementation(project(":feature:talks:talks-api"))
             implementation(project(":feature:talks:talks-impl"))
             implementation(project(":feature:onboarding:onboarding-api"))

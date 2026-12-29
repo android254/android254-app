@@ -7,6 +7,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":feature:talks:talks-api"))
             implementation(project(":feature:events:events-api"))
+            implementation(project(":feature:ratings:ratings-api"))
             implementation(libs.androidx.paging.common)
             implementation(libs.androidx.paging.compose)
             implementation(libs.kotlinx.datetime)

@@ -56,6 +56,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
+import ke.kotlinke.android254.core.domain.ratings.models.RatingPromptDomain
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
@@ -67,6 +68,7 @@ import ke.kotlinke.android254.core.ui.components.EventCardFeatured
 import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.NotificationsButton
+import ke.kotlinke.android254.core.ui.components.RatePromptCard
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
@@ -98,7 +100,9 @@ import ke.kotlinke.android254.feature.events.impl.list.viewmodel.compactEventBad
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.painterResource
@@ -120,18 +124,14 @@ internal fun EventsContent(
 ) {
     val wideLayout = rememberWideLayout()
     val sideMargin = wideLayout.sideMargin()
-    val today = state.now.toEatDate()
+    val ratePrompt = state.ratePrompt?.takeUnless { state.isError || state.isLoading }
     Android254Scaffold(modifier = modifier) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = sideMargin)) {
             EventsHeader(hasUnreadNotifications, onOpenNotifications)
             Filters(state.timeFilter, onEvent)
-            CalendarPanel(
-                selectedDate = state.selectedDate,
-                calendarMode = state.calendarMode,
-                today = today,
-                daySummaries = state.daySummaries,
-                onEvent = onEvent,
-            )
+            if (ratePrompt == null) {
+                CalendarPanel(state, onEvent)
+            }
             if (state.isError) {
                 Column(Modifier.weight(1f).fillMaxWidth()) {
                     SelectedDayHeading(state.selectedDate)
@@ -159,8 +159,22 @@ internal fun EventsContent(
                         EventSkeletons(Modifier.weight(1f))
                     }
                 } else {
-                    key(state.selectedDate, state.timeFilter) {
+                    key(state.selectedDate.takeIf { ratePrompt == null }, state.timeFilter.takeIf { ratePrompt == null }) {
                         SelectedDayList(
+                            top =
+                                ratePrompt?.let { prompt ->
+                                    {
+                                        Column {
+                                            RatePromptCard(
+                                                month = prompt.month,
+                                                closesOn = prompt.closesOn,
+                                                onRate = { onEvent(EventsEvent.RateClicked) },
+                                                modifier = Modifier.padding(vertical = Android254Theme.spacing.space8),
+                                            )
+                                            CalendarPanel(state, onEvent)
+                                        }
+                                    }
+                                },
                             selectedDate = state.selectedDate,
                             events = state.selectedEvents,
                             featuredEvent = state.featuredEvent,
@@ -208,12 +222,11 @@ private fun Filters(
 
 @Composable
 private fun CalendarPanel(
-    selectedDate: LocalDate,
-    calendarMode: EventsCalendarMode,
-    today: LocalDate,
-    daySummaries: Map<LocalDate, EventsDaySummary>,
+    state: EventsUiState,
     onEvent: (EventsEvent) -> Unit,
 ) {
+    val selectedDate = state.selectedDate
+    val calendarMode = state.calendarMode
     val spacing = Android254Theme.spacing
     Column(Modifier.fillMaxWidth().padding(vertical = spacing.space12), verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,8 +292,8 @@ private fun CalendarPanel(
         CalendarGrid(
             selectedDate = selectedDate,
             calendarMode = calendarMode,
-            today = today,
-            daySummaries = daySummaries,
+            today = state.now.toEatDate(),
+            daySummaries = state.daySummaries,
             onEvent = onEvent,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.space16), verticalAlignment = Alignment.CenterVertically) {
@@ -503,6 +516,7 @@ private fun LegendDot(
 
 @Composable
 private fun SelectedDayList(
+    top: (@Composable () -> Unit)?,
     selectedDate: LocalDate,
     events: List<Event>,
     featuredEvent: FeaturedDayEvent?,
@@ -529,6 +543,9 @@ private fun SelectedDayList(
         contentPadding = PaddingValues(vertical = Android254Theme.spacing.space8),
         verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
     ) {
+        if (top != null) {
+            item(key = "top") { top() }
+        }
         item {
             Text(
                 (
@@ -726,6 +743,7 @@ private class EventsPreviewProvider : PreviewParameterProvider<EventsUiState> {
             eventTodayPreviewState().copy(isOrganiser = true),
             pastPreviewState(),
             pastPreviewState().copy(isOrganiser = true),
+            previewState().copy(ratePrompt = RatingPromptDomain(EventId("preview-event"), Month.JANUARY, DayOfWeek.FRIDAY)),
         )
 }
 

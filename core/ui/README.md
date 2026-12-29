@@ -372,7 +372,7 @@ Each segment shows its label. The selected segment has a `secondaryContainer` fi
 
 Figma draws two and a selected First or Second, and the API takes any count. Pressed draws a 10% state layer over the segment, and focus draws the shared focus ring (see [Focus ring](#focus-ring)). There is no disabled state, because Figma doesn't draw one.
 
-- `SegmentedButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two options, and `selectedIndex` must be within them. `onSelect` receives the index of the tapped segment, and the caller updates `selectedIndex`.
+- `SegmentedButton(options: List<String>, selectedIndex: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier)`. It requires at least two options, and `selectedIndex` must be within them, or `null` for a question nobody has answered yet, such as "Was this your first Android254 meetup?". `onSelect` receives the index of the tapped segment, and the caller updates `selectedIndex`.
 - Segments are radio buttons in a `selectableGroup`, so TalkBack announces the selected one.
 - **Animation:** a segment's fill and content colour fade on the effects default spring when its selection changes. Its check scales and fades in and out on the spatial default spring, and the label shifts with it. With reduce motion on, both snap.
 - **Previews:** `SegmentedButtonInteractivePreview` holds its own selection, so tapping a segment plays the animation. `SegmentedButtonReduceMotionPreview` is the same selection under `LocalReduceMotion`, where everything snaps.
@@ -881,7 +881,7 @@ A tinted promo for one call to action, such as a call for speakers, from Figma's
 - **Don't use when** the item is an event, a job or a session (use the matching card), or a ticket (use `TicketCard`).
 
 - `PromoCard(overline, title, body, actionLabel, onAction, modifier, icon: DrawableResource? = null, badge: (@Composable () -> Unit)? = null)`. It's a `primaryContainer` card at 24dp corners with `spacing.cardPadding`, and no border or shadow. It doesn't use `Android254Card`, because Figma's promo has neither.
-- The top row has a 40dp primary icon tile (`shapes.medium`, 20dp icon in `onPrimary`), the mono overline in `onPrimaryContainer`, and an optional `badge` on the right. The badge is usually a `StatusBadge` with `Warning` and `showIcon`, for a deadline. `icon` is the campaign glyph when it's null, and it's decorative.
+- The top row has a 40dp primary icon tile (`shapes.medium`, 20dp icon in `onPrimary`), the mono overline in `onPrimaryContainer` (up to two lines, for large text), and an optional `badge` on the right. The badge is usually a `StatusBadge` with `Warning` and `showIcon`, for a deadline. `icon` is the campaign glyph when it's null, and it's decorative.
 - The title is `titleLarge` and the body is `bodyMedium`, both in `onPrimaryContainer`. The action is a filled `Button` at its natural width, which is its own TalkBack node. The card isn't a click target.
 - Figma's optional "Presented by" line isn't in this API yet. It's off by default in Figma.
 
@@ -1522,12 +1522,33 @@ The action bar at the foot of a multi-step flow: an outlined secondary and a fil
 - **Layout:** surfaceContainer background, a 1dp outlineVariant rule (`sizes.outlineBorder`) along the top edge, and `spacing.screenMargin` padding on the sides and top and bottom. The buttons are separated by `spacing.stackGap`. The secondary is a `Button(style = Outlined)` that wraps its label, and the primary is a `Button(style = Filled, trailingIcon = ArrowForward)` that takes the rest of the width.
 - **Insets:** it pads for the navigation bar (`WindowInsets.navigationBars`), and its background covers that padding, as `Android254NavigationBar` does.
 - **Icons:** the two-action overload also takes `secondaryIcon: DrawableResource? = null` (a leading icon on the secondary) and `primaryTrailingIcon: DrawableResource? = ArrowForward` (`null` for none). Job detail uses a bookmark and an open-in-new icon.
-- **Disabled:** `primaryEnabled = false` disables the primary only. The secondary is always enabled.
+- **Secondary style:** `secondaryStyle = ButtonStyle.Outlined` by default. The rating form passes `ButtonStyle.Text` for its quiet "Skip".
+- **Disabled:** `primaryEnabled = false` disables the primary only. `secondaryEnabled = false` disables the secondary, for a bar that waits for an answer.
 - **200% font:** both buttons keep their height and truncate their labels with an ellipsis (see [Single-line control labels](#single-line-control-labels)).
 - **Previews:** `BottomActionBarPreview` (`BottomActionBarPreviewProvider`) covers the default, a disabled primary, and long labels.
 - **Single action:** use the overload without `secondaryLabel` and `onSecondary` when a bar has one action. The primary fills the bar on the same band and inset. It defaults to the filled primary with the trailing arrow. Pass `primaryStyle` and `trailingIcon` for another treatment: the panel's Leave button is `primaryStyle = ButtonStyle.Outlined, trailingIcon = null`. Two overloads, not nullable secondary parameters, so the two-action call sites stay as they are.
 - **Single-action previews:** `BottomActionBarSinglePreview` (`BottomActionBarSinglePreviewProvider`) covers the filled primary, a disabled primary, the outlined Leave style, and a long label.
 
+
+### RatingFaces
+
+Five faces for rating something from 1 to 5, from angry to laughing (Figma: "How was it?"), in `components/RatingFaces.kt`. It is `RatingFaces(stars: Int?, onRate: (Int?) -> Unit, modifier, enabled = true)`.
+
+- **Use when** a member rates a talk or a meetup. **Don't use when** showing a result (use `StatTile`).
+- **Layout:** five `shapes.tile` tiles of equal width, `sizes.ratingFaceTile` (64dp) tall, `spacing.space8` apart, with a `sizes.ratingFace` (28dp) icon, or `sizes.ratingFaceSelected` (36dp) on the chosen one. The label sits under them: "Tap a face to rate" in onSurfaceVariant, or the chosen face's name in primary.
+- **Selected:** a primaryContainer fill, a `sizes.selectedCardBorder` primary outline and a larger icon. The other faces fade to 60% once one is chosen.
+- **Clearing:** tapping the chosen face again calls `onRate(null)`.
+- **Animation:** the icon grows on the bouncy spatial spring and the colours fade on the effects spring. With reduce motion on, both snap. A tap plays a Confirm haptic.
+- **Accessibility:** the tiles are radio buttons in a `selectableGroup`, each read by its name, such as "Loved it!".
+- `ratingLabel(stars)` gives the face's name, for a screen that shows the results in words.
+- **Previews:** `RatingFacesPreview` covers no answer, each end, and disabled. `RatingFacesInteractivePreview` holds its own answer.
+
+### RatePromptCard
+
+The "How was the January meetup?" card that opens the rating form (Figma: Home and Events after a meetup), in `components/RatePromptCard.kt`. It is `RatePromptCard(month: Month, closesOn: DayOfWeek, onRate, modifier)`, a `PromoCard` with a star, "30 SECONDS" and an "Until Fri" badge.
+
+- **Use when** the signed-in member can still rate a meetup. It sits under the greeting on Home, and between the filters and the calendar on Events.
+- `Month.title()` and `DayOfWeek.title()` give the full English name, for text about the same meetup.
 
 ### SelectableCard
 
