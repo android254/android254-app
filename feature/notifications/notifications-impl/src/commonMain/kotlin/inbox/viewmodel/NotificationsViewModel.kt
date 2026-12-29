@@ -6,6 +6,7 @@ import androidx.paging.cachedIn
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.repository.NotificationRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.notifications.api.NotificationDestinations
@@ -60,7 +61,7 @@ class NotificationsViewModel(
             is NotificationsEvent.FilterPicked -> setState { copy(filter = event.filter) }
             is NotificationsEvent.NotificationClicked -> open(event.item)
             NotificationsEvent.MarkAllReadClicked -> markAllRead()
-            NotificationsEvent.PullRefreshFailed -> sendEffect(NotificationsEffect.ShowMessage(NotificationsMessage.RefreshFailed))
+            is NotificationsEvent.PullRefreshFailed -> showFailure(event.offline, NotificationsMessage.RefreshFailed)
             NotificationsEvent.SignInClicked -> sendEffect(NotificationsEffect.OpenSignIn)
         }
     }
@@ -80,8 +81,15 @@ class NotificationsViewModel(
         viewModelScope.launch {
             notificationRepository
                 .markAllRead()
-                .onFailure { sendEffect(NotificationsEffect.ShowMessage(NotificationsMessage.MarkAllReadFailed)) }
+                .onFailure { showFailure(offline = it == DomainError.Network, NotificationsMessage.MarkAllReadFailed) }
             setState { copy(markingAllRead = false) }
         }
+    }
+
+    private fun showFailure(
+        offline: Boolean,
+        whenOffline: NotificationsMessage,
+    ) {
+        sendEffect(NotificationsEffect.ShowMessage(whenOffline.takeIf { offline } ?: NotificationsMessage.ServerFailed))
     }
 }

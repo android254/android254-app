@@ -5,7 +5,9 @@ import ke.kotlinke.android254.core.domain.ids.MemberId
 sealed interface BlockedMembersUiState {
     data object Loading : BlockedMembersUiState
 
-    data object Error : BlockedMembersUiState
+    data class Error(
+        val offline: Boolean,
+    ) : BlockedMembersUiState
 
     data class Loaded(
         val members: List<BlockedMemberModel>,

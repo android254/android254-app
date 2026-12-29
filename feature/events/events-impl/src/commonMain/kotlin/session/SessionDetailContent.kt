@@ -33,6 +33,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.session.viewmodel.SessionDetailEvent
 import ke.kotlinke.android254.feature.events.impl.session.viewmodel.SessionDetailUiState
@@ -86,12 +87,12 @@ internal fun SessionDetailContent(
                 SessionDetailSkeleton(Modifier.padding(padding))
             }
 
-            SessionDetailUiState.Error -> {
+            is SessionDetailUiState.Error -> {
                 Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                     StateMessage(
                         type = StateMessageType.Error,
                         title = stringResource(Android254Strings.SessionDetailErrorTitle),
-                        body = stringResource(Android254Strings.SessionDetailErrorBody),
+                        body = failureText(state.offline, whenOffline = Android254Strings.SessionDetailErrorBody),
                         actionLabel = stringResource(Android254Strings.SessionDetailTryAgain),
                         onAction = { onEvent(SessionDetailEvent.Retry) },
                     )
@@ -199,7 +200,8 @@ private class SessionDetailPreviewProvider : PreviewParameterProvider<SessionDet
             content.copy(eventCancelled = true),
             content.copy(saved = true),
             SessionDetailUiState.Loading,
-            SessionDetailUiState.Error,
+            SessionDetailUiState.Error(offline = true),
+            SessionDetailUiState.Error(offline = false),
             SessionDetailUiState.Content(fullSession, Phase.Live, number = 1),
             SessionDetailUiState.Content(previewSession.copy(topics = emptyList()), Phase.Upcoming),
         )

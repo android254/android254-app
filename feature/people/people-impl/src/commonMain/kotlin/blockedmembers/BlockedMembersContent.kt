@@ -37,6 +37,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.people.impl.blockedmembers.viewmodel.BlockedMemberModel
 import ke.kotlinke.android254.feature.people.impl.blockedmembers.viewmodel.BlockedMembersEvent
@@ -72,12 +73,12 @@ internal fun BlockedMembersContent(
                     items(count = SKELETON_ROWS, key = { "skeleton-$it" }) { SkeletonListItem() }
                 }
 
-                BlockedMembersUiState.Error -> {
+                is BlockedMembersUiState.Error -> {
                     item(key = "error") {
                         StateMessage(
                             type = StateMessageType.Error,
                             title = stringResource(Android254Strings.PeopleBlockedErrorTitle),
-                            body = stringResource(Android254Strings.PeopleBlockedErrorBody),
+                            body = failureText(state.offline, whenOffline = Android254Strings.PeopleBlockedErrorBody),
                             actionLabel = stringResource(Android254Strings.PeopleBlockedRetry),
                             onAction = { onEvent(BlockedMembersEvent.Retry) },
                             modifier = Modifier.fillMaxWidth(),
@@ -233,7 +234,8 @@ private class BlockedMembersPreviewProvider : PreviewParameterProvider<BlockedMe
             loaded.copy(confirming = loaded.members.first()),
             loaded.copy(unblockingIds = setOf(MemberId("brian"))),
             BlockedMembersUiState.Loaded(emptyList()),
-            BlockedMembersUiState.Error,
+            BlockedMembersUiState.Error(offline = true),
+            BlockedMembersUiState.Error(offline = false),
             BlockedMembersUiState.Loading,
         )
 }

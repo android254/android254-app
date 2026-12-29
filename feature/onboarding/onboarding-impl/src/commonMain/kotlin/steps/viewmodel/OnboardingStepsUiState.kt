@@ -76,4 +76,5 @@ enum class OnboardingStepsMessage {
     ChapterSaveFailed,
     TopicsSaveFailed,
     CompleteFailed,
+    ServerFailed,
 }

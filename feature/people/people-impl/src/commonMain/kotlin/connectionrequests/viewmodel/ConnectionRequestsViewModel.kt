@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestDomain
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -66,7 +67,7 @@ internal class ConnectionRequestsViewModel(
                         }
 
                         is DomainResult.Failure -> {
-                            setState { ConnectionRequestsUiState.Error }
+                            setState { ConnectionRequestsUiState.Error(offline = result.error == DomainError.Network) }
                         }
                     }
                 }

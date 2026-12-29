@@ -158,19 +158,30 @@ class WelcomeViewModelTest {
 
             inbox.handle("android254://auth/callback?code=abc")
 
-            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.GithubFailed), viewModel.effects.flow.first())
+            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.GithubUnreachable), viewModel.effects.flow.first())
             assertEquals(AuthDomain.SignedOut, repository.auth.first())
             assertFalse(viewModel.state.value.busy)
         }
 
     @Test
-    fun `a callback error shows the GitHub error`() =
+    fun `an exchange the server refuses says the sign-in failed`() =
+        runTest {
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            val viewModel = viewModel()
+
+            inbox.handle("android254://auth/callback?code=abc")
+
+            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.SignInFailed), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a callback error says the sign-in failed`() =
         runTest {
             val viewModel = viewModel()
 
             inbox.handle("android254://auth/callback?error=access_denied")
 
-            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.GithubFailed), viewModel.effects.flow.first())
+            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.SignInFailed), viewModel.effects.flow.first())
         }
 
     @Test
@@ -192,7 +203,11 @@ class WelcomeViewModelTest {
 
             viewModel.onEvent(WelcomeEvent.ExploreAsGuest)
 
-            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.GuestFailed), viewModel.effects.flow.first())
+            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.GuestUnreachable), viewModel.effects.flow.first())
             assertEquals(AuthDomain.SignedOut, repository.auth.first())
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(WelcomeEvent.ExploreAsGuest)
+            assertEquals(WelcomeEffect.ShowError(WelcomeMessage.GuestFailed), viewModel.effects.flow.first())
         }
 }

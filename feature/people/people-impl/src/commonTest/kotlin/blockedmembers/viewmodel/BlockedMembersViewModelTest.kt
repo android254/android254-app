@@ -83,7 +83,11 @@ class BlockedMembersViewModelTest {
         runTest {
             conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
             val viewModel = BlockedMembersViewModel(blocks)
-            assertEquals(BlockedMembersUiState.Error, viewModel.state.value)
+            assertEquals(BlockedMembersUiState.Error(offline = true), viewModel.state.value)
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(BlockedMembersEvent.Retry)
+            assertEquals(BlockedMembersUiState.Error(offline = false), viewModel.state.value)
 
             conditions.set(FakeConditionsState())
             viewModel.onEvent(BlockedMembersEvent.Retry)

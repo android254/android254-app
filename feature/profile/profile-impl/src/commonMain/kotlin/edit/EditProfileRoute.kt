@@ -31,6 +31,7 @@ internal fun EditProfileRoute() {
     val photoSavedMessage = stringResource(Android254Strings.EditProfilePhotoSaved)
     val photoFailedMessage = stringResource(Android254Strings.EditProfilePhotoFailed)
     val photoUnreadableMessage = stringResource(Android254Strings.EditProfilePhotoUnreadable)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     val photoPicker = rememberPhotoPicker(PhotoShape.Profile) { photo -> viewModel.onEvent(EditProfileEvent.PhotoPicked(photo)) }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
@@ -48,16 +49,16 @@ internal fun EditProfileRoute() {
                 navigator.goBack()
             }
 
-            EditProfileEffect.SaveFailed -> {
-                toasts.show(ToastMessage(saveFailedMessage, ToastTone.Error))
+            is EditProfileEffect.SaveFailed -> {
+                toasts.show(ToastMessage(saveFailedMessage.takeIf { effect.offline } ?: serverErrorMessage, ToastTone.Error))
             }
 
             EditProfileEffect.PhotoSaved -> {
                 toasts.show(ToastMessage(photoSavedMessage, ToastTone.Success))
             }
 
-            EditProfileEffect.PhotoFailed -> {
-                toasts.show(ToastMessage(photoFailedMessage, ToastTone.Error))
+            is EditProfileEffect.PhotoFailed -> {
+                toasts.show(ToastMessage(photoFailedMessage.takeIf { effect.offline } ?: serverErrorMessage, ToastTone.Error))
             }
 
             EditProfileEffect.PhotoUnreadable -> {

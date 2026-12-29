@@ -240,7 +240,11 @@ class MemberProfileViewModel(
         requesting: Boolean,
         ui: RequestUi,
     ): MemberProfileUiState {
-        val member = (member as? DomainResult.Success)?.value ?: return MemberProfileUiState.Error
+        val member =
+            when (member) {
+                is DomainResult.Success -> member.value
+                is DomainResult.Failure -> return MemberProfileUiState.Error(offline = member.error == DomainError.Network)
+            }
         val isMe = (authState as? AuthDomain.SignedIn)?.memberId == member.id
         val now = clock.now()
         val connectionState = ui.override ?: (connection as? DomainResult.Success)?.value
@@ -306,8 +310,8 @@ class MemberProfileViewModel(
                             MemberProfileEffect.RequestSent(firstName)
                         },
                     )
-                }.onFailure {
-                    requestUi.update { it.copy(sheet = sheet.copy(sending = false, failed = true)) }
+                }.onFailure { error ->
+                    requestUi.update { it.copy(sheet = sheet.copy(sending = false, failed = true, offline = error == DomainError.Network)) }
                 }
         }
     }

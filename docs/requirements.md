@@ -495,7 +495,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Chapters sheet (`HomeChapterSheet`):
   - **Your home chapter** lists the city chapters by name as `RadioListItem`s ("1,240 members · Next meetup Sat 24 Jan", or "Next meetup TBC" from each chapter's `observeNextEvent`), with the home chapter selected. Picking one calls `setHomeChapter`, and Home moves to it.
   - **Also follow** lists every other chapter with "N members" and an Outlined Follow or Tonal ✓ Following button (`followChapter` / `unfollowChapter`).
-  - A footer explains the difference: "Home shows your home chapter. Events from chapters you follow appear in Events → My chapters."
+  - A footer says "Home and Events show your home chapter."
   - A failed change shows "Couldn’t update your chapters. Try again." and keeps the old choice. Guests always get it, because the backend needs a member.
   - With one city chapter, the sheet shows only that chapter, "<name> is our only chapter for now. More are in the works." and "Start a chapter in your city ↗". The link opens `START_CHAPTER_URL`, a prefilled GitHub new-issue form.
   - The sheet's chapter data is observed only while the sheet is open.
@@ -503,7 +503,7 @@ What the app does today. This file describes current behaviour and is updated as
 - Your next meetup comes from `observeNextEvent` as an `EventCardFeatured`: "UPCOMING MEETUP · JAN 23, 2027", the venue (or Online) and time in EAT, "You’re RSVP’d" when going or "Waitlist #n" when waitlisted, up to three attendee avatars with "+N going", and "N SESSIONS". The card and View event & sessions open Events until it has a detail key. All events opens Events. The section is hidden when there is no next meetup. When the meetup ends while Home is open and event-day mode doesn't apply, Home reads the next meetup again: the card stays until the answer, then shows the following meetup, or the empty state when there is none. An ended meetup has no opening session.
 - Shortcuts: Jobs ("N open roles" from `observeJobCount`) opens Community on Jobs; People opens Community on People; Quick connect ("Scan a code") opens Community; Submit a talk ("Open all year") opens My talks. Two columns below 840dp, one column beside the meetup from 840dp.
 - From 840dp, the meetup's earliest session shows under it as Opening session.
-- Trending topics are the chapter's `observeTrending` list as Topic chips with counts, hidden when empty.
+- Trending topics are the chapter's `observeTrending` list as Topic chips with counts, hidden when empty. They aren't tappable.
 - A failed chapter or next-meetup read with nothing to show sets `failed`; Try again reloads the feed.
 - States (`HomeStates.kt`):
   - **Loading**, while `loading` with no chapter or meetup shown yet: a skeleton meetup card and three `SkeletonListItem`s, with no header.

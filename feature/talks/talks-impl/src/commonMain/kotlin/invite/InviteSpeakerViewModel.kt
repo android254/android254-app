@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.TalkSubmissionRepository
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.talks.PanelInvite
 import ke.kotlinke.android254.core.domain.talks.PanelInviteStatus
@@ -116,7 +117,7 @@ class InviteSpeakerViewModel(
                 }
 
                 is DomainResult.Failure -> {
-                    setState { copy(inviting = inviting - memberId, inviteFailed = true) }
+                    setState { copy(inviting = inviting - memberId, inviteFailed = true, inviteOffline = result.error == DomainError.Network) }
                 }
             }
         }
@@ -138,12 +139,14 @@ private fun List<PanelInvite>.withInvite(invite: PanelInvite): List<PanelInvite>
  * @property panel the invites already on the panel. Their members show as added.
  * @property inviting the members whose invite is being sent.
  * @property inviteFailed true when the last invite could not be sent. Cleared by the next search or invite, or when the sheet closes.
+ * @property inviteOffline true when that invite failed because the server couldn't be reached.
  */
 data class InviteSpeakerUiState(
     val query: String = "",
     val panel: List<PanelInvite> = emptyList(),
     val inviting: Set<MemberId> = emptySet(),
     val inviteFailed: Boolean = false,
+    val inviteOffline: Boolean = false,
 ) {
     /** The members already on the panel, whatever their answer. They can't be invited again. */
     val invitedMemberIds: Set<MemberId>

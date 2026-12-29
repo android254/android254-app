@@ -113,7 +113,8 @@ class TalkDetailsViewModel(
                     val message =
                         when (error) {
                             is DomainError.Conflict -> TalkDetailsMessage.DeleteRefused
-                            else -> TalkDetailsMessage.DeleteFailed
+                            DomainError.Network -> TalkDetailsMessage.DeleteFailed
+                            else -> TalkDetailsMessage.ServerFailed
                         }
                     sendEffect(TalkDetailsEffect.ShowToast(message))
                 }
@@ -153,7 +154,7 @@ class TalkDetailsViewModel(
                                 }
 
                                 else -> {
-                                    TalkDetailsUiState.Error
+                                    TalkDetailsUiState.Error(offline = (submission as? DomainResult.Failure)?.error == DomainError.Network)
                                 }
                             }
                         }

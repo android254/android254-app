@@ -60,4 +60,4 @@ internal sealed interface MyTalksEffect {
     ) : MyTalksEffect
 }
 
-internal enum class MyTalksMessage { Deleted, DeleteFailed, DeleteRefused }
+internal enum class MyTalksMessage { Deleted, DeleteFailed, ServerFailed, DeleteRefused }

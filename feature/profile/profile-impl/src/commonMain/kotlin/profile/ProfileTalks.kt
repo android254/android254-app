@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 import ke.kotlinke.android254.core.domain.talks.TalkFormat
 import ke.kotlinke.android254.core.domain.talks.TalkSubmission
 import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
@@ -24,6 +25,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -34,6 +36,7 @@ internal data class ProfileTalks(
     val items: List<ProfileTalk> = emptyList(),
     val loading: Boolean = false,
     val failed: Boolean = false,
+    val offline: Boolean = false,
 )
 
 internal data class ProfileTalk(
@@ -51,6 +54,7 @@ internal fun LazyPagingItems<TalkSubmission>.toProfileTalks(): ProfileTalks =
             },
         loading = loadState.refresh is LoadState.Loading,
         failed = loadState.refresh is LoadState.Error,
+        offline = (loadState.refresh as? LoadState.Error)?.error?.isNetworkFailure() == true,
     )
 
 @Composable
@@ -78,7 +82,7 @@ internal fun ProfileTalksSection(
 
             talks.failed -> {
                 InlineNote(
-                    text = stringResource(Android254Strings.ProfileTalksError),
+                    text = failureText(talks.offline, whenOffline = Android254Strings.ProfileTalksError),
                     tone = InlineNoteTone.Error,
                     actionLabel = stringResource(Android254Strings.ProfileTryAgain),
                     onAction = onRetryClick,

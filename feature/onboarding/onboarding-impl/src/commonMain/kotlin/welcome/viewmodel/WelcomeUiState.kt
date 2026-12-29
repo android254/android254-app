@@ -27,6 +27,8 @@ sealed interface WelcomeEffect {
 }
 
 enum class WelcomeMessage {
-    GithubFailed,
+    GithubUnreachable,
+    SignInFailed,
+    GuestUnreachable,
     GuestFailed,
 }

@@ -163,7 +163,11 @@ class EditProfileViewModelTest {
 
             conditions.set(FakeConditionsState(writeFailure = DomainError.Network))
             viewModel.onEvent(EditProfileEvent.PhotoPicked(DomainResult.Success(byteArrayOf(1))))
-            assertEquals(EditProfileEffect.PhotoFailed, viewModel.effects.flow.first())
+            assertEquals(EditProfileEffect.PhotoFailed(offline = true), viewModel.effects.flow.first())
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(EditProfileEvent.PhotoPicked(DomainResult.Success(byteArrayOf(1))))
+            assertEquals(EditProfileEffect.PhotoFailed(offline = false), viewModel.effects.flow.first())
             assertFalse(viewModel.state.value.savingPhoto)
         }
 
@@ -204,7 +208,11 @@ class EditProfileViewModelTest {
 
             viewModel.onEvent(EditProfileEvent.SaveClicked)
 
-            assertEquals(EditProfileEffect.SaveFailed, viewModel.effects.flow.first())
+            assertEquals(EditProfileEffect.SaveFailed(offline = true), viewModel.effects.flow.first())
+
+            conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+            viewModel.onEvent(EditProfileEvent.SaveClicked)
+            assertEquals(EditProfileEffect.SaveFailed(offline = false), viewModel.effects.flow.first())
             assertEquals("Designer", viewModel.state.value.form.role)
             assertFalse(viewModel.state.value.saving)
         }

@@ -6,7 +6,9 @@ import ke.kotlinke.android254.core.domain.safety.models.ReportReasonDomain
 sealed interface ConnectionRequestsUiState {
     data object Loading : ConnectionRequestsUiState
 
-    data object Error : ConnectionRequestsUiState
+    data class Error(
+        val offline: Boolean,
+    ) : ConnectionRequestsUiState
 
     data class Loaded(
         val requests: List<RequestModel>,

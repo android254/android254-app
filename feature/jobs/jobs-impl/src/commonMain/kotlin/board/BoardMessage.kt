@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.jobs.impl.board
 import androidx.paging.LoadState
 import ke.kotlinke.android254.core.domain.community.EmploymentType
 import ke.kotlinke.android254.core.domain.repository.JobFilters
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 
 /** What replaces the job list when it has nothing to show. */
 sealed interface BoardMessage {
@@ -14,8 +15,10 @@ sealed interface BoardMessage {
         val title: NoResultsTitle,
     ) : BoardMessage
 
-    /** The list failed to load while the device is online. */
-    data object Error : BoardMessage
+    /** The list failed to load while the device is online. [unreachable] says whether the server couldn't be reached. */
+    data class Error(
+        val unreachable: Boolean,
+    ) : BoardMessage
 
     /** The list can't load because the device is offline. */
     data object Offline : BoardMessage
@@ -66,7 +69,7 @@ fun boardMessage(
             if (offline) {
                 BoardMessage.Offline
             } else {
-                BoardMessage.Error
+                BoardMessage.Error(unreachable = refresh.error.isNetworkFailure())
             }
         }
 

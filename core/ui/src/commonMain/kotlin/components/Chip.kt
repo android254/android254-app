@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -233,13 +234,14 @@ fun ChipStyle.insets(
 /**
  * A pill of 32dp visual height inside a touch target of at least 48dp. [selected] is `null` for a plain chip, and
  * `true` or `false` for a toggle. Pressed and focused come from the interaction source. Focus draws the shared focus
- * ring. The count shows only when both [count] and [countColors] are set.
+ * ring. The count shows only when both [count] and [countColors] are set. A null [onClick] draws the same pill as a
+ * label that can't be pressed and isn't announced as a button.
  * Set [animateSelection] to false to update the check and content width immediately.
  */
 @Composable
 fun Chip(
     label: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     colors: ButtonColorsSpec,
     labelStyle: TextStyle,
     insets: ChipInsets,
@@ -300,7 +302,9 @@ fun Chip(
 
     // A toggle (non-null selected) exposes its checked state to TalkBack. A plain chip does not.
     val touchModifier =
-        if (selected != null) {
+        if (onClick == null) {
+            Modifier.semantics(mergeDescendants = true) {}
+        } else if (selected != null) {
             Modifier.selectable(
                 selected = selected,
                 interactionSource = interactionSource,
@@ -413,7 +417,7 @@ fun Chip(
 @Composable
 fun Chip(
     label: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     style: ChipStyle = ChipStyle.Assist,
     selected: Boolean = false,

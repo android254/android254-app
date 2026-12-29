@@ -287,7 +287,7 @@ internal fun TrendingTopicsSection(
             topics.forEach { topic ->
                 Chip(
                     label = topic.name,
-                    onClick = {},
+                    onClick = null,
                     style = ChipStyle.Topic,
                     count = topic.count.toString(),
                 )

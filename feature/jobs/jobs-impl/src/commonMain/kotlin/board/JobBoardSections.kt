@@ -42,6 +42,7 @@ import ke.kotlinke.android254.core.ui.motion.SharedMorphKind
 import ke.kotlinke.android254.core.ui.motion.sharedMorph
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.jobs.impl.forYouCardKey
 import ke.kotlinke.android254.feature.jobs.impl.jobLogoKey
@@ -319,12 +320,12 @@ internal fun LazyListScope.boardMessageItems(
             }
         }
 
-        BoardMessage.Error -> {
+        is BoardMessage.Error -> {
             item(key = MESSAGE_KEY) {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.JobsErrorTitle),
-                    body = stringResource(Android254Strings.JobsErrorBody),
+                    body = failureText(message.unreachable, whenOffline = Android254Strings.JobsErrorBody),
                     actionLabel = stringResource(Android254Strings.JobsTryAgain),
                     onAction = onRetry,
                 )

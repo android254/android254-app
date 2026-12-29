@@ -202,6 +202,12 @@ class ProfileViewModelTest {
         conditions.set(FakeConditionsState(readFailure = DomainError.Network))
         val viewModel = viewModel()
         assertTrue(viewModel.state.value.failed)
+        assertTrue(viewModel.state.value.offline)
+
+        conditions.set(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+        viewModel.onEvent(ProfileEvent.RetryClicked)
+        assertTrue(viewModel.state.value.failed)
+        assertFalse(viewModel.state.value.offline)
 
         conditions.set(FakeConditionsState())
         viewModel.onEvent(ProfileEvent.RetryClicked)
@@ -217,9 +223,20 @@ class ProfileViewModelTest {
         val state = viewModel(activityConditions = activityConditions).state.value
 
         assertTrue(state.activityFailed)
+        assertTrue(state.activityOffline)
         assertNotNull(state.header)
         assertNull(state.journey)
         assertTrue(state.badges.isEmpty())
+    }
+
+    @Test
+    fun `an activity the server refuses is not blamed on the connection`() {
+        val activityConditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Unknown(null)))
+
+        val state = viewModel(activityConditions = activityConditions).state.value
+
+        assertTrue(state.activityFailed)
+        assertFalse(state.activityOffline)
     }
 
     @Test

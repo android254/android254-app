@@ -136,6 +136,10 @@ class EditTopicsViewModelTest {
         assertEquals(EditTopicsProblem.SaveFailed, state.problem)
         assertEquals(mine + OWN_TOPIC, state.selected)
         assertFalse(state.saving)
+
+        conditions.set(FakeConditionsState(writeFailure = DomainError.Unknown(null)))
+        viewModel.onEvent(EditTopicsEvent.SaveClicked)
+        assertEquals(EditTopicsProblem.ServerFailed, viewModel.state.value.problem)
     }
 
     @Test

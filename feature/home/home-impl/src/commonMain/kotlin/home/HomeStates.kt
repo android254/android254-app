@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,6 +64,7 @@ private fun SkeletonBar(
 
 @Composable
 internal fun HomeError(
+    offline: Boolean,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -70,7 +72,7 @@ internal fun HomeError(
         StateMessage(
             type = StateMessageType.Error,
             title = stringResource(Android254Strings.HomeErrorTitle),
-            body = stringResource(Android254Strings.HomeErrorBody),
+            body = failureText(offline, whenOffline = Android254Strings.HomeErrorBody),
             icon = Android254Icons.Warning,
             actionLabel = stringResource(Android254Strings.HomeTryAgain),
             onAction = onRetry,
@@ -110,7 +112,7 @@ private fun HomeLoadingPreview() {
 @Android254ComponentPreviews
 @Composable
 private fun HomeErrorPreview() {
-    ComponentPreviewWrapper { HomeError(onRetry = {}) }
+    ComponentPreviewWrapper { HomeError(offline = true, onRetry = {}) }
 }
 
 @Android254ComponentPreviews

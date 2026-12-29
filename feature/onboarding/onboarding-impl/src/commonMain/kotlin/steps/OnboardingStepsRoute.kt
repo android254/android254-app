@@ -26,6 +26,7 @@ fun OnboardingStepsRoute() {
     val chapterSaveFailed = stringResource(Android254Strings.OnboardingChapterSaveFailed)
     val topicsSaveFailed = stringResource(Android254Strings.OnboardingTopicsSaveFailed)
     val completeFailed = stringResource(Android254Strings.OnboardingCompleteFailed)
+    val serverError = stringResource(Android254Strings.ServerError)
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         isBackEnabled = !state.isFirstStep,
@@ -39,6 +40,7 @@ fun OnboardingStepsRoute() {
                         OnboardingStepsMessage.ChapterSaveFailed -> chapterSaveFailed
                         OnboardingStepsMessage.TopicsSaveFailed -> topicsSaveFailed
                         OnboardingStepsMessage.CompleteFailed -> completeFailed
+                        OnboardingStepsMessage.ServerFailed -> serverError
                     }
                 toasts.show(ToastMessage(message = message, tone = ToastTone.Error))
             }

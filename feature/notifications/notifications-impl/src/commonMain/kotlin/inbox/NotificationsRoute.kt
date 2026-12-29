@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import ke.kotlinke.android254.core.domain.result.isNetworkFailure
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import ke.kotlinke.android254.core.ui.components.ToastTone
@@ -34,6 +35,7 @@ internal fun NotificationsRoute() {
     val toasts = rememberToastController()
     val markAllReadFailedMessage = stringResource(Android254Strings.NotificationsMarkAllReadFailed)
     val refreshFailedMessage = stringResource(Android254Strings.NotificationsRefreshFailed)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is NotificationsEffect.Navigate -> {
@@ -49,6 +51,7 @@ internal fun NotificationsRoute() {
                     when (effect.message) {
                         NotificationsMessage.MarkAllReadFailed -> markAllReadFailedMessage
                         NotificationsMessage.RefreshFailed -> refreshFailedMessage
+                        NotificationsMessage.ServerFailed -> serverErrorMessage
                     }
                 toasts.show(ToastMessage(text, ToastTone.Error))
             }
@@ -61,7 +64,7 @@ internal fun NotificationsRoute() {
         if (pulled && refresh !is LoadState.Loading) {
             pulled = false
             if (refresh is LoadState.Error && notifications.itemCount > 0) {
-                viewModel.onEvent(NotificationsEvent.PullRefreshFailed)
+                viewModel.onEvent(NotificationsEvent.PullRefreshFailed(offline = refresh.error.isNetworkFailure()))
             }
         }
     }

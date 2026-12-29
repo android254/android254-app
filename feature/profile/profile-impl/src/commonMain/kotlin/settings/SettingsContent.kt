@@ -36,6 +36,7 @@ import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmodel.NotificationSettingsEvent
 import ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmodel.NotificationSettingsUiState
@@ -75,7 +76,7 @@ internal fun SettingsContent(
         ) {
             if (state.failed) {
                 InlineNote(
-                    text = stringResource(Android254Strings.SettingsLoadFailed),
+                    text = failureText(state.offline, whenOffline = Android254Strings.SettingsLoadFailed),
                     tone = InlineNoteTone.Error,
                     actionLabel = stringResource(Android254Strings.ProfileTryAgain),
                     onAction = { onEvent(SettingsEvent.RetryClicked) },
@@ -327,6 +328,7 @@ private class SettingsStateProvider : PreviewParameterProvider<SettingsUiState> 
             loaded.copy(deleting = true),
             SettingsUiState(theme = ThemeDomain.Dark, versionName = loaded.versionName),
             loaded.copy(profile = null, homeChapter = null, failed = true),
+            loaded.copy(profile = null, homeChapter = null, failed = true, offline = true),
             loaded.copy(privacyPolicyUrl = null),
         )
 }

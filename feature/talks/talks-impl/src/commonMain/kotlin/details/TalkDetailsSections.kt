@@ -134,7 +134,7 @@ internal fun TalkTopicsSection(
             horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
             verticalArrangement = Arrangement.spacedBy(spacing.inlineGap),
         ) {
-            topics.forEach { topic -> Chip(label = topic.name, onClick = {}, style = ChipStyle.Topic) }
+            topics.forEach { topic -> Chip(label = topic.name, onClick = null, style = ChipStyle.Topic) }
         }
     }
 }

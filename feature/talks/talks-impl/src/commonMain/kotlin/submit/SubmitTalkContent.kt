@@ -42,6 +42,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254MotionTokens
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.core.ui.theme.MotionSpeed
@@ -124,7 +125,7 @@ private fun SubmitTalkScreen(
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.TalksSubmitLoadErrorTitle),
-                    body = stringResource(Android254Strings.TalksSubmitLoadErrorBody),
+                    body = failureText(state.offline, whenOffline = Android254Strings.TalksSubmitLoadErrorBody),
                     actionLabel = stringResource(Android254Strings.TalksSubmitTryAgain),
                     onAction = { onEvent(SubmitTalkEvent.Retry) },
                     modifier = Modifier.fillMaxWidth().padding(padding).padding(horizontal = spacing.screenMargin),
@@ -332,6 +333,7 @@ private fun SubmitStepContent(
                     ownRole = state.ownRole,
                     invites = state.invites,
                     inviteFailed = state.inviteFailed,
+                    inviteOffline = state.inviteOffline,
                     ruleBroken = TalkField.Panelists in state.fieldErrors || TalkField.Moderator in state.fieldErrors,
                     loading = false,
                     onOwnRoleChange = { onEvent(SubmitTalkEvent.OwnRoleChanged(it)) },
@@ -456,6 +458,7 @@ private class SubmitTalkPreviewProvider : PreviewParameterProvider<SubmitTalkUiS
             ),
             SubmitTalkUiState(loading = true),
             SubmitTalkUiState(loading = false, error = true),
+            SubmitTalkUiState(loading = false, error = true, offline = true),
             SubmitTalkUiState(
                 loading = false,
                 topics = previewTopics,

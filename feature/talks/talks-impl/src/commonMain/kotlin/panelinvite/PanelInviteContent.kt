@@ -50,6 +50,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -87,11 +88,11 @@ internal fun PanelInviteContent(
                 PanelInviteSkeleton(padding = padding)
             }
 
-            PanelInviteUiState.Error -> {
+            is PanelInviteUiState.Error -> {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.TalksPanelInviteLoadErrorTitle),
-                    body = stringResource(Android254Strings.TalksPanelInviteLoadErrorBody),
+                    body = failureText(state.offline, whenOffline = Android254Strings.TalksPanelInviteLoadErrorBody),
                     actionLabel = stringResource(Android254Strings.TalksPanelInviteTryAgain),
                     onAction = { onEvent(PanelInviteEvent.Retry) },
                     modifier = Modifier.fillMaxWidth().padding(padding).padding(horizontal = Android254Theme.spacing.screenMargin),
@@ -355,7 +356,8 @@ private class PanelInviteStatePreviewProvider : PreviewParameterProvider<PanelIn
     override val values: Sequence<PanelInviteUiState> =
         sequenceOf(
             PanelInviteUiState.Loading,
-            PanelInviteUiState.Error,
+            PanelInviteUiState.Error(offline = true),
+            PanelInviteUiState.Error(offline = false),
             previewLoaded(PanelInviteStatus.Pending),
             previewLoaded(PanelInviteStatus.Pending, responding = true),
             previewLoaded(PanelInviteStatus.Accepted),

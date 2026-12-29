@@ -99,10 +99,10 @@ class EditTopicsViewModel(
     }
 
     private fun DomainError.problem(): EditTopicsProblem =
-        if (this is DomainError.Validation && field == NEW_TOPICS_FIELD) {
-            EditTopicsProblem.NameRejected
-        } else {
-            EditTopicsProblem.SaveFailed
+        when {
+            this is DomainError.Validation && field == NEW_TOPICS_FIELD -> EditTopicsProblem.NameRejected
+            this == DomainError.Network -> EditTopicsProblem.SaveFailed
+            else -> EditTopicsProblem.ServerFailed
         }
 }
 

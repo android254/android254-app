@@ -98,7 +98,8 @@ internal class MyTalksViewModel(
     private fun DomainError.deleteMessage(): MyTalksMessage =
         when (this) {
             is DomainError.Conflict -> MyTalksMessage.DeleteRefused
-            else -> MyTalksMessage.DeleteFailed
+            DomainError.Network -> MyTalksMessage.DeleteFailed
+            else -> MyTalksMessage.ServerFailed
         }
 
     private fun PagingData<TalkSubmission>.toItems(): PagingData<MyTalksItem> {

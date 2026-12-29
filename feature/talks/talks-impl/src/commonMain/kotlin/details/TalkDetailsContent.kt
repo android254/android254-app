@@ -43,6 +43,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.talks.impl.DeleteTalkDialog
 import ke.kotlinke.android254.feature.talks.impl.details.viewmodel.TalkDetailsEvent
@@ -89,11 +90,11 @@ internal fun TalkDetailsContent(
                 TalkDetailsSkeleton(padding = padding)
             }
 
-            TalkDetailsUiState.Error -> {
+            is TalkDetailsUiState.Error -> {
                 StateMessage(
                     type = StateMessageType.Error,
                     title = stringResource(Android254Strings.TalksDetailsLoadErrorTitle),
-                    body = stringResource(Android254Strings.TalksDetailsLoadErrorBody),
+                    body = failureText(state.offline, whenOffline = Android254Strings.TalksDetailsLoadErrorBody),
                     actionLabel = stringResource(Android254Strings.TalksDetailsTryAgain),
                     onAction = { onEvent(TalkDetailsEvent.Retry) },
                     modifier = Modifier.fillMaxWidth().padding(padding).padding(horizontal = Android254Theme.spacing.screenMargin),
@@ -334,7 +335,8 @@ private class TalkDetailsStatePreviewProvider : PreviewParameterProvider<TalkDet
             previewPanel,
             previewLoaded(previewSubmission(previewSubmitted)).copy(deleting = true),
             TalkDetailsUiState.Loading,
-            TalkDetailsUiState.Error,
+            TalkDetailsUiState.Error(offline = true),
+            TalkDetailsUiState.Error(offline = false),
         )
 }
 

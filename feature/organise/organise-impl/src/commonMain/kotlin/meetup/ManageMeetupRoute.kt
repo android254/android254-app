@@ -34,7 +34,7 @@ internal fun ManageMeetupRoute(eventId: EventId) {
     val removedMessage = stringResource(Android254Strings.OrganiseRemoved)
     val failedMessage = stringResource(Android254Strings.OrganiseActionFailed)
     val refreshFailedMessage = stringResource(Android254Strings.OrganiseRefreshFailed)
-    val serverErrorMessage = stringResource(Android254Strings.OrganiseServerError)
+    val serverErrorMessage = stringResource(Android254Strings.ServerError)
     val refusedMessages =
         mapOf(
             MeetupAction.Publish to stringResource(Android254Strings.OrganisePublishRefused),

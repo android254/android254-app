@@ -36,6 +36,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.profile.impl.profile.viewmodel.ProfileBadgeStatus
 import ke.kotlinke.android254.feature.profile.impl.profile.viewmodel.ProfileEvent
@@ -100,7 +101,7 @@ internal fun ProfileContent(
                 }
 
                 state.failed -> {
-                    ProfileError(onRetry = { onEvent(ProfileEvent.RetryClicked) })
+                    ProfileError(offline = state.offline, onRetry = { onEvent(ProfileEvent.RetryClicked) })
                 }
             }
             if (!state.loading) {
@@ -130,7 +131,7 @@ private fun SignedInProfile(
     )
     if (state.activityFailed) {
         InlineNote(
-            text = stringResource(Android254Strings.ProfileActivityError),
+            text = failureText(state.activityOffline, whenOffline = Android254Strings.ProfileActivityError),
             tone = InlineNoteTone.Error,
             actionLabel = stringResource(Android254Strings.ProfileTryAgain),
             onAction = { onEvent(ProfileEvent.RetryClicked) },
@@ -208,12 +209,15 @@ private fun SkeletonBar(
 }
 
 @Composable
-private fun ProfileError(onRetry: () -> Unit) {
+private fun ProfileError(
+    offline: Boolean,
+    onRetry: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().padding(vertical = Android254Theme.spacing.space64), contentAlignment = Alignment.Center) {
         StateMessage(
             type = StateMessageType.Error,
             title = stringResource(Android254Strings.ProfileErrorTitle),
-            body = stringResource(Android254Strings.ProfileErrorBody),
+            body = failureText(offline, whenOffline = Android254Strings.ProfileErrorBody),
             icon = Android254Icons.Warning,
             actionLabel = stringResource(Android254Strings.ProfileTryAgain),
             onAction = onRetry,
@@ -267,6 +271,7 @@ private class ProfileStateProvider : PreviewParameterProvider<ProfileUiState> {
             loaded.copy(journey = null, badges = emptyList(), mentorships = null, activityFailed = true),
             ProfileUiState(loading = true),
             ProfileUiState(loading = false, failed = true),
+            ProfileUiState(loading = false, failed = true, offline = true),
             ProfileUiState(loading = false, guest = true, showDebugMenu = true, showPanelInvite = true),
         )
 }

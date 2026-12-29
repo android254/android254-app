@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.ui.components.TextField
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.stringResource
 
@@ -35,6 +36,7 @@ fun ConnectRequestSheetContent(
     onNoteChange: (String) -> Unit,
     sending: Boolean,
     failed: Boolean,
+    offline: Boolean,
     onSend: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
@@ -75,7 +77,7 @@ fun ConnectRequestSheetContent(
             )
             if (failed) {
                 InlineNote(
-                    text = stringResource(Android254Strings.PeopleConnectFailedBody),
+                    text = failureText(offline, whenOffline = Android254Strings.PeopleConnectFailedBody),
                     tone = InlineNoteTone.Error,
                 )
             }
@@ -110,6 +112,7 @@ internal data class ConnectRequestSample(
     val sharedTopicsLine: String?,
     val sending: Boolean,
     val failed: Boolean,
+    val offline: Boolean = false,
 )
 
 private class ConnectRequestPreviewProvider : PreviewParameterProvider<ConnectRequestSample> {
@@ -137,6 +140,13 @@ private class ConnectRequestPreviewProvider : PreviewParameterProvider<ConnectRe
                 sending = false,
                 failed = true,
             ),
+            ConnectRequestSample(
+                note = previewNote,
+                sharedTopicsLine = sharedTopics,
+                sending = false,
+                failed = true,
+                offline = true,
+            ),
         )
 }
 
@@ -153,6 +163,7 @@ private fun ConnectRequestSheetContentPreview(
             onNoteChange = {},
             sending = sample.sending,
             failed = sample.failed,
+            offline = sample.offline,
             onSend = {},
             onCancel = {},
         )

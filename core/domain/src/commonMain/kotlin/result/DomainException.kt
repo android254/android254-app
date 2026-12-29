@@ -8,3 +8,5 @@ package ke.kotlinke.android254.core.domain.result
 class DomainException(
     val error: DomainError,
 ) : Exception()
+
+fun Throwable.isNetworkFailure(): Boolean = this is DomainException && error == DomainError.Network
