@@ -2,12 +2,15 @@ package ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaItem
 
 internal data class ManageMeetupUiState(
     val loading: Boolean = true,
     val failed: Boolean = false,
     val offline: Boolean = false,
     val meetup: MeetupDetails? = null,
+    val agenda: List<AgendaItem>? = null,
+    val agendaFailed: Boolean = false,
     val confirming: MeetupAction? = null,
     val running: MeetupAction? = null,
 )
@@ -29,7 +32,16 @@ internal data class MeetupDetails(
     val canCancel: Boolean,
     val canRemove: Boolean,
     val canRun: Boolean = true,
-)
+) {
+    val nextAction: MeetupAction? get() =
+        when {
+            stage == EventStageDomain.Draft -> MeetupAction.Publish
+            announcement?.canSend == true -> MeetupAction.Announce
+            else -> null
+        }
+    val canWriteUpdate: Boolean get() = canRun && stage == EventStageDomain.Upcoming
+    val canChangeAgenda: Boolean get() = canRun && (stage == EventStageDomain.Draft || stage == EventStageDomain.Upcoming)
+}
 
 internal data class MeetupOrganiser(
     val name: String,

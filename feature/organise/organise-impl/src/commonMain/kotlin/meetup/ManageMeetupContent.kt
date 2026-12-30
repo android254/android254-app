@@ -23,20 +23,25 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.platform.image.RemoteImage
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Avatar
 import ke.kotlinke.android254.core.ui.components.AvatarSize
+import ke.kotlinke.android254.core.ui.components.BottomActionBar
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
-import ke.kotlinke.android254.core.ui.components.InlineNote
+import ke.kotlinke.android254.core.ui.components.ListItem
+import ke.kotlinke.android254.core.ui.components.MenuItem
+import ke.kotlinke.android254.core.ui.components.OverflowMenuButton
 import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
+import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.layout.sideMargin
@@ -47,6 +52,8 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.organise.impl.MeetupStageBadge
 import ke.kotlinke.android254.feature.organise.impl.POSTER_RATIO
+import ke.kotlinke.android254.feature.organise.impl.agenda.details
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaItem
 import ke.kotlinke.android254.feature.organise.impl.loadFailedBody
 import ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel.ManageMeetupEvent
 import ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel.ManageMeetupUiState
@@ -71,7 +78,23 @@ internal fun ManageMeetupContent(
     val spacing = Android254Theme.spacing
     Android254Scaffold(
         modifier = modifier,
-        topBar = { TopBar(title = stringResource(Android254Strings.OrganiseManageTitle), onBack = onBack) },
+        topBar = {
+            TopBar(
+                title = stringResource(Android254Strings.OrganiseManageTitle),
+                onBack = onBack,
+                actions = { state.meetup?.let { OverflowMenuButton(items = it.menu(onEvent)) } },
+            )
+        },
+        bottomBar = {
+            state.meetup?.nextAction?.let { action ->
+                BottomActionBar(
+                    primaryLabel = action.label(state.running),
+                    onPrimary = { onEvent(ManageMeetupEvent.ActionClicked(action)) },
+                    primaryEnabled = state.running == null,
+                    trailingIcon = null,
+                )
+            }
+        },
     ) { padding ->
         Column(
             Modifier
@@ -98,22 +121,31 @@ internal fun ManageMeetupContent(
                 }
 
                 else -> {
-                    MeetupSections(meetup = state.meetup, running = state.running, onEvent = onEvent)
+                    MeetupSections(state = state, meetup = state.meetup, onEvent = onEvent)
                 }
             }
         }
     }
     if (state.confirming != null && state.meetup != null) {
-        ConfirmActionDialog(action = state.confirming, title = state.meetup.title, onEvent = onEvent)
+        ConfirmActionDialog(action = state.confirming, meetup = state.meetup, onEvent = onEvent)
     }
 }
 
 @Composable
+private fun MeetupDetails.menu(onEvent: (ManageMeetupEvent) -> Unit): List<MenuItem> =
+    listOfNotNull(
+        MenuItem(label = stringResource(Android254Strings.OrganiseViewPage), onClick = { onEvent(ManageMeetupEvent.ViewPageClicked) })
+            .takeIf { stage != EventStageDomain.Draft },
+        MenuItem(label = stringResource(Android254Strings.OrganiseCopy), onClick = { onEvent(ManageMeetupEvent.CopyClicked) }),
+    )
+
+@Composable
 private fun MeetupSections(
+    state: ManageMeetupUiState,
     meetup: MeetupDetails,
-    running: MeetupAction?,
     onEvent: (ManageMeetupEvent) -> Unit,
 ) {
+    val running = state.running
     if (meetup.posterUrl != null) {
         RemoteImage(
             url = meetup.posterUrl,
@@ -122,44 +154,10 @@ private fun MeetupSections(
         )
     }
     MeetupHeader(meetup)
-    MeetupButtons(canEdit = meetup.canEdit, hasPage = meetup.stage != EventStageDomain.Draft, enabled = running == null, onEvent = onEvent)
-    if (meetup.stage == EventStageDomain.Draft) {
-        MeetupSection(title = stringResource(Android254Strings.OrganisePublishSection)) {
-            QuietText(stringResource(Android254Strings.OrganisePublishNote))
-            ActionButton(action = MeetupAction.Publish, running = running, style = ButtonStyle.Filled, onEvent = onEvent)
-        }
+    if (meetup.canEdit || meetup.canWriteUpdate) {
+        MeetupButtons(meetup = meetup, enabled = running == null, onEvent = onEvent)
     }
-    if (meetup.stage == EventStageDomain.Draft || meetup.stage == EventStageDomain.Upcoming) {
-        MeetupSection(title = stringResource(Android254Strings.OrganiseAgenda)) {
-            if (meetup.canRun) {
-                QuietText(stringResource(Android254Strings.OrganiseAgendaNote))
-                Button(
-                    text = stringResource(Android254Strings.OrganiseAgendaOpen),
-                    onClick = { onEvent(ManageMeetupEvent.AgendaClicked) },
-                    style = ButtonStyle.Tonal,
-                )
-            } else {
-                QuietText(stringResource(Android254Strings.OrganiseAgendaNotYours))
-            }
-        }
-    }
-    if (meetup.announcement != null) {
-        AnnouncementSection(title = meetup.title, venue = meetup.venue, announcement = meetup.announcement, running = running, onEvent = onEvent)
-    }
-    if (meetup.stage == EventStageDomain.Upcoming) {
-        MeetupSection(title = stringResource(Android254Strings.UpdatesTitle)) {
-            if (meetup.canRun) {
-                QuietText(stringResource(Android254Strings.OrganiseUpdatesNote))
-                Button(
-                    text = stringResource(Android254Strings.OrganiseUpdatesOpen),
-                    onClick = { onEvent(ManageMeetupEvent.UpdatesClicked) },
-                    style = ButtonStyle.Tonal,
-                )
-            } else {
-                QuietText(stringResource(Android254Strings.OrganiseUpdatesNotYours))
-            }
-        }
-    }
+    AgendaSection(state = state, meetup = meetup, onEvent = onEvent)
     if (meetup.stage == EventStageDomain.Past) {
         MeetupSection(title = stringResource(Android254Strings.FeedbackManageTitle)) {
             QuietText(stringResource(Android254Strings.FeedbackManageNote))
@@ -221,6 +219,24 @@ private fun MeetupHeader(meetup: MeetupDetails) {
         if (meetup.stage != EventStageDomain.Draft) {
             MeetupFact(icon = Android254Icons.Groups, text = seatsLabel(meetup.goingCount, meetup.capacity))
         }
+        when {
+            meetup.stage == EventStageDomain.Draft -> {
+                MeetupFact(icon = Android254Icons.Lock, text = stringResource(Android254Strings.OrganisePublishNote))
+            }
+
+            meetup.announcement != null -> {
+                MeetupFact(
+                    icon = Android254Icons.Campaign,
+                    text =
+                        stringResource(
+                            when {
+                                meetup.announcement.sent -> Android254Strings.OrganiseAnnouncementSent
+                                else -> Android254Strings.OrganiseNotAnnounced
+                            },
+                        ),
+                )
+            }
+        }
     }
 }
 
@@ -249,8 +265,7 @@ private fun MeetupFact(
 
 @Composable
 private fun MeetupButtons(
-    canEdit: Boolean,
-    hasPage: Boolean,
+    meetup: MeetupDetails,
     enabled: Boolean,
     onEvent: (ManageMeetupEvent) -> Unit,
 ) {
@@ -258,7 +273,7 @@ private fun MeetupButtons(
         horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
         verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4),
     ) {
-        if (canEdit) {
+        if (meetup.canEdit) {
             Button(
                 text = stringResource(Android254Strings.OrganiseEdit),
                 onClick = { onEvent(ManageMeetupEvent.EditClicked) },
@@ -266,17 +281,11 @@ private fun MeetupButtons(
                 enabled = enabled,
             )
         }
-        Button(
-            text = stringResource(Android254Strings.OrganiseCopy),
-            onClick = { onEvent(ManageMeetupEvent.CopyClicked) },
-            style = ButtonStyle.Outlined,
-            enabled = enabled,
-        )
-        if (hasPage) {
+        if (meetup.canWriteUpdate) {
             Button(
-                text = stringResource(Android254Strings.OrganiseViewPage),
-                onClick = { onEvent(ManageMeetupEvent.ViewPageClicked) },
-                style = ButtonStyle.Text,
+                text = stringResource(Android254Strings.OrganiseUpdatesOpen),
+                onClick = { onEvent(ManageMeetupEvent.UpdatesClicked) },
+                style = ButtonStyle.Tonal,
                 enabled = enabled,
             )
         }
@@ -284,33 +293,47 @@ private fun MeetupButtons(
 }
 
 @Composable
-private fun AnnouncementSection(
-    title: String,
-    venue: String?,
-    announcement: MeetupAnnouncement,
-    running: MeetupAction?,
+private fun AgendaSection(
+    state: ManageMeetupUiState,
+    meetup: MeetupDetails,
     onEvent: (ManageMeetupEvent) -> Unit,
 ) {
-    MeetupSection(
-        title = stringResource(Android254Strings.OrganiseAnnouncement),
-        overline = stringResource(Android254Strings.OrganiseAnnouncementSent).takeIf { announcement.sent },
-    ) {
-        if (announcement.canSend) {
-            QuietText(stringResource(Android254Strings.OrganiseAnnouncementNotSent))
-        }
-        InlineNote(
-            title = title,
-            text =
-                when (venue) {
-                    null -> stringResource(Android254Strings.OrganiseAnnouncementOnline, announcement.day, announcement.time)
-                    else -> stringResource(Android254Strings.OrganiseAnnouncementAtVenue, announcement.day, announcement.time, venue)
-                },
-            icon = Android254Icons.Notifications,
+    val open = { onEvent(ManageMeetupEvent.AgendaClicked) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+        SectionHeader(
+            title = stringResource(Android254Strings.OrganiseAgenda),
+            actionLabel = stringResource(Android254Strings.OrganiseAgendaOpen),
+            onAction = open.takeIf { meetup.canChangeAgenda },
         )
-        if (announcement.canSend) {
-            ActionButton(action = MeetupAction.Announce, running = running, style = ButtonStyle.Filled, onEvent = onEvent)
+        when {
+            state.agendaFailed -> {
+                QuietText(stringResource(Android254Strings.OrganiseAgendaError))
+            }
+
+            state.agenda == null -> {
+                SkeletonListItem()
+            }
+
+            state.agenda.isEmpty() -> {
+                QuietText(stringResource(Android254Strings.OrganiseAgendaEmptyTitle))
+            }
+
+            else -> {
+                Column { state.agenda.forEach { AgendaPreviewRow(it) } }
+            }
+        }
+        if (!meetup.canRun && (meetup.stage == EventStageDomain.Draft || meetup.stage == EventStageDomain.Upcoming)) {
+            QuietText(stringResource(Android254Strings.OrganiseAgendaNotYours))
         }
     }
+}
+
+@Composable
+private fun AgendaPreviewRow(item: AgendaItem) {
+    val live: @Composable () -> Unit = {
+        StatusBadge(stringResource(Android254Strings.SessionDetailBadgeLive), tone = StatusBadgeTone.Success, showIcon = true)
+    }
+    ListItem(headline = item.title, overline = item.time, supporting = item.details(), status = live.takeIf { item.live })
 }
 
 @Composable
@@ -347,11 +370,10 @@ private fun OrganisersSection(organisers: List<MeetupOrganiser>) {
 @Composable
 private fun MeetupSection(
     title: String,
-    overline: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
-        SectionHeader(title = title, overline = overline)
+        SectionHeader(title = title)
         content()
     }
 }
@@ -368,15 +390,8 @@ private fun ActionButton(
     style: ButtonStyle,
     onEvent: (ManageMeetupEvent) -> Unit,
 ) {
-    val (label, runningLabel) =
-        when (action) {
-            MeetupAction.Publish -> Android254Strings.OrganisePublish to Android254Strings.OrganisePublishing
-            MeetupAction.Announce -> Android254Strings.OrganiseAnnounce to Android254Strings.OrganiseAnnouncing
-            MeetupAction.Cancel -> Android254Strings.OrganiseCancel to Android254Strings.OrganiseCancelling
-            MeetupAction.Remove -> Android254Strings.OrganiseRemove to Android254Strings.OrganiseRemoving
-        }
     Button(
-        text = stringResource(runningLabel.takeIf { running == action } ?: label),
+        text = action.label(running),
         onClick = { onEvent(ManageMeetupEvent.ActionClicked(action)) },
         style = style,
         enabled = running == null,
@@ -384,9 +399,34 @@ private fun ActionButton(
 }
 
 @Composable
+private fun MeetupAction.label(running: MeetupAction?): String {
+    val (label, runningLabel) =
+        when (this) {
+            MeetupAction.Publish -> Android254Strings.OrganisePublish to Android254Strings.OrganisePublishing
+            MeetupAction.Announce -> Android254Strings.OrganiseAnnounce to Android254Strings.OrganiseAnnouncing
+            MeetupAction.Cancel -> Android254Strings.OrganiseCancel to Android254Strings.OrganiseCancelling
+            MeetupAction.Remove -> Android254Strings.OrganiseRemove to Android254Strings.OrganiseRemoving
+        }
+    return stringResource(runningLabel.takeIf { running == this } ?: label)
+}
+
+@Composable
+private fun MeetupDetails.announcementText(): String {
+    val rule = stringResource(Android254Strings.OrganiseAnnounceConfirmBody)
+    val day = announcement?.day.orEmpty()
+    val time = announcement?.time.orEmpty()
+    val message =
+        when (venue) {
+            null -> stringResource(Android254Strings.OrganiseAnnouncementOnline, day, time)
+            else -> stringResource(Android254Strings.OrganiseAnnouncementAtVenue, day, time, venue)
+        }
+    return "$rule\n\n$title\n$message"
+}
+
+@Composable
 private fun ConfirmActionDialog(
     action: MeetupAction,
-    title: String,
+    meetup: MeetupDetails,
     onEvent: (ManageMeetupEvent) -> Unit,
 ) {
     val destructive = action == MeetupAction.Cancel || action == MeetupAction.Remove
@@ -401,9 +441,9 @@ private fun ConfirmActionDialog(
         body =
             when (action) {
                 MeetupAction.Publish -> stringResource(Android254Strings.OrganisePublishConfirmBody)
-                MeetupAction.Announce -> stringResource(Android254Strings.OrganiseAnnounceConfirmBody)
+                MeetupAction.Announce -> meetup.announcementText()
                 MeetupAction.Cancel -> stringResource(Android254Strings.OrganiseCancelConfirmBody)
-                MeetupAction.Remove -> stringResource(Android254Strings.OrganiseRemoveConfirmBody, title)
+                MeetupAction.Remove -> stringResource(Android254Strings.OrganiseRemoveConfirmBody, meetup.title)
             },
         confirmLabel =
             when (action) {
@@ -442,17 +482,26 @@ private val previewMeetup =
         canRemove = false,
     )
 
+private val previewAgenda =
+    listOf(
+        AgendaItem("ses_1", "Compose previews that earn their place", "9:15 AM – 9:45 AM EAT", SessionFormat.Talk, "Hall A", listOf("Amina Yusuf"), live = true),
+        AgendaItem("ses_2", "Tea break", "9:45 AM – 10:00 AM EAT", SessionFormat.Break, null, emptyList()),
+    )
+
 private class ManageMeetupPreviewProvider : PreviewParameterProvider<ManageMeetupUiState> {
     override val values =
         sequenceOf(
-            ManageMeetupUiState(loading = false, meetup = previewMeetup),
+            ManageMeetupUiState(loading = false, meetup = previewMeetup, agenda = previewAgenda),
+            ManageMeetupUiState(loading = false, meetup = previewMeetup, agenda = previewAgenda, confirming = MeetupAction.Announce),
             ManageMeetupUiState(
                 loading = false,
+                agendaFailed = true,
                 meetup = previewMeetup.copy(announcement = previewMeetup.announcement?.copy(sent = true, canSend = false), canRun = false),
                 running = MeetupAction.Cancel,
             ),
             ManageMeetupUiState(
                 loading = false,
+                agenda = emptyList(),
                 meetup =
                     previewMeetup.copy(
                         stage = EventStageDomain.Draft,

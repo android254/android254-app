@@ -49,7 +49,7 @@ val organiseModule =
         }
         viewModelOf(::MyMeetupsViewModel)
         // Lambdas: the meetup to open arrives with parametersOf, which the Koin compiler plugin can't resolve from a constructor reference.
-        viewModel { params -> ManageMeetupViewModel(params.get(), get(), get()) }
+        viewModel { params -> ManageMeetupViewModel(params.get(), get(), get(), get()) }
         viewModel { params ->
             val key = params.get<MeetupFormKey>()
             MeetupFormViewModel(

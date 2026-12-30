@@ -1,11 +1,15 @@
 package ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel
 
+import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.fakes.FakeAgendaRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeManagedEventRepository
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.fixtures.OrganiserFixtures
 import ke.kotlinke.android254.feature.organise.api.MeetupAgendaKey
 import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
@@ -100,6 +104,66 @@ class ManageMeetupViewModelTest {
             viewModel.onEvent(ManageMeetupEvent.AgendaClicked)
 
             assertEquals(ManageMeetupEffect.Navigate(MeetupAgendaKey(OrganiserFixtures.draft.id.value)), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `the agenda shows on the meetup in order`() =
+        runTest {
+            val sessions = agendaOf(OrganiserFixtures.upcoming.id)
+
+            val state = opened(OrganiserFixtures.upcoming.id, agenda = FakeAgendaRepository(sessions)).state.value
+
+            assertEquals(sessions.sortedBy { it.startsAt }.map { it.title }, state.agenda?.map { it.title })
+            assertFalse(state.agendaFailed)
+        }
+
+    @Test
+    fun `an agenda that cannot be loaded leaves the rest of the meetup`() =
+        runTest {
+            val offline = FakeConditions(FakeConditionsState(offline = true))
+
+            val state = opened(OrganiserFixtures.upcoming.id, agenda = FakeAgendaRepository(conditions = offline)).state.value
+
+            assertTrue(state.agendaFailed)
+            assertNotNull(state.meetup)
+            assertFalse(state.failed)
+        }
+
+    @Test
+    fun `the main button is the meetup's next step`() =
+        runTest {
+            val viewModel = opened(OrganiserFixtures.draft.id)
+            assertEquals(
+                MeetupAction.Publish,
+                viewModel.state.value.meetup
+                    ?.nextAction,
+            )
+
+            viewModel.confirm(MeetupAction.Publish)
+            assertEquals(
+                MeetupAction.Announce,
+                viewModel.state.value.meetup
+                    ?.nextAction,
+            )
+
+            viewModel.confirm(MeetupAction.Announce)
+            assertNull(
+                viewModel.state.value.meetup
+                    ?.nextAction,
+            )
+        }
+
+    @Test
+    fun `updates can be written once a meetup is published and until it ends`() =
+        runTest {
+            val stages =
+                listOf(OrganiserFixtures.draft, OrganiserFixtures.upcoming, OrganiserFixtures.past).map {
+                    opened(it.id)
+                        .state.value.meetup
+                        ?.canWriteUpdate
+                }
+
+            assertEquals(listOf<Boolean?>(false, true, false), stages)
         }
 
     @Test
@@ -240,6 +304,8 @@ class ManageMeetupViewModelTest {
             )
         }
 
+    private fun agendaOf(id: EventId): List<Session> = Fixtures.meetupSessions.map { it.copy(eventId = id) }
+
     private fun ManageMeetupViewModel.confirm(action: MeetupAction) {
         onEvent(ManageMeetupEvent.ActionClicked(action))
         onEvent(ManageMeetupEvent.ActionConfirmed)
@@ -248,10 +314,12 @@ class ManageMeetupViewModelTest {
     private fun opened(
         id: EventId,
         repository: FakeManagedEventRepository = FakeManagedEventRepository(),
+        agenda: AgendaRepository = FakeAgendaRepository(),
     ): ManageMeetupViewModel =
         ManageMeetupViewModel(
             eventId = id,
             repository = repository,
+            agenda = agenda,
             clock =
                 object : Clock {
                     override fun now(): Instant = Instant.parse("2027-01-10T09:00:00Z")

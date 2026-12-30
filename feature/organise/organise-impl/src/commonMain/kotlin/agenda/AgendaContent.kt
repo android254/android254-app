@@ -222,7 +222,7 @@ private fun AgendaRow(
             headline = item.title,
             modifier = Modifier.weight(1f),
             overline = item.time,
-            supporting = (listOfNotNull(stringResource(formatLabel(item.format)), item.room) + item.speakers).joinToString(" · "),
+            supporting = item.details(),
             status = status.takeIf { changing || item.live },
             onClick = openItem.takeIf { open && enabled && item.canOpen },
         )
@@ -231,6 +231,9 @@ private fun AgendaRow(
         }
     }
 }
+
+@Composable
+internal fun AgendaItem.details(): String = (listOfNotNull(stringResource(formatLabel(format)), room) + speakers).joinToString(" · ")
 
 @Composable
 private fun AgendaItem.menu(onEvent: (AgendaEvent) -> Unit): List<MenuItem> =
