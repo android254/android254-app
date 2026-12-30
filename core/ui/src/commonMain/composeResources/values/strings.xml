@@ -1248,6 +1248,9 @@
     <string name="organise_form_venue_directions">Directions (optional)</string>
     <string name="organise_form_venue_directions_help">Such as the floor, parking, or an ID for the gate</string>
     <string name="organise_form_venue_map">Map link (optional)</string>
+    <string name="organise_form_wifi_network">Wi-Fi name (optional)</string>
+    <string name="organise_form_wifi_help">Only for this meetup. Leave both empty to use the venue’s.</string>
+    <string name="organise_form_wifi_password">Wi-Fi password (optional)</string>
     <string name="organise_form_seats">Seats (optional)</string>
     <string name="organise_form_seats_help">Leave it empty for no limit. When it’s full, others join a waitlist.</string>
     <string name="organise_form_topics_count">%1$d of up to %2$d picked</string>
@@ -1274,6 +1277,8 @@
     <string name="organise_problem_end">Pick an end time</string>
     <string name="organise_problem_end_before_start">It has to end after it starts</string>
     <string name="organise_problem_doors">Doors can’t open after it starts</string>
+    <string name="organise_problem_wifi_network">Add the Wi-Fi name, or clear the password.</string>
+    <string name="organise_problem_wifi_password">Add the Wi-Fi password, or clear the name.</string>
     <string name="organise_problem_link">Add a link that starts with https://</string>
     <string name="organise_problem_venue">Pick a venue</string>
     <string name="organise_problem_venue_name">Add the venue’s name</string>

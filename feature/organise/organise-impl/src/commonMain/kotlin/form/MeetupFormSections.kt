@@ -56,6 +56,8 @@ import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.TOPICS_MAX
 import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.VENUE_ADDRESS_MAX
 import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.VENUE_DIRECTIONS_MAX
 import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.VENUE_NAME_MAX
+import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.WIFI_NETWORK_MAX
+import ke.kotlinke.android254.feature.organise.impl.form.viewmodel.WIFI_PASSWORD_MAX
 import ke.kotlinke.android254.feature.organise.impl.timeLabel
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -260,6 +262,9 @@ internal fun PlaceSection(
             if (form.venue == MeetupVenue.Another) {
                 NewVenueFields(form = form, problems = problems, onEvent = onEvent)
             }
+            if (form.venue != null) {
+                WifiFields(network = form.wifiNetwork, password = form.wifiPassword, problems = problems, onEvent = onEvent)
+            }
         }
         TextField(
             value = form.seats,
@@ -346,6 +351,35 @@ private fun NewVenueFields(
         modifier = Modifier.fillMaxWidth(),
         errorText = problems[MeetupField.VenueMapUrl].text(),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+    )
+}
+
+@Composable
+private fun WifiFields(
+    network: String,
+    password: String,
+    problems: Map<MeetupField, MeetupProblem>,
+    onEvent: (MeetupFormEvent) -> Unit,
+) {
+    val exact = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Next)
+    TextField(
+        value = network,
+        onValueChange = { onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiNetwork, it)) },
+        label = stringResource(Android254Strings.OrganiseFormWifiNetwork),
+        modifier = Modifier.fillMaxWidth(),
+        supportingText = stringResource(Android254Strings.OrganiseFormWifiHelp),
+        errorText = problems[MeetupField.WifiNetwork].text(),
+        maxLength = WIFI_NETWORK_MAX,
+        keyboardOptions = exact,
+    )
+    TextField(
+        value = password,
+        onValueChange = { onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiPassword, it)) },
+        label = stringResource(Android254Strings.OrganiseFormWifiPassword),
+        modifier = Modifier.fillMaxWidth(),
+        errorText = problems[MeetupField.WifiPassword].text(),
+        maxLength = WIFI_PASSWORD_MAX,
+        keyboardOptions = exact,
     )
 }
 
@@ -481,6 +515,8 @@ private fun MeetupProblem.message(): StringResource =
         MeetupProblem.VenueMissing -> Android254Strings.OrganiseProblemVenue
         MeetupProblem.VenueNameMissing -> Android254Strings.OrganiseProblemVenueName
         MeetupProblem.VenueAddressMissing -> Android254Strings.OrganiseProblemVenueAddress
+        MeetupProblem.WifiNetworkMissing -> Android254Strings.OrganiseProblemWifiNetwork
+        MeetupProblem.WifiPasswordMissing -> Android254Strings.OrganiseProblemWifiPassword
         MeetupProblem.SeatsInvalid -> Android254Strings.OrganiseProblemSeats
         MeetupProblem.SeatsTaken -> Android254Strings.OrganiseProblemSeatsTaken
         MeetupProblem.NotAccepted -> Android254Strings.OrganiseProblemRefused

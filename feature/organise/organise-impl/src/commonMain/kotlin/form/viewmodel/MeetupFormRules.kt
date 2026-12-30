@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.organise.impl.form.viewmodel
 
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -35,6 +36,7 @@ internal fun MeetupForm.problems(now: Instant): Map<MeetupField, MeetupProblem> 
         }
         putAll(timeProblems(now))
         putAll(placeProblems())
+        putAll(wifiProblems())
     }
 
 private fun MeetupForm.timeProblems(now: Instant): Map<MeetupField, MeetupProblem> =
@@ -82,6 +84,13 @@ private fun MeetupForm.placeProblems(): Map<MeetupField, MeetupProblem> =
         }
     }
 
+private fun MeetupForm.wifiProblems(): Map<MeetupField, MeetupProblem> =
+    when {
+        online || wifiNetwork.isBlank() == wifiPassword.isBlank() -> emptyMap()
+        wifiNetwork.isBlank() -> mapOf(MeetupField.WifiNetwork to MeetupProblem.WifiNetworkMissing)
+        else -> mapOf(MeetupField.WifiPassword to MeetupProblem.WifiPasswordMissing)
+    }
+
 internal fun MeetupForm.toDomain(copiedFrom: EventId?): EventFormDomain? {
     val place = place()
     if (chapterId == null || date == null || startsAt == null || endsAt == null || place == null) {
@@ -99,6 +108,7 @@ internal fun MeetupForm.toDomain(copiedFrom: EventId?): EventFormDomain? {
         topicIds = topicIds.map(::TopicId),
         organiserIds = organiserIds.map(::MemberId),
         copiedFromEventId = copiedFrom,
+        wifi = WifiInfo(wifiNetwork.trim(), wifiPassword.trim()).takeIf { !online && it.network.isNotEmpty() },
     )
 }
 
@@ -129,6 +139,7 @@ private fun MeetupForm.place(): EventPlaceDomain? =
 internal fun ManagedEventDomain.toForm(viewerId: MemberId?): MeetupForm {
     val start = startsAt.toEatDateTime()
     val place = location
+    val wifi = (place as? EventLocation.InPerson)?.venue?.wifi
     return MeetupForm(
         title = title,
         description = description,
@@ -148,6 +159,8 @@ internal fun ManagedEventDomain.toForm(viewerId: MemberId?): MeetupForm {
                 .filter { it != viewerId }
                 .map { it.value }
                 .toSet(),
+        wifiNetwork = wifi?.network.orEmpty(),
+        wifiPassword = wifi?.password.orEmpty(),
     )
 }
 
@@ -165,6 +178,8 @@ internal fun fieldNamed(name: String?): MeetupField? =
         "venueAddress" -> MeetupField.VenueAddress
         "venueDirections" -> MeetupField.VenueDirections
         "venueMapUrl" -> MeetupField.VenueMapUrl
+        "wifiNetwork" -> MeetupField.WifiNetwork
+        "wifiPassword" -> MeetupField.WifiPassword
         "joinUrl" -> MeetupField.JoinUrl
         "topicIds" -> MeetupField.Topics
         "organiserIds" -> MeetupField.Organisers

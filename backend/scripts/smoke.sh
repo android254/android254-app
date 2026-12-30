@@ -949,8 +949,16 @@ POSTER="$(jq -r .coverImageUrl <<<"$BODY")"
 expect_photo "The poster opens" "$POSTER" 200
 call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"title": "Smoke meetup, edited"}')"
 expect "PUT /organiser/events/{id} edits the meetup" 200 ".title == \"Smoke meetup, edited\" and .coverImageUrl == \"$POSTER\""
+call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"title": "Smoke meetup, edited", "wifi": {"network": "Smoke guest", "password": ""}}')"
+expect "PUT a Wi-Fi name without a password is refused" 422 '.field == "wifiPassword"'
+call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"title": "Smoke meetup, edited", "wifi": {"network": "Smoke guest", "password": "today"}}')"
+expect "PUT a meetup's own Wi-Fi saves it" 200 '.location.venue.wifi == {network: "Smoke guest", password: "today"}'
+call GET /organiser/venues "$TOKEN"
+expect "The venue keeps its own Wi-Fi" 200 '.items[] | select(.id == "ven_westlands") | .wifi.network != "Smoke guest"'
 call POST "/organiser/events/$MEETUP_ID/publish" "$TOKEN"
 expect "POST …/publish publishes it" 200 '.status == "SCHEDULED"'
+call GET "/events/$MEETUP_ID" ""
+expect "GET the published meetup has its own Wi-Fi" 200 '.location.venue.wifi.network == "Smoke guest"'
 call GET "/events/$MEETUP_ID" ""
 expect "GET the published meetup shows its topics and organisers" 200 \
   "([.topics[].id] == [\"top_compose\"]) and (.organisers[0].id == \"$MEMBER_ID\")"

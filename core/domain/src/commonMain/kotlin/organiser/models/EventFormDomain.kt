@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.domain.organiser.models
 
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -19,6 +20,7 @@ data class EventFormDomain(
     val topicIds: List<TopicId>,
     val organiserIds: List<MemberId>,
     val copiedFromEventId: EventId? = null,
+    val wifi: WifiInfo? = null,
 )
 
 sealed interface EventPlaceDomain {

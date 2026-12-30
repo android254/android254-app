@@ -52,7 +52,7 @@ internal class MeetupFormViewModel(
             is MeetupFormEvent.TextChanged -> changeText(event.field, event.text)
             is MeetupFormEvent.ChapterClicked -> change(MeetupField.Chapter) { copy(chapterId = event.id) }
             is MeetupFormEvent.PlaceChanged -> change(MeetupField.JoinUrl, MeetupField.Venue) { copy(online = event.online) }
-            is MeetupFormEvent.VenueClicked -> change(MeetupField.Venue) { copy(venue = event.venue) }
+            is MeetupFormEvent.VenueClicked -> pickVenue(event.venue)
             is MeetupFormEvent.TopicClicked -> toggleTopic(event.id)
             is MeetupFormEvent.OrganiserClicked -> change(MeetupField.Organisers) { copy(organiserIds = organiserIds.toggled(event.id)) }
             is MeetupFormEvent.PickerOpened -> setState { copy(picker = event.picker) }
@@ -124,7 +124,7 @@ internal class MeetupFormViewModel(
                 form = savedForm,
                 poster = savedPosterUrl?.let(MeetupPoster::Saved) ?: MeetupPoster.None,
                 chapters = allChapters.map { MeetupChoice(it.id.value, it.name) },
-                venues = venues.map { MeetupVenueChoice(it.id.value, it.name, it.address) },
+                venues = venues.map { MeetupVenueChoice(it.id.value, it.name, it.address, it.wifi) },
                 topics = allTopics.filterNot { it.isCustom }.map { MeetupChoice(it.id.value, it.name) },
                 team = team.filter { it.id != me?.id }.map { MeetupChoice(it.id.value, it.displayName) },
             )
@@ -144,8 +144,26 @@ internal class MeetupFormViewModel(
                 MeetupField.VenueAddress -> copy(venueAddress = text)
                 MeetupField.VenueDirections -> copy(venueDirections = text)
                 MeetupField.VenueMapUrl -> copy(venueMapUrl = text)
+                MeetupField.WifiNetwork -> copy(wifiNetwork = text)
+                MeetupField.WifiPassword -> copy(wifiPassword = text)
                 MeetupField.Seats -> copy(seats = text.filter { it in '0'..'9' }.take(SEATS_MAX_DIGITS))
                 else -> this
+            }
+        }
+    }
+
+    private fun pickVenue(venue: MeetupVenue) {
+        if (venue == state.value.form.venue) {
+            return
+        }
+        val wifi =
+            state.value.venues
+                .firstOrNull { MeetupVenue.Saved(it.id) == venue }
+                ?.wifi
+        change(MeetupField.Venue, MeetupField.WifiNetwork, MeetupField.WifiPassword) {
+            when (venue) {
+                savedForm.venue -> copy(venue = venue, wifiNetwork = savedForm.wifiNetwork, wifiPassword = savedForm.wifiPassword)
+                else -> copy(venue = venue, wifiNetwork = wifi?.network.orEmpty(), wifiPassword = wifi?.password.orEmpty())
             }
         }
     }

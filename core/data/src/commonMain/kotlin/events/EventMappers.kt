@@ -83,6 +83,8 @@ internal fun EventDto.toGraph(): EventGraph {
                 coverImageUrl = coverImageUrl,
                 topics = topics.map { SessionTopicEntry(topicId = it.id, name = it.name, category = it.category, description = it.description) },
                 organisers = organisers.map { EventOrganiserEntry(memberId = it.id, displayName = it.displayName, githubHandle = it.githubHandle, avatarUrl = it.avatarUrl) },
+                wifiNetwork = venue?.wifi?.network,
+                wifiPassword = venue?.wifi?.password,
             ),
         venue = venue?.toEntity(),
         sponsors = sponsors.map { it.toEntityPair() },
@@ -165,7 +167,7 @@ private fun EventWithDetails.location(): EventLocation {
     val venue = venue
     val joinUrl = event.joinUrl
     return when {
-        venue != null -> EventLocation.InPerson(venue.toDomain())
+        venue != null -> EventLocation.InPerson(venue.toDomain().copy(wifi = wifiInfo(event.wifiNetwork, event.wifiPassword)))
         joinUrl != null -> EventLocation.Online(joinUrl)
         else -> error("Event ${event.id} has neither a venue nor a join link")
     }
@@ -190,18 +192,20 @@ private fun VenueDto.toEntity(): VenueEntity =
         mapUrl = mapUrl,
     )
 
-private fun VenueEntity.toDomain(): Venue {
-    val network = wifiNetwork
-    val password = wifiPassword
-    return Venue(
+private fun VenueEntity.toDomain(): Venue =
+    Venue(
         id = VenueId(id),
         name = name,
         address = address,
         directions = directions,
-        wifi = network?.let { name -> password?.let { WifiInfo(name, it) } },
+        wifi = wifiInfo(wifiNetwork, wifiPassword),
         mapUrl = mapUrl,
     )
-}
+
+private fun wifiInfo(
+    network: String?,
+    password: String?,
+): WifiInfo? = network?.let { name -> password?.let { WifiInfo(name, it) } }
 
 private fun SpeakerDto.toEntity(): SpeakerEntity = SpeakerEntity(id, name, headline, company, avatarUrl, bio, memberId, tag)
 

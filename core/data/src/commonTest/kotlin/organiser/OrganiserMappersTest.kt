@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.data.organiser
 
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -10,6 +11,7 @@ import ke.kotlinke.android254.core.domain.organiser.models.EventFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.EventPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventStatusDomain
 import ke.kotlinke.android254.core.network.events.EventLocationDto
+import ke.kotlinke.android254.core.network.events.WifiInfoDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventStatusDto
 import ke.kotlinke.android254.core.network.organiser.models.NewVenueDto
@@ -83,9 +85,16 @@ class OrganiserMappersTest {
     }
 
     @Test
+    fun wifiIsSentEvenWhenItIsClearedSoTheVenuesIsUsedAgain() {
+        assertEquals(WifiInfoDto("Guest", "today"), form.copy(wifi = WifiInfo("Guest", "today")).toDto().wifi)
+        assertEquals(WifiInfoDto("", ""), form.copy(wifi = null).toDto().wifi)
+    }
+
+    @Test
     fun anOnlineMeetupIsSentWithItsLink() {
         val sent = form.copy(place = EventPlaceDomain.Online("https://meet.example.com")).toDto()
 
+        assertNull(sent.wifi)
         assertEquals("ONLINE", sent.locationType)
         assertEquals("https://meet.example.com", sent.joinUrl)
         assertNull(sent.venueId)

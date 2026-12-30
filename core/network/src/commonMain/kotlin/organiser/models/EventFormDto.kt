@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.network.organiser.models
 
+import ke.kotlinke.android254.core.network.events.WifiInfoDto
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
@@ -19,6 +20,7 @@ data class EventFormDto(
     val topicIds: List<String>,
     val organiserIds: List<String>,
     val copiedFromEventId: String?,
+    val wifi: WifiInfoDto? = null,
 )
 
 @Serializable
