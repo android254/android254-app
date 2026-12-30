@@ -45,6 +45,7 @@ import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.SHORTEST_MINUTES
 import ke.kotlinke.android254.feature.organise.impl.form.FormSection
 import ke.kotlinke.android254.feature.organise.impl.form.GroupLabel
 import ke.kotlinke.android254.feature.organise.impl.form.HelpText
@@ -305,6 +306,7 @@ private fun SessionProblem?.text(): String? =
         SessionProblem.StartMissing -> stringResource(Android254Strings.OrganiseProblemStart)
         SessionProblem.EndMissing -> stringResource(Android254Strings.OrganiseProblemEnd)
         SessionProblem.EndBeforeStart -> stringResource(Android254Strings.OrganiseProblemEndBeforeStart)
+        SessionProblem.TooShort -> stringResource(Android254Strings.OrganiseTimesTooShort, SHORTEST_MINUTES)
         SessionProblem.OutsideMeetup -> stringResource(Android254Strings.OrganiseProblemSessionOutside)
         is SessionProblem.Overlap -> stringResource(Android254Strings.OrganiseProblemSessionOverlap, title, startsAt, endsAt)
         SessionProblem.OverlapOther -> stringResource(Android254Strings.OrganiseProblemSessionOverlapOther)

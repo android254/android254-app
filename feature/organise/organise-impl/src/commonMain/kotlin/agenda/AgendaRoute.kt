@@ -1,12 +1,18 @@
 package ke.kotlinke.android254.feature.organise.impl.agenda
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
+import ke.kotlinke.android254.core.platform.permission.NotificationPermissionStatus
+import ke.kotlinke.android254.core.platform.permission.rememberNotificationPermission
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
@@ -28,6 +34,15 @@ internal fun AgendaRoute(eventId: EventId) {
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     val scope = rememberCoroutineScope()
+    val notificationPermission = rememberNotificationPermission()
+    val alertsBlocked = state.running && notificationPermission.status == NotificationPermissionStatus.NotGranted
+    var askedForNotifications by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(alertsBlocked) {
+        if (alertsBlocked && !askedForNotifications) {
+            askedForNotifications = true
+            notificationPermission.request()
+        }
+    }
     val breakSavedMessage = stringResource(Android254Strings.OrganiseBreakSaved)
     val timesSavedMessage = stringResource(Android254Strings.OrganiseTimesSaved)
     val removedMessage = stringResource(Android254Strings.OrganiseAgendaRemoved)
@@ -69,5 +84,11 @@ internal fun AgendaRoute(eventId: EventId) {
             }
         }
     }
-    AgendaContent(state = state, onEvent = viewModel::onEvent, onBack = { navigator.goBack() })
+    AgendaContent(
+        state = state,
+        alertsBlocked = alertsBlocked,
+        onEvent = viewModel::onEvent,
+        onOpenNotificationSettings = notificationPermission::openSettings,
+        onBack = { navigator.goBack() },
+    )
 }

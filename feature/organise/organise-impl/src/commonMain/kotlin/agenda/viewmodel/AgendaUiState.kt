@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.domain.events.SessionFormat
+import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
 
 internal data class AgendaUiState(
@@ -19,6 +20,7 @@ internal data class AgendaUiState(
     val timesForm: TimesForm? = null,
 ) {
     val live: AgendaItem? get() = items.firstOrNull { it.live }
+    val waitingToStart: AgendaItem? get() = live.takeIf { !picked }
     val nextUp: AgendaItem? get() = items.firstOrNull { it.id == nextUpId }
 }
 
@@ -36,6 +38,7 @@ internal data class AgendaItem(
     val startsLater: Boolean = true,
     val breakFits: Boolean = false,
     val live: Boolean = false,
+    val plannedForNow: Boolean = false,
     val canStart: Boolean = false,
     val canChangeTimes: Boolean = false,
 ) {
@@ -84,6 +87,7 @@ internal data class TimesForm(
     val meetupEnds: String? = null,
     val saving: Boolean = false,
     val problem: TimesProblem? = null,
+    val picker: TimesPicker? = null,
 ) {
     val minutes: Int get() = (endsAt - startsAt).inWholeMinutes.toInt()
     val edited: Boolean get() = startsAt != previousStartsAt || endsAt != previousEndsAt
@@ -97,7 +101,9 @@ internal data class TimeChange(
     val after: String,
 )
 
-internal enum class TimesProblem { Offline, Failed, Overlap, NotAccepted }
+internal enum class TimesPicker { Start, End }
+
+internal enum class TimesProblem { Offline, Failed, Overlap, NotAccepted, TooShort }
 
 internal sealed interface AgendaEvent {
     data object Opened : AgendaEvent
@@ -116,6 +122,16 @@ internal sealed interface AgendaEvent {
 
     data class TimesChanged(
         val form: TimesForm,
+    ) : AgendaEvent
+
+    data class TimesPickerOpened(
+        val picker: TimesPicker,
+    ) : AgendaEvent
+
+    data object TimesPickerDismissed : AgendaEvent
+
+    data class TimePicked(
+        val time: LocalTime,
     ) : AgendaEvent
 
     data object TimesSaveClicked : AgendaEvent

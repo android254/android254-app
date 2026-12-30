@@ -139,6 +139,21 @@ class SessionFormViewModelTest {
         }
 
     @Test
+    fun `it lasts at least 5 minutes`() =
+        runTest {
+            val viewModel = form()
+            viewModel.title("Closing words")
+
+            viewModel.time(SessionPicker.Start, LocalTime(11, 30))
+            viewModel.time(SessionPicker.End, LocalTime(11, 34))
+            viewModel.onEvent(SessionFormEvent.SaveClicked)
+            assertEquals(SessionProblem.TooShort, viewModel.state.value.problems[SessionField.End])
+
+            viewModel.time(SessionPicker.End, LocalTime(11, 35))
+            assertEquals(null, viewModel.state.value.problems[SessionField.End])
+        }
+
+    @Test
     fun `it needs a title`() =
         runTest {
             val viewModel = form()

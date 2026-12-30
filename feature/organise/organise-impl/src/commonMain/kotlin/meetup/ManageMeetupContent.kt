@@ -41,7 +41,6 @@ import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
-import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.layout.sideMargin
@@ -52,6 +51,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.organise.impl.MeetupStageBadge
 import ke.kotlinke.android254.feature.organise.impl.POSTER_RATIO
+import ke.kotlinke.android254.feature.organise.impl.agenda.LiveBadge
 import ke.kotlinke.android254.feature.organise.impl.agenda.details
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaItem
 import ke.kotlinke.android254.feature.organise.impl.loadFailedBody
@@ -330,9 +330,7 @@ private fun AgendaSection(
 
 @Composable
 private fun AgendaPreviewRow(item: AgendaItem) {
-    val live: @Composable () -> Unit = {
-        StatusBadge(stringResource(Android254Strings.SessionDetailBadgeLive), tone = StatusBadgeTone.Success, showIcon = true)
-    }
+    val live: @Composable () -> Unit = { LiveBadge(item) }
     ListItem(headline = item.title, overline = item.time, supporting = item.details(), status = live.takeIf { item.live })
 }
 

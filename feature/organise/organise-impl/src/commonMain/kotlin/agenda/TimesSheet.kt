@@ -13,16 +13,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.domain.time.toEatDateTime
 import ke.kotlinke.android254.core.ui.components.Android254BottomSheet
+import ke.kotlinke.android254.core.ui.components.Android254TimePicker
 import ke.kotlinke.android254.core.ui.components.BottomSheetContent
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
+import ke.kotlinke.android254.core.ui.components.PickerField
 import ke.kotlinke.android254.core.ui.components.SettingsRow
 import ke.kotlinke.android254.core.ui.components.SettingsRowTrailing
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaEvent
@@ -30,10 +35,10 @@ import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.SHORTEST_MI
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.TIMES_STEP
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.TimeChange
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.TimesForm
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.TimesPicker
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.TimesProblem
 import ke.kotlinke.android254.feature.organise.impl.form.GroupLabel
 import ke.kotlinke.android254.feature.organise.impl.form.HelpText
-import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -51,7 +56,28 @@ internal fun TimesSheet(
     ) {
         TimesSheetBody(form = form, onEvent = onEvent)
     }
+    form.picker?.let { picker ->
+        Android254TimePicker(
+            title = picker.label(),
+            selected =
+                when (picker) {
+                    TimesPicker.Start -> form.startsAt
+                    TimesPicker.End -> form.endsAt
+                }.toEatDateTime().time,
+            confirmLabel = stringResource(Android254Strings.OrganiseFormPickerOk),
+            dismissLabel = stringResource(Android254Strings.OrganiseFormCancel),
+            onPick = { onEvent(AgendaEvent.TimePicked(it)) },
+            onDismiss = { onEvent(AgendaEvent.TimesPickerDismissed) },
+        )
+    }
 }
+
+@Composable
+private fun TimesPicker.label(): String =
+    when (this) {
+        TimesPicker.Start -> stringResource(Android254Strings.OrganiseFormStarts)
+        TimesPicker.End -> stringResource(Android254Strings.OrganiseFormEnds)
+    }
 
 @Composable
 private fun TimesForm.sheetTitle(): String =
@@ -98,26 +124,41 @@ private fun TimesSteps(
     onEvent: (AgendaEvent) -> Unit,
 ) {
     val step = TIMES_STEP.minutes
-    val change = { startsAt: Instant, endsAt: Instant -> onEvent(AgendaEvent.TimesChanged(form.copy(startsAt = startsAt, endsAt = endsAt))) }
+    val changeEnd = { endsAt: Instant -> onEvent(AgendaEvent.TimesChanged(form.copy(endsAt = endsAt))) }
     if (form.canMoveStart) {
-        StepButtons(
-            label = timeRangeLabel(form.startsAt, form.endsAt),
-            less = stringResource(Android254Strings.OrganiseTimesEarlier, TIMES_STEP),
-            more = stringResource(Android254Strings.OrganiseTimesLater, TIMES_STEP),
-            canGoLess = !form.saving,
-            canGoMore = !form.saving,
-            onLess = { change(form.startsAt - step, form.endsAt - step) },
-            onMore = { change(form.startsAt + step, form.endsAt + step) },
-        )
+        TimeField(picker = TimesPicker.Start, time = form.startsAt, saving = form.saving, onEvent = onEvent)
+    } else {
+        HelpText(stringResource(Android254Strings.OrganiseTimesStarted, form.startsAt.formatEatClockTime()))
     }
+    TimeField(picker = TimesPicker.End, time = form.endsAt, saving = form.saving, onEvent = onEvent)
     StepButtons(
         label = stringResource(Android254Strings.OrganiseTimesLength, form.minutes),
         less = stringResource(Android254Strings.OrganiseTimesShorter, TIMES_STEP),
         more = stringResource(Android254Strings.OrganiseTimesLonger, TIMES_STEP),
         canGoLess = !form.saving && form.minutes - TIMES_STEP >= SHORTEST_MINUTES,
         canGoMore = !form.saving,
-        onLess = { change(form.startsAt, form.endsAt - step) },
-        onMore = { change(form.startsAt, form.endsAt + step) },
+        onLess = { changeEnd(form.endsAt - step) },
+        onMore = { changeEnd(form.endsAt + step) },
+    )
+}
+
+@Composable
+private fun TimeField(
+    picker: TimesPicker,
+    time: Instant,
+    saving: Boolean,
+    onEvent: (AgendaEvent) -> Unit,
+) {
+    PickerField(
+        value = time.formatEatClockTime(),
+        label = picker.label(),
+        onClick = {
+            if (!saving) {
+                onEvent(AgendaEvent.TimesPickerOpened(picker))
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        icon = Android254Icons.Schedule,
     )
 }
 
@@ -207,6 +248,7 @@ private fun TimesProblem.text(): String =
         TimesProblem.Failed -> stringResource(Android254Strings.ServerError)
         TimesProblem.Overlap -> stringResource(Android254Strings.OrganiseTimesOverlap)
         TimesProblem.NotAccepted -> stringResource(Android254Strings.OrganiseTimesNotAccepted)
+        TimesProblem.TooShort -> stringResource(Android254Strings.OrganiseTimesTooShort, SHORTEST_MINUTES)
     }
 
 private class TimesSheetPreviewProvider : PreviewParameterProvider<TimesForm> {
@@ -228,6 +270,7 @@ private class TimesSheetPreviewProvider : PreviewParameterProvider<TimesForm> {
             starting.copy(saving = true),
             changing.copy(startsAt = planned + 20.minutes, endsAt = planned + 50.minutes),
             changing.copy(canMoveStart = false, changes = emptyList(), meetupEnds = null),
+            changing.copy(endsAt = planned, changes = null, problem = TimesProblem.TooShort),
             changing.copy(changes = null, problem = TimesProblem.Overlap),
             changing.copy(changes = null, problem = TimesProblem.Offline),
         )

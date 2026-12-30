@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.domain.time.toEatDateTime
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.SHORTEST_MINUTES
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
@@ -98,6 +99,10 @@ private fun timeProblem(
             SessionField.Start to SessionProblem.OutsideMeetup
         }
 
+        end - start < SHORTEST_MINUTES.minutes -> {
+            SessionField.End to SessionProblem.TooShort
+        }
+
         end > setting.endsAt -> {
             SessionField.End to SessionProblem.OutsideMeetup
         }
@@ -140,7 +145,7 @@ internal fun refusedField(name: String?): Pair<SessionField, SessionProblem>? =
         else -> null
     }
 
-private fun instantOf(
+internal fun instantOf(
     date: LocalDate,
     time: LocalTime,
 ): Instant = date.atTime(time).toInstant(Eat)

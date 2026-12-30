@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(29);
+select plan(30);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 select
@@ -67,6 +67,7 @@ select lives_ok($$select public.save_session('se_next', null, pg_temp.session('T
 select throws_ok($$select public.save_session('se_next', null, pg_temp.session('Early', '05:00', '05:20'))$$, 'AN422', null, 'none before the doors open');
 select throws_ok($$select public.save_session('se_next', null, pg_temp.session('Late', '09:30', '10:30'))$$, 'AN422', 'The meetup ends at 1:00 PM.', 'none past the end');
 select throws_ok($$select public.save_session('se_next', null, pg_temp.session('Backwards', '09:30', '09:00'))$$, 'AN422', null, 'none that ends before it starts');
+select throws_ok($$select public.save_session('se_next', null, pg_temp.session('Short', '09:00', '09:04'))$$, 'AN422', 'A session lasts at least 5 minutes.', 'none shorter than 5 minutes');
 select throws_ok($$select public.save_session('se_next', null, pg_temp.session('No', '09:00', '09:30'))$$, 'AN422', null, 'a short title is refused');
 select throws_ok($$select public.save_session('se_next', null, pg_temp.session('Nobody', '09:00', '09:30', '{"speakers": [{"name": " "}]}'))$$, 'AN422', null, 'so is a speaker with no name');
 select throws_ok($$select public.save_session('se_next', 'se_l1', pg_temp.session('Not mine', '09:00', '09:30'))$$, 'P0002', null, 'another meetup''s session isn''t found');

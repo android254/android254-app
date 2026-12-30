@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(34);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 select
@@ -110,6 +110,13 @@ select lives_ok(
   'it works before the day too'
 );
 select is(pg_temp.plan_of('lt_next', '2099-01-10 06:00Z'), 'N1 0-45, N2 45-75', 'and moves the rest');
+
+select lives_ok($$select public.follow_planned_times('lt_on')$$, 'nothing is started any more');
+select is(
+  pg_temp.preview_of(pg_temp.change('lt_a', 5, 35, true, true)),
+  'A 5-35, B 35-50, C 50-85, D 85-115', 'what was planned for now but not started can start later'
+);
+select throws_ok($$select pg_temp.change('lt_a', -15, 10, true)$$, 'AN422', null, 'but not before now');
 
 select pg_temp.act_as('c3000000-0000-0000-0000-000000000002');
 select throws_ok($$select pg_temp.change('lt_c', 25, 50, true)$$, '42501', null, 'another meetup''s organiser can''t');
