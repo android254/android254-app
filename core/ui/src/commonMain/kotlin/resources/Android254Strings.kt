@@ -732,6 +732,7 @@ object Android254Strings {
     val TicketOverlineToday: StringResource get() = Res.string.ticket_overline_today
     val TicketOverlineDay: StringResource get() = Res.string.ticket_overline_day
     val TicketFooter: StringResource get() = Res.string.ticket_footer
+    val TicketCheckedIn: StringResource get() = Res.string.ticket_checked_in
     val TicketQrDescription: StringResource get() = Res.string.ticket_qr_description
     val TicketNote: StringResource get() = Res.string.ticket_note
     val TicketOfflineTitle: StringResource get() = Res.string.ticket_offline_title

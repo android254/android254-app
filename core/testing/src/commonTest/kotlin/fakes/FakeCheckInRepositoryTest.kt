@@ -223,5 +223,21 @@ class FakeCheckInRepositoryTest {
             assertEquals(listOf(Fixtures.brian.displayName, Fixtures.me.displayName), names)
         }
 
+    @Test
+    fun `a check-in shows on the viewer's ticket until it is undone`() =
+        runTest {
+            val times = FakeCheckInTimes()
+            val door = FakeCheckInRepository(FakeSession(), checkInTimes = times)
+            val rsvps = FakeRsvpRepository(FakeSession(), checkInTimes = times)
+
+            val checkedIn = door.checkIn(Fixtures.meetup.id, Fixtures.meTicket.shortCode).valueOrFail() as CheckInResult.CheckedIn
+            val scanned = rsvps.observeTicket(Fixtures.meetup.id).first().valueOrFail()
+            door.undoLastCheckIn(Fixtures.meetup.id)
+            val undone = rsvps.observeTicket(Fixtures.meetup.id).first().valueOrFail()
+
+            assertEquals(checkedIn.at, scanned.checkedInAt)
+            assertEquals(null, undone.checkedInAt)
+        }
+
     private fun <T> DomainResult<T>.valueOrFail(): T = (this as? DomainResult.Success)?.value ?: error("Expected Success but was $this")
 }

@@ -22,6 +22,10 @@ sealed interface TicketUiState {
 
 sealed interface TicketEvent {
     data object Retry : TicketEvent
+
+    data object Resumed : TicketEvent
+
+    data object Paused : TicketEvent
 }
 
 sealed interface TicketEffect

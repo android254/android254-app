@@ -35,6 +35,7 @@ internal fun TicketDto.toEntity(): MyTicketEntity =
         floor = floor,
         qrPayload = qrPayload,
         shortCode = shortCode,
+        checkedInAt = checkedInAt,
     )
 
 internal fun MyRsvpEntity.toDomain(): Rsvp = Rsvp(eventId = EventId(eventId), status = toStatus(), updatedAt = updatedAt)
@@ -49,6 +50,7 @@ internal fun MyTicketEntity.toDomain(): Ticket =
         floor = floor,
         qrPayload = qrPayload,
         shortCode = shortCode,
+        checkedInAt = checkedInAt,
     )
 
 private fun RsvpStatusDto.toEntityName(): String =

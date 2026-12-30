@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(46);
+select plan(49);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, is_anonymous, created_at, updated_at)
 select
@@ -156,8 +156,20 @@ select results_eq(
   'recent check-ins are newest first'
 );
 
+select pg_temp.act_as('2');
+select is(
+  (select checked_in_at from public.my_ticket('evt_tk')),
+  (select qr::jsonb ->> 'at' from held where name = 'reply'),
+  'the ticket says when its holder was checked in'
+);
+select pg_temp.act_as('1');
+select is((select checked_in_at from public.my_ticket('evt_tk')), null, 'a ticket nobody scanned has no check-in time');
+
 select pg_temp.act_as('5');
 select is(public.undo_last_check_in('evt_tk', 'undo-1') ->> 'attendeeName', 'Daudi', 'undo takes back the last check-in');
+select pg_temp.act_as('4');
+select is((select checked_in_at from public.my_ticket('evt_tk')), null, 'an undo clears the time on the ticket');
+select pg_temp.act_as('5');
 select is(public.undo_last_check_in('evt_tk', 'undo-1') ->> 'attendeeName', 'Daudi', 'retrying the undo does not undo another');
 select is((select checked_in from public.check_in_summary('evt_tk')), 1, 'only one check-in was undone');
 select is(

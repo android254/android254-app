@@ -322,6 +322,33 @@ class OfflineFirstRsvpRepositoryTest : RobolectricTests() {
 
     private fun rsvpDto(status: RsvpStatusDto) = RsvpDto(eventId = eventId.value, status = status, updatedAt = updatedAt)
 
+    @Test
+    fun refreshTicketShowsTheCheckInOnTheObservedTicket() =
+        runTest {
+            val checkedInAt = Instant.parse("2027-01-23T06:41:00Z")
+            api.ticketReplies.enqueue(NetworkResult.Success(ticketDto()))
+            val seen = collect(repository.observeTicket(eventId))
+            awaitUntil { seen.size == 1 }
+            api.ticketReplies.enqueue(NetworkResult.Success(ticketDto().copy(checkedInAt = checkedInAt)))
+
+            repository.refreshTicket(eventId)
+            awaitUntil { seen.size == 2 }
+
+            assertEquals(listOf(null, checkedInAt), seen.map { (it as DomainResult.Success).value.checkedInAt })
+        }
+
+    @Test
+    fun aFailedRefreshTicketKeepsTheCachedTicket() =
+        runTest {
+            attendanceDao.upsertTicket(ticketDto().toEntity())
+            api.ticketReplies.enqueue(NetworkResult.Failure(NetworkError.Unreachable))
+
+            val result = repository.refreshTicket(eventId)
+
+            assertEquals(DomainResult.Failure(DomainError.Network), result)
+            assertEquals(ticketDto().toEntity(), attendanceDao.observeTicket(eventId.value).first())
+        }
+
     private fun ticketDto(hall: String? = "Hall A") =
         TicketDto(
             id = "tkt_9981",

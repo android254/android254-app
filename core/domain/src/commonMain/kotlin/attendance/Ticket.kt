@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.domain.attendance
 
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.TicketId
+import kotlin.time.Instant
 
 /**
  * A member's entry ticket for an event, shown as a QR code at the door.
@@ -14,6 +15,7 @@ import ke.kotlinke.android254.core.domain.ids.TicketId
  * @property floor the floor the hall is on, or null when the venue has no floor.
  * @property qrPayload the content of the ticket's QR code.
  * @property shortCode the six-character code organisers can type when a scan fails.
+ * @property checkedInAt when the attendee was checked in at the door, or null when they haven't been.
  * @throws IllegalArgumentException when [shortCode] is not exactly six uppercase letters or digits.
  */
 data class Ticket(
@@ -25,6 +27,7 @@ data class Ticket(
     val floor: String?,
     val qrPayload: String,
     val shortCode: String,
+    val checkedInAt: Instant? = null,
 ) {
     init {
         require(SHORT_CODE_PATTERN.matches(shortCode)) { "A short code is exactly six uppercase letters or digits" }

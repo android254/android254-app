@@ -12,14 +12,18 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.isEventDay
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TicketViewModel(
@@ -31,6 +35,8 @@ class TicketViewModel(
 ) : Android254ViewModel<TicketUiState, TicketEvent, TicketEffect>(TicketUiState.Loading) {
     private val attempt = MutableStateFlow(0)
     private var offline = false
+    private var openedBefore = false
+    private val onScreen = MutableStateFlow(false)
 
     init {
         viewModelScope.launch {
@@ -51,6 +57,16 @@ class TicketViewModel(
                     ) { ticket, event -> Pair(ticket, event) }
                 }.collect { (ticket, event) -> publish(ticket, event) }
         }
+        viewModelScope.launch {
+            combine(state, onScreen) { current, visible -> visible && current.awaitsCheckIn() }
+                .distinctUntilChanged()
+                .collectLatest { waiting ->
+                    while (waiting) {
+                        delay(CHECK_IN_REFRESH)
+                        rsvpRepository.refreshTicket(eventId)
+                    }
+                }
+        }
     }
 
     override fun onEvent(event: TicketEvent) {
@@ -61,8 +77,22 @@ class TicketViewModel(
                 }
                 attempt.value += 1
             }
+
+            TicketEvent.Resumed -> {
+                if (openedBefore) {
+                    attempt.value += 1
+                }
+                openedBefore = true
+                onScreen.value = true
+            }
+
+            TicketEvent.Paused -> {
+                onScreen.value = false
+            }
         }
     }
+
+    private fun TicketUiState.awaitsCheckIn(): Boolean = this is TicketUiState.Content && today && !offline && ticket.checkedInAt == null
 
     private fun <T> Flow<DomainResult<T>>.tracked(): Flow<DomainResult<T>?> {
         val source: Flow<DomainResult<T>?> = this
@@ -98,4 +128,8 @@ class TicketViewModel(
     }
 
     private fun DomainResult<*>?.isOffline(): Boolean = this is DomainResult.Failure && error == DomainError.Network
+
+    private companion object {
+        val CHECK_IN_REFRESH = 3.seconds
+    }
 }

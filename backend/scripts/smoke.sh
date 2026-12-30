@@ -986,7 +986,7 @@ call GET /events/evt_nope/ticket "$BOLA_TOKEN"
 expect "GET a ticket for an unknown event is not found" 404 '.code == "NOT_FOUND"'
 call GET "/events/$MEETUP_ID/ticket" "$BOLA_TOKEN"
 expect "GET a ticket after an RSVP" 200 \
-  ".eventId == \"$MEETUP_ID\" and .entryType == \"GENERAL\" and .hall == null and .floor == null and (.shortCode | test(\"^[A-Z0-9]{6}$\")) and (.shortCode as \$code | .qrPayload | endswith(\"-\" + \$code))"
+  ".eventId == \"$MEETUP_ID\" and .entryType == \"GENERAL\" and .hall == null and .floor == null and .checkedInAt == null and (.shortCode | test(\"^[A-Z0-9]{6}$\")) and (.shortCode as \$code | .qrPayload | endswith(\"-\" + \$code))"
 TICKET_QR="$(jq -c '{type: "QR_PAYLOAD", value: .qrPayload}' <<<"$BODY")"
 TICKET_CODE="$(jq -c '{type: "SHORT_CODE", value: .shortCode}' <<<"$BODY")"
 call GET "/events/$MEETUP_ID/ticket" "$TOKEN"
@@ -1013,6 +1013,8 @@ expect "POST an undo with nothing to undo is a conflict" 409 '.code == "CONFLICT
 call POST "$DOOR" "$TOKEN" "$TICKET_QR" "door-$SUFFIX"
 expect "POST a check-in with the QR code" 200 '.type == "CHECKED_IN" and .entryType == "GENERAL" and (.attendeeName | length) > 0 and (.at | endswith("Z"))'
 CHECKED_IN="$BODY"
+call GET "/events/$MEETUP_ID/ticket" "$BOLA_TOKEN"
+expect "GET the ticket says when they were checked in" 200 ".checkedInAt == ($CHECKED_IN | .at)"
 call POST "$DOOR" "$TOKEN" "$TICKET_CODE" "door-$SUFFIX"
 expect "POST the check-in again with the same key gives the first answer" 200 ". == $CHECKED_IN"
 call POST "$DOOR" "$TOKEN" "$TICKET_CODE"

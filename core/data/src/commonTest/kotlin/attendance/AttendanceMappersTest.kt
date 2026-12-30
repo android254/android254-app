@@ -70,6 +70,20 @@ class AttendanceMappersTest : RobolectricTests() {
             assertEquals(domainTicket(hall = null, floor = null), attendanceDao.observeTicket(ticket.eventId).first()?.toDomain())
         }
 
+    @Test
+    fun ticketCheckInTimeSurvivesARoomRoundTrip() =
+        runTest {
+            val checkedInAt = Instant.parse("2027-01-23T06:41:00Z")
+            val ticket = ticketDto(hall = null, floor = null).copy(checkedInAt = checkedInAt)
+
+            attendanceDao.upsertTicket(ticket.toEntity())
+
+            assertEquals(
+                domainTicket(hall = null, floor = null).copy(checkedInAt = checkedInAt),
+                attendanceDao.observeTicket(ticket.eventId).first()?.toDomain(),
+            )
+        }
+
     private fun ticketDto(
         hall: String?,
         floor: String?,

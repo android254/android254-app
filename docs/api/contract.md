@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** `Ticket` gains `checkedInAt`, when its holder was checked in at the door, or `null`. The app shows it on the ticket, and on the day of the event asks for the ticket every 3 seconds while it's open and not yet checked in.
 - **v0.1, draft (2026-12-29):** Members rate a meetup and its talks, and organisers and speakers read the feedback without names. Added the endpoints in "Ratings and feedback", which leaves Planned areas (#138).
 - **v0.1, draft (2026-12-29):** The ticket endpoint and the four check-in endpoints are Live, and the app uses them outside demo mode. No shapes changed. `qrPayload` now ends with `-` and the ticket's `shortCode`, so scanning a ticket and typing its code count as the same check-in when the app retries. An organiser gets a ticket without an RSVP. Organisers being `GOING` without a `POST`, and not taking up seats, is still Pending.
 - **v0.1, draft (2026-12-29):** Organisers manage meetups. Added the `/v1/organiser` endpoints (see "Managing meetups") and `GET /v1/calendar/meetups.ics`, a calendar feed of every published meetup. `Event` gains `topics` and `organisers`. `Event.status` gains `DRAFT`, which only the organiser endpoints return. `Notification.type` gains `EVENT_ANNOUNCED`.
@@ -612,11 +613,12 @@ A check-in that is not on the list, or is already checked in, returns `200` with
   "hall": "Hall A",
   "floor": "2",
   "qrPayload": "A254:tkt_9981-AB12CD",
-  "shortCode": "AB12CD"
+  "shortCode": "AB12CD",
+  "checkedInAt": "2027-01-23T06:41:00Z"
 }
 ```
 
-`hall` and `floor` are `null` when the venue has no hall or floor.
+`hall` and `floor` are `null` when the venue has no hall or floor. `checkedInAt` is `null` until the holder is checked in, and again after an undo.
 
 The app caches the ticket so it stays visible offline. The ticket shows `shortCode` printed on it. `NOT_FOUND` means "no ticket yet", not an error.
 

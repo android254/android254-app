@@ -36,6 +36,7 @@ class RsvpApiContractTest {
             floor = "2",
             qrPayload = "A254:tkt_9981:sig_3f9a",
             shortCode = "AB12CD",
+            checkedInAt = Instant.parse("2027-01-23T06:41:00Z"),
         )
 
     @Test
@@ -162,6 +163,16 @@ class RsvpApiContractTest {
             val ticket = (result as NetworkResult.Success).value
             assertEquals(null, ticket.hall)
             assertEquals(null, ticket.floor)
+        }
+
+    @Test
+    fun `GET ticket from a backend without a check-in time decodes as not checked in`() =
+        runTest {
+            val api = KtorRsvpApi(mockClient { respondJson(TICKET_NO_HALL_OR_FLOOR_JSON) })
+
+            val result = api.getTicket("evt_2702")
+
+            assertEquals(null, (result as NetworkResult.Success).value.checkedInAt)
         }
 
     @Test
