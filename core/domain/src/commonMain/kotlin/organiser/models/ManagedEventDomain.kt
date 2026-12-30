@@ -23,6 +23,7 @@ data class ManagedEventDomain(
     val topics: List<Topic>,
     val organisers: List<MemberSummary>,
     val announcedAt: Instant?,
+    val canRun: Boolean = true,
 )
 
 enum class ManagedEventStatusDomain {

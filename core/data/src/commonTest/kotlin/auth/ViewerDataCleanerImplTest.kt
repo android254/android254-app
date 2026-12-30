@@ -90,6 +90,7 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             memberActivityDao = database.memberActivityDao(),
             eventDao = database.eventDao(),
             venueDao = database.venueDao(),
+            eventUpdateDao = database.eventUpdateDao(),
             appPreferences = preferences,
             connectionRequests = requests,
             blocks = blocks,

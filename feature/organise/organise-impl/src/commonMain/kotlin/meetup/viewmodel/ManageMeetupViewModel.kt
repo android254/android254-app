@@ -19,6 +19,7 @@ import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
+import ke.kotlinke.android254.feature.organise.api.MeetupUpdatesKey
 import ke.kotlinke.android254.feature.organise.impl.dateLabel
 import ke.kotlinke.android254.feature.organise.impl.shortDateLabel
 import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
@@ -44,6 +45,7 @@ internal class ManageMeetupViewModel(
             ManageMeetupEvent.CopyClicked -> sendEffect(ManageMeetupEffect.Navigate(MeetupFormKey(copiedFromEventId = eventId.value)))
             ManageMeetupEvent.ViewPageClicked -> sendEffect(ManageMeetupEffect.Navigate(EventDetailKey(eventId.value)))
             ManageMeetupEvent.FeedbackClicked -> sendEffect(ManageMeetupEffect.Navigate(FeedbackKey(eventId.value)))
+            ManageMeetupEvent.UpdatesClicked -> sendEffect(ManageMeetupEffect.Navigate(MeetupUpdatesKey(eventId.value)))
             is ManageMeetupEvent.ActionClicked -> confirm(event.action)
             ManageMeetupEvent.ActionDismissed -> setState { copy(confirming = null) }
             ManageMeetupEvent.ActionConfirmed -> run()
@@ -143,4 +145,5 @@ private fun ManagedEventDomain.toDetails(now: Instant): MeetupDetails =
         canEdit = canEdit(now),
         canCancel = canCancel(now),
         canRemove = canRemove(),
+        canRun = canRun,
     )

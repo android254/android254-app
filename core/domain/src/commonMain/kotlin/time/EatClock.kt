@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.domain.time
 import kotlin.time.Instant
 
 private const val HALF_DAY = 12
+private const val SHORT_MONTH_LETTERS = 3
 private const val MORNING_SUFFIX = "AM"
 private const val AFTERNOON_SUFFIX = "PM"
 
@@ -23,6 +24,16 @@ fun Instant.formatEatClockTime(
             else -> AFTERNOON_SUFFIX
         }
     return "$clock $period"
+}
+
+fun Instant.formatEatShortDateTime(): String {
+    val date = toEatDate()
+    val month =
+        date.month.name
+            .take(SHORT_MONTH_LETTERS)
+            .lowercase()
+            .replaceFirstChar { it.uppercase() }
+    return "${date.day} $month, ${formatEatClockTime()}"
 }
 
 private fun hourWidth(padHour: Boolean): Int =

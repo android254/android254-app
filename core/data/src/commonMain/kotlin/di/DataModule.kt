@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.data.auth.pkce.PkceGeneratorImpl
 import ke.kotlinke.android254.core.data.community.OfflineFirstConnectionRepository
 import ke.kotlinke.android254.core.data.community.OfflineFirstJobRepository
 import ke.kotlinke.android254.core.data.connectionrequests.ConnectionRequestRepositoryImpl
+import ke.kotlinke.android254.core.data.events.EventUpdateRepositoryImpl
 import ke.kotlinke.android254.core.data.events.OfflineFirstEventRepository
 import ke.kotlinke.android254.core.data.events.SavedSessionRepositoryImpl
 import ke.kotlinke.android254.core.data.notifications.NotificationPromptRepositoryImpl
@@ -37,6 +38,7 @@ import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
+import ke.kotlinke.android254.core.domain.events.EventUpdateRepository
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
@@ -85,6 +87,7 @@ val dataModule: Module =
         singleOf(::AccountRepositoryImpl) { bind<AccountRepository>() }
         singleOf(::OnboardingRepositoryImpl) { bind<OnboardingRepository>() }
         singleOf(::SavedSessionRepositoryImpl) { bind<SavedSessionRepository>() }
+        singleOf(::EventUpdateRepositoryImpl) { bind<EventUpdateRepository>() }
         singleOf(::ThemeRepositoryImpl) { bind<ThemeRepository>() }
         singleOf(::MemberActivityRepositoryImpl) { bind<MemberActivityRepository>() }
         singleOf(::ConnectionRequestRepositoryImpl) { bind<ConnectionRequestRepository>() }

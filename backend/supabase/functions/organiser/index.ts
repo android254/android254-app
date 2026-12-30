@@ -1,9 +1,10 @@
 import { eventColumns, type EventRow, eventsJson, venueJson } from "../_shared/events.ts";
 import { ApiError, invalid, json, notFound, readJson } from "../_shared/http.ts";
-import { idempotent } from "../_shared/idempotency.ts";
+import { idempotencyKey, idempotent } from "../_shared/idempotency.ts";
 import { copyPoster, deletePosters, removePoster, savePoster } from "../_shared/posters.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { failOn, type MemberContext, requireMember } from "../_shared/supabase.ts";
+import { loadUpdates, updateJson, type UpdateRow } from "../_shared/updates.ts";
 
 serveEndpoints("organiser", [
   { method: "GET", path: "/organiser/team", handler: listTeam },
@@ -16,6 +17,8 @@ serveEndpoints("organiser", [
   { method: "POST", path: "/organiser/events/:eventId/publish", handler: publishEvent },
   { method: "POST", path: "/organiser/events/:eventId/cancel", handler: cancelEvent },
   { method: "POST", path: "/organiser/events/:eventId/announce", handler: announceEvent },
+  { method: "GET", path: "/organiser/events/:eventId/updates", handler: listSentUpdates },
+  { method: "POST", path: "/organiser/events/:eventId/updates", handler: sendUpdate },
   { method: "PUT", path: "/organiser/events/:eventId/poster", handler: setPoster },
   { method: "DELETE", path: "/organiser/events/:eventId/poster", handler: clearPoster },
 ]);
@@ -62,10 +65,13 @@ async function requireManager(req: Request, eventId: string): Promise<MemberCont
 }
 
 async function managedJson({ client, memberId }: MemberContext, rows: ManagedRow[]) {
-  const events = await eventsJson(client, rows, client);
+  const [events, run] = await Promise.all([eventsJson(client, rows, client), client.rpc("run_event_ids")]);
+  failOn(run.error);
+  const runIds = new Set<string>(run.data ?? []);
   return events.map((event, index) => ({
     ...event,
     createdByMe: rows[index].created_by === memberId,
+    canRun: runIds.has(rows[index].id),
     announcedAt: rows[index].announced_at === null ? null : new Date(rows[index].announced_at!).toISOString(),
   }));
 }
@@ -198,6 +204,29 @@ async function announceEvent(req: Request, { eventId }: Params) {
   const { data, error } = await context.client.rpc("announce_event", { p_event_id: eventId });
   failOnOrganiser(error);
   return json({ event: await loadManaged(context, eventId), notifiedCount: data });
+}
+
+async function listSentUpdates(req: Request, { eventId }: Params) {
+  const { client } = await requireManager(req, eventId);
+  const [items, audience] = await Promise.all([
+    loadUpdates(client, eventId),
+    client.rpc("event_audience_count", { p_event_id: eventId }),
+  ]);
+  failOn(audience.error);
+  return json({ items, audienceCount: audience.data ?? 0 });
+}
+
+async function sendUpdate(req: Request, { eventId }: Params) {
+  const { client } = await requireManager(req, eventId);
+  const { text } = await readJson(req);
+  const { data, error } = await client.rpc("send_event_update", {
+    p_event_id: eventId,
+    p_body: typeof text === "string" ? text : null,
+    p_request_key: idempotencyKey(req),
+  });
+  failOnOrganiser(error);
+  const row = (data as (UpdateRow & { notified_count: number })[])[0];
+  return json({ update: updateJson(row), notifiedCount: row.notified_count }, 201);
 }
 
 async function setPoster(req: Request, { eventId }: Params) {

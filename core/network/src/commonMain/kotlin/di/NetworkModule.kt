@@ -25,6 +25,8 @@ import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequ
 import ke.kotlinke.android254.core.network.events.ChangeSavedSession
 import ke.kotlinke.android254.core.network.events.ChangeSavedSessionImpl
 import ke.kotlinke.android254.core.network.events.EventsApi
+import ke.kotlinke.android254.core.network.events.GetEventUpdates
+import ke.kotlinke.android254.core.network.events.GetEventUpdatesImpl
 import ke.kotlinke.android254.core.network.events.GetSavedSessions
 import ke.kotlinke.android254.core.network.events.GetSavedSessionsImpl
 import ke.kotlinke.android254.core.network.events.KtorEventsApi
@@ -50,6 +52,8 @@ import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoices
 import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoicesImpl
 import ke.kotlinke.android254.core.network.organiser.SaveManagedEvent
 import ke.kotlinke.android254.core.network.organiser.SaveManagedEventImpl
+import ke.kotlinke.android254.core.network.organiser.SentEventUpdates
+import ke.kotlinke.android254.core.network.organiser.SentEventUpdatesImpl
 import ke.kotlinke.android254.core.network.people.ChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorMembersApi
@@ -106,6 +110,8 @@ val networkModule: Module =
         singleOf(::RemoveDeviceImpl) { bind<RemoveDevice>() }
         singleOf(::GetNotificationSettingsImpl) { bind<GetNotificationSettings>() }
         singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
+        singleOf(::GetEventUpdatesImpl) { bind<GetEventUpdates>() }
+        singleOf(::SentEventUpdatesImpl) { bind<SentEventUpdates>() }
         singleOf(::GetSavedSessionsImpl) { bind<GetSavedSessions>() }
         singleOf(::ChangeSavedSessionImpl) { bind<ChangeSavedSession>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }

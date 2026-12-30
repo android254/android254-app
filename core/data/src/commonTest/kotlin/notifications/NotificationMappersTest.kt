@@ -75,6 +75,7 @@ class NotificationMappersTest {
                 NotificationTypeDto.EVENT_CANCELLED to NotificationType.EventCancelled,
                 NotificationTypeDto.EVENT_ANNOUNCED to NotificationType.EventAnnounced,
                 NotificationTypeDto.RSVP_RECEIVED to NotificationType.RsvpReceived,
+                NotificationTypeDto.EVENT_UPDATE to NotificationType.EventUpdate,
                 NotificationTypeDto.RATE_MEETUP to NotificationType.RateMeetup,
                 NotificationTypeDto.CONNECTION_REQUEST to NotificationType.ConnectionRequest,
                 NotificationTypeDto.GENERAL to NotificationType.General,

@@ -39,6 +39,7 @@ internal fun ManagedEventDto.toDomain(): ManagedEventDomain =
         topics = topics.map { it.toEntity().toDomain() },
         organisers = organisers.map { it.toDomain() },
         announcedAt = announcedAt,
+        canRun = canRun,
     )
 
 internal fun AnnouncementDto.toDomain(): AnnouncementDomain = AnnouncementDomain(event = event.toDomain(), notifiedCount = notifiedCount)
