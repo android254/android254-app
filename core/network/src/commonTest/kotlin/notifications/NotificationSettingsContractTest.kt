@@ -16,7 +16,8 @@ import kotlin.test.assertIs
 
 class NotificationSettingsContractTest {
     private val sent = mutableListOf<HttpRequestData>()
-    private val json = """{ "meetupReminders": false, "events": true, "rsvps": true }"""
+    private val json = """{ "meetupReminders": false, "events": true, "rsvps": true, "savedSessions": false }"""
+    private val settings = NotificationSettingsDto(meetupReminders = false, events = true, rsvps = true, savedSessions = false)
     private val client =
         object : BackendClient {
             override val httpClient: HttpClient =
@@ -31,7 +32,7 @@ class NotificationSettingsContractTest {
         runTest {
             val result = GetNotificationSettingsImpl(client).invoke()
 
-            assertEquals(NetworkResult.Success(NotificationSettingsDto(meetupReminders = false, events = true, rsvps = true)), result)
+            assertEquals(NetworkResult.Success(settings), result)
             assertEquals("GET", sent.single().method.value)
             assertEquals("/v1/me/notification-settings", sent.single().url.encodedPath)
         }
@@ -39,8 +40,6 @@ class NotificationSettingsContractTest {
     @Test
     fun `PUT notification settings sends every switch`() =
         runTest {
-            val settings = NotificationSettingsDto(meetupReminders = false, events = true, rsvps = true)
-
             val result = UpdateNotificationSettingsImpl(client).invoke(settings)
 
             assertEquals(NetworkResult.Success(settings), result)

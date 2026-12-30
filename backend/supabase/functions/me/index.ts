@@ -29,7 +29,7 @@ const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
 const maxNewTopics = 10;
 const maxNotifications = 100;
-const notificationSettingsColumns = "meetup_reminders, events, rsvps";
+const notificationSettingsColumns = "meetup_reminders, events, rsvps, saved_sessions";
 const maxConnections = 100;
 const maxTalkSubmissions = 100;
 const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -765,8 +765,15 @@ async function getMyNotificationSettings(req: Request) {
   return json(notificationSettingsJson(data));
 }
 
-function notificationSettingsJson(row: { meetup_reminders: boolean; events: boolean; rsvps: boolean } | null) {
-  return { meetupReminders: row?.meetup_reminders ?? true, events: row?.events ?? true, rsvps: row?.rsvps ?? true };
+type NotificationSettingsRow = { meetup_reminders: boolean; events: boolean; rsvps: boolean; saved_sessions: boolean };
+
+function notificationSettingsJson(row: NotificationSettingsRow | null) {
+  return {
+    meetupReminders: row?.meetup_reminders ?? true,
+    events: row?.events ?? true,
+    rsvps: row?.rsvps ?? true,
+    savedSessions: row?.saved_sessions ?? true,
+  };
 }
 
 async function updateMyNotificationSettings(req: Request) {
@@ -787,6 +794,7 @@ async function updateMyNotificationSettings(req: Request) {
       meetup_reminders: meetupReminders,
       events,
       ...optionalFlag(body, "rsvps", "rsvps"),
+      ...optionalFlag(body, "savedSessions", "saved_sessions"),
       updated_at: new Date().toISOString(),
     })
     .select(notificationSettingsColumns)

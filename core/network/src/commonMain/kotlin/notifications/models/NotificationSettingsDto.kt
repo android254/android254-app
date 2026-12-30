@@ -7,4 +7,5 @@ data class NotificationSettingsDto(
     val meetupReminders: Boolean,
     val events: Boolean,
     val rsvps: Boolean,
+    val savedSessions: Boolean,
 )

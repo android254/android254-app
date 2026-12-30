@@ -79,7 +79,15 @@ internal fun NotificationSettingsContent(
                     checked = state.settings?.meetupReminders,
                     enabled = !blocked,
                     onCheckedChange = { onEvent(NotificationSettingsEvent.MeetupRemindersChanged(it)) },
-                )
+                ) {
+                    SwitchRow(
+                        title = stringResource(Android254Strings.NotificationSettingsSavedSessions),
+                        body = stringResource(Android254Strings.NotificationSettingsSavedSessionsBody),
+                        checked = state.settings?.savedSessions,
+                        enabled = !blocked,
+                        onCheckedChange = { onEvent(NotificationSettingsEvent.SavedSessionsChanged(it)) },
+                    )
+                }
                 SwitchSection(
                     overline = stringResource(Android254Strings.NotificationSettingsCategories),
                     title = stringResource(Android254Strings.SettingsNotify),
@@ -135,19 +143,32 @@ private fun SwitchSection(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    more: @Composable () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth()) {
         SectionHeader(title = title, overline = overline.uppercase())
-        if (checked == null) {
-            SkeletonListItem()
-        } else {
-            SettingsRow(
-                title = rowTitle,
-                subtitle = rowBody,
-                trailing = SettingsRowTrailing.Switch(checked, onCheckedChange, enabled),
-                modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
-            )
-        }
+        SwitchRow(title = rowTitle, body = rowBody, checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+        more()
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    body: String,
+    checked: Boolean?,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    if (checked == null) {
+        SkeletonListItem()
+    } else {
+        SettingsRow(
+            title = title,
+            subtitle = body,
+            trailing = SettingsRowTrailing.Switch(checked, onCheckedChange, enabled),
+            modifier = Modifier.bleed(Android254Theme.spacing.screenMargin),
+        )
     }
 }
 

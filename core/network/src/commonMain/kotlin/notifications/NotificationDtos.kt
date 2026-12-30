@@ -42,6 +42,7 @@ enum class NotificationType {
     RSVP_RECEIVED,
     RATE_MEETUP,
     TIME_ALERT,
+    SAVED_SESSION,
     CONNECTION_REQUEST,
     GENERAL,
 }

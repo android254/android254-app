@@ -21,6 +21,7 @@ val NotificationType.category: NotificationCategoryDomain
             NotificationType.RsvpReceived,
             NotificationType.RateMeetup,
             NotificationType.TimeAlert,
+            NotificationType.SavedSession,
             -> NotificationCategoryDomain.Events
 
             NotificationType.TalkAccepted -> NotificationCategoryDomain.Talks
