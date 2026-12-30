@@ -17,6 +17,7 @@ val NotificationType.category: NotificationCategoryDomain
             NotificationType.WaitlistPromoted,
             NotificationType.EventCancelled,
             NotificationType.EventAnnounced,
+            NotificationType.RsvpReceived,
             -> NotificationCategoryDomain.Events
 
             NotificationType.TalkAccepted -> NotificationCategoryDomain.Talks

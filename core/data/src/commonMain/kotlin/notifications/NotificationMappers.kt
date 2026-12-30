@@ -63,9 +63,9 @@ internal fun NotificationTargetDto.toDomain(): NotificationTarget =
         NotificationTargetDto.None -> NotificationTarget.None
     }
 
-internal fun NotificationSettingsDto.toDomain(): NotificationSettingsDomain = NotificationSettingsDomain(meetupReminders = meetupReminders, events = events)
+internal fun NotificationSettingsDto.toDomain(): NotificationSettingsDomain = NotificationSettingsDomain(meetupReminders = meetupReminders, events = events, rsvps = rsvps)
 
-internal fun NotificationSettingsDomain.toDto(): NotificationSettingsDto = NotificationSettingsDto(meetupReminders = meetupReminders, events = events)
+internal fun NotificationSettingsDomain.toDto(): NotificationSettingsDto = NotificationSettingsDto(meetupReminders = meetupReminders, events = events, rsvps = rsvps)
 
 internal fun NotificationTypeDto.toDomain(): NotificationType =
     when (this) {
@@ -77,6 +77,7 @@ internal fun NotificationTypeDto.toDomain(): NotificationType =
         NotificationTypeDto.WAITLIST_PROMOTED -> NotificationType.WaitlistPromoted
         NotificationTypeDto.EVENT_CANCELLED -> NotificationType.EventCancelled
         NotificationTypeDto.EVENT_ANNOUNCED -> NotificationType.EventAnnounced
+        NotificationTypeDto.RSVP_RECEIVED -> NotificationType.RsvpReceived
         NotificationTypeDto.CONNECTION_REQUEST -> NotificationType.ConnectionRequest
         NotificationTypeDto.GENERAL -> NotificationType.General
     }

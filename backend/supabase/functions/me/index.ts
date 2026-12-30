@@ -29,6 +29,7 @@ const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
 const maxNewTopics = 10;
 const maxNotifications = 100;
+const notificationSettingsColumns = "meetup_reminders, events, rsvps";
 const maxConnections = 100;
 const maxTalkSubmissions = 100;
 const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -721,27 +722,41 @@ async function getMyNotificationSettings(req: Request) {
   const { client, memberId } = await signedInMember(req);
   const { data, error } = await client
     .from("notification_settings")
-    .select("meetup_reminders, events")
+    .select(notificationSettingsColumns)
     .eq("member_id", memberId)
     .maybeSingle();
   failOn(error);
-  return json({ meetupReminders: data?.meetup_reminders ?? true, events: data?.events ?? true });
+  return json(notificationSettingsJson(data));
+}
+
+function notificationSettingsJson(row: { meetup_reminders: boolean; events: boolean; rsvps: boolean } | null) {
+  return { meetupReminders: row?.meetup_reminders ?? true, events: row?.events ?? true, rsvps: row?.rsvps ?? true };
 }
 
 async function updateMyNotificationSettings(req: Request) {
   const { client, memberId } = await signedInMember(req);
-  const { meetupReminders, events } = await readJson(req);
+  const body = await readJson(req);
+  const { meetupReminders, events } = body;
   if (typeof meetupReminders !== "boolean") {
     throw invalid("meetupReminders", "meetupReminders must be true or false.");
   }
   if (typeof events !== "boolean") {
     throw invalid("events", "events must be true or false.");
   }
-  const { error } = await client
+  // Versions from before a switch existed leave it out, which keeps what was saved.
+  const { data, error } = await client
     .from("notification_settings")
-    .upsert({ member_id: memberId, meetup_reminders: meetupReminders, events, updated_at: new Date().toISOString() });
+    .upsert({
+      member_id: memberId,
+      meetup_reminders: meetupReminders,
+      events,
+      ...optionalFlag(body, "rsvps", "rsvps"),
+      updated_at: new Date().toISOString(),
+    })
+    .select(notificationSettingsColumns)
+    .single();
   failOn(error);
-  return json({ meetupReminders, events });
+  return json(notificationSettingsJson(data));
 }
 
 async function requireChapter(client: MemberContext["client"], chapterId: string) {

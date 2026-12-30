@@ -4,7 +4,10 @@ import ke.kotlinke.android254.core.domain.notifications.models.NotificationSetti
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationSettingsRepository
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -35,7 +38,7 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `turning a switch off saves only that one`() {
         val repository = FakeNotificationSettingsRepository(bothOn)
-        val viewModel = NotificationSettingsViewModel(repository)
+        val viewModel = viewModel(repository)
         assertEquals(bothOn, viewModel.state.value.settings)
 
         viewModel.onEvent(NotificationSettingsEvent.EventsChanged(false))
@@ -49,7 +52,7 @@ class NotificationSettingsViewModelTest {
     fun `a change that cannot be saved goes back and says so`() =
         runTest {
             val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
-            val viewModel = NotificationSettingsViewModel(FakeNotificationSettingsRepository(bothOn, conditions))
+            val viewModel = viewModel(FakeNotificationSettingsRepository(bothOn, conditions))
 
             viewModel.onEvent(NotificationSettingsEvent.MeetupRemindersChanged(false))
 
@@ -65,7 +68,7 @@ class NotificationSettingsViewModelTest {
     fun `settings that cannot load say so`() {
         val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Network))
 
-        val state = NotificationSettingsViewModel(FakeNotificationSettingsRepository(bothOn, conditions)).state.value
+        val state = viewModel(FakeNotificationSettingsRepository(bothOn, conditions)).state.value
 
         assertTrue(state.failed)
         assertTrue(state.offline)
@@ -76,7 +79,7 @@ class NotificationSettingsViewModelTest {
     fun `settings the server refuses are not blamed on the connection`() {
         val conditions = FakeConditions(FakeConditionsState(readFailure = DomainError.Unknown(null)))
 
-        val state = NotificationSettingsViewModel(FakeNotificationSettingsRepository(bothOn, conditions)).state.value
+        val state = viewModel(FakeNotificationSettingsRepository(bothOn, conditions)).state.value
 
         assertTrue(state.failed)
         assertFalse(state.offline)
@@ -85,11 +88,35 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `a change made on one screen shows on the other`() {
         val repository = FakeNotificationSettingsRepository(bothOn)
-        val hub = NotificationSettingsViewModel(repository)
-        val screen = NotificationSettingsViewModel(repository)
+        val hub = viewModel(repository)
+        val screen = viewModel(repository)
 
         screen.onEvent(NotificationSettingsEvent.MeetupRemindersChanged(false))
 
         assertEquals(bothOn.copy(meetupReminders = false), hub.state.value.settings)
     }
+
+    @Test
+    fun `an organiser can turn off RSVP pushes`() {
+        val repository = FakeNotificationSettingsRepository(bothOn)
+        val viewModel = viewModel(repository, isOrganiser = true)
+        assertTrue(viewModel.state.value.isOrganiser)
+
+        viewModel.onEvent(NotificationSettingsEvent.RsvpsChanged(false))
+
+        assertEquals(bothOn.copy(rsvps = false), repository.settings)
+    }
+
+    @Test
+    fun `a member who is not an organiser has no RSVP switch`() {
+        assertFalse(viewModel(FakeNotificationSettingsRepository(bothOn)).state.value.isOrganiser)
+    }
+
+    private fun viewModel(
+        repository: FakeNotificationSettingsRepository,
+        isOrganiser: Boolean = false,
+    ) = NotificationSettingsViewModel(
+        notificationSettingsRepository = repository,
+        memberRepository = FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = isOrganiser))),
+    )
 }
