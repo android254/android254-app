@@ -17,7 +17,7 @@ import kotlin.time.Instant
  * @property body the message text.
  * @property createdAt when the notification was created.
  * @property isRead whether the member has read it.
- * @property targetType the target's kind name: `Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic` or `None`.
+ * @property targetType the target's kind name: `Event`, `Session`, `TalkSubmission`, `Job`, `Member`, `Topic`, `Rating` or `None`.
  * @property targetId the target's identifier, or null when the target is `None`.
  * @property targetEventId the event a session target belongs to, or null for other targets.
  */

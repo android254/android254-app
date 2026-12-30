@@ -256,6 +256,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261230150000_rsvp_notifications.sql` tells organisers about RSVPs:
   - A trigger on `rsvps` keeps one notification per organiser, meetup and day, and updates its number. `event_team(event_id)` decides who is told.
   - `push_after` holds a push back until then, which is how several RSVPs become one push.
+- `migrations/20261230160000_meetup_thank_you.sql` thanks people when a meetup ends. The `meetup-thank-yous` job runs `create_meetup_thank_yous()` every 5 minutes, for meetups that ended in the last day.
 - `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
   - It is separate from `members` because members can update their own profile. They can't change `organisers`, and since `migrations/20261219183703_organisers_own_row.sql` an organiser can read only their own row. So `isOrganiser` is always `false` on someone else's profile.
   - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.
