@@ -63,7 +63,7 @@ internal fun HomeRoute() {
     }
     LifecycleResumeEffect(viewModel) {
         viewModel.onEvent(HomeEvent.Resumed)
-        onPauseOrDispose { }
+        onPauseOrDispose { viewModel.onEvent(HomeEvent.Paused) }
     }
     HomeContent(
         state = state,

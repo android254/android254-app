@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.events.SponsorRole
 import ke.kotlinke.android254.core.domain.events.Venue
 import ke.kotlinke.android254.core.domain.events.WifiInfo
+import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.rules.checkInPhase
 import ke.kotlinke.android254.core.domain.rules.isEventDay
@@ -53,6 +54,11 @@ internal fun toHomeEventDay(
         ended = isOverForHome(event, now),
     )
 }
+
+internal fun HomeUiState.eventAwaitingCheckIn(): EventId? =
+    eventDay
+        ?.takeIf { day -> !offline && day.ticket != null && day.ticket.checkedInAt == null }
+        ?.let { EventId(it.eventId) }
 
 internal fun isOverForHome(
     event: Event,

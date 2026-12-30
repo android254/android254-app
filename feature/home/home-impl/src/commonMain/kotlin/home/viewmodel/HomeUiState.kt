@@ -128,6 +128,8 @@ sealed interface HomeEvent {
     data object RateClicked : HomeEvent
 
     data object Resumed : HomeEvent
+
+    data object Paused : HomeEvent
 }
 
 sealed interface HomeEffect {

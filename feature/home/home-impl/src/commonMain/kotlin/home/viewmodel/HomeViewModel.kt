@@ -59,6 +59,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val AFTERNOON_STARTS_AT = 12
@@ -69,6 +70,8 @@ const val START_CHAPTER_URL = "https://github.com/android254/android254-app/issu
 private const val NEW_MEMBER_DAYS = 7
 
 private const val WIFI_LABEL = "Wi-Fi password"
+
+private val TICKET_REFRESH = 5.seconds
 
 internal fun isNewMember(
     joinedOn: LocalDate,
@@ -101,6 +104,7 @@ class HomeViewModel(
     private val eventDayInputs = MutableStateFlow<EventDayInputs?>(null)
     private val meetupQuery = MutableStateFlow(MeetupQuery())
     private val resumes = MutableStateFlow(0)
+    private val onScreen = MutableStateFlow(false)
     private var meetupReadAt = Instant.DISTANT_PAST
 
     init {
@@ -111,6 +115,16 @@ class HomeViewModel(
         observeChapterSheet()
         observeEventDay()
         observeConnectivity()
+        viewModelScope.launch {
+            combine(state, onScreen) { current, visible -> current.eventAwaitingCheckIn().takeIf { visible } }
+                .distinctUntilChanged()
+                .collectLatest { eventId ->
+                    while (eventId != null) {
+                        rsvpRepository.refreshTicket(eventId)
+                        delay(TICKET_REFRESH)
+                    }
+                }
+        }
     }
 
     override fun onEvent(event: HomeEvent) {
@@ -136,10 +150,12 @@ class HomeViewModel(
             HomeEvent.WifiCopyClicked -> copyWifiPassword()
             HomeEvent.RateClicked -> state.value.ratePrompt?.let { sendEffect(HomeEffect.Navigate(RateMeetupKey(it.eventId.value))) }
             HomeEvent.Resumed -> resume()
+            HomeEvent.Paused -> onScreen.value = false
         }
     }
 
     private fun resume() {
+        onScreen.value = true
         refreshTimeOfDay()
         retryFailed()
         ratePromptJob?.cancel()
