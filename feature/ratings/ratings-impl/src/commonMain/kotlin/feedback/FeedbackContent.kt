@@ -37,6 +37,7 @@ import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
+import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.ratings.impl.feedback.viewmodel.FeedbackAnswer
 import ke.kotlinke.android254.feature.ratings.impl.feedback.viewmodel.FeedbackBar
@@ -208,7 +209,7 @@ private fun FeedbackError(
     StateMessage(
         type = StateMessageType.Error,
         title = stringResource(Android254Strings.FeedbackErrorTitle),
-        body = stringResource(Android254Strings.RateErrorOffline.takeIf { offline } ?: Android254Strings.RateErrorServer),
+        body = failureText(offline, whenOffline = Android254Strings.RateErrorOffline),
         actionLabel = stringResource(Android254Strings.RateTryAgain),
         onAction = onRetry,
         modifier = Modifier.fillMaxWidth(),

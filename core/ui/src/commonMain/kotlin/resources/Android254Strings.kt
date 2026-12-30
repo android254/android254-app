@@ -1276,7 +1276,6 @@ object Android254Strings {
     val RateClosedBody: StringResource get() = Res.string.rate_closed_body
     val RateErrorTitle: StringResource get() = Res.string.rate_error_title
     val RateErrorOffline: StringResource get() = Res.string.rate_error_offline
-    val RateErrorServer: StringResource get() = Res.string.rate_error_server
     val RateTryAgain: StringResource get() = Res.string.rate_try_again
     val RateThanks: StringResource get() = Res.string.rate_thanks
     val RateThanksNoName: StringResource get() = Res.string.rate_thanks_no_name

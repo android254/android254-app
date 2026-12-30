@@ -1320,7 +1320,6 @@
     <string name="rate_closed_body">You can’t rate this meetup any more. Thanks for coming.</string>
     <string name="rate_error_title">Couldn’t load the sessions</string>
     <string name="rate_error_offline">Check your connection and try again.</string>
-    <string name="rate_error_server">Something went wrong on our side. Try again in a moment.</string>
     <string name="rate_try_again">Try again</string>
     <string name="rate_thanks">Thanks, %1$s</string>
     <string name="rate_thanks_no_name">Thanks</string>
