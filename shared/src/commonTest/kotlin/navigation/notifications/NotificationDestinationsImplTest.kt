@@ -11,6 +11,7 @@ import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
+import ke.kotlinke.android254.feature.ratings.api.RateMeetupKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +30,7 @@ class NotificationDestinationsImplTest {
         assertEquals(TalkDetailsKey("talk"), destinations.keyFor(NotificationTarget.TalkSubmission(TalkSubmissionId("talk"))))
         assertEquals(JobDetailKey("job"), destinations.keyFor(NotificationTarget.Job(JobId("job"))))
         assertEquals(MemberProfileKey("member"), destinations.keyFor(NotificationTarget.Member(MemberId("member"))))
+        assertEquals(RateMeetupKey("event"), destinations.keyFor(NotificationTarget.Rating(EventId("event"))))
     }
 
     @Test

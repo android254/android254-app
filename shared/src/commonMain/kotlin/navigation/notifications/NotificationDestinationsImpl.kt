@@ -7,6 +7,7 @@ import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
 import ke.kotlinke.android254.feature.notifications.api.NotificationDestinations
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
+import ke.kotlinke.android254.feature.ratings.api.RateMeetupKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
 
 internal class NotificationDestinationsImpl : NotificationDestinations {
@@ -17,6 +18,7 @@ internal class NotificationDestinationsImpl : NotificationDestinations {
             is NotificationTarget.TalkSubmission -> TalkDetailsKey(target.id.value)
             is NotificationTarget.Job -> JobDetailKey(target.id.value)
             is NotificationTarget.Member -> MemberProfileKey(target.id.value)
+            is NotificationTarget.Rating -> RateMeetupKey(target.eventId.value)
             is NotificationTarget.Topic -> null
             NotificationTarget.None -> null
         }
