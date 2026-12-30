@@ -1,7 +1,7 @@
 # core/platform
 
 `core/platform` holds the platform services that features need but that plain Compose can't provide: image loading, QR
-codes and scanning, the photo picker, the camera permission hook, and push token registration. It's a Kotlin Multiplatform library for
+codes and scanning, the photo picker, the camera permission hook, vibration, and push token registration. It's a Kotlin Multiplatform library for
 android, iosArm64 and iosSimulatorArm64.
 
 It depends on `core/domain`, `core/ui`, Compose, Koin and kotlinx-coroutines. Features may depend on `core/platform`;
@@ -227,6 +227,18 @@ lets the user pick one picture. Call `pick()` to open the phone's picker. It nee
 - **iOS:** `IosClipboardService` sets `UIPasteboard.generalPasteboard.string` and returns `Success(true)`; `label` and `sensitive` are ignored. Unverified: iOS builds are deferred.
 - **Koin:** `platformModule` includes `clipboardModule()`, which binds the platform's implementation as `ClipboardService`. Inject the interface in ViewModels.
 - **Tests:** `AndroidClipboardServiceTest` (Robolectric) checks the clip's text and the sensitive extra. `FakeClipboardService` (in `core/testing`) records each copied text in `copied`; set `failWith` to make `copyText` return a `Failure`.
+
+## Vibration
+
+`VibrationService` (`vibration/VibrationService.kt`) vibrates the phone: `fun vibrate(pattern: VibrationPattern): DomainResult<Boolean>`. It returns `Success(true)` once the phone has been asked to vibrate, and a `Failure` when it can't.
+
+- **Patterns:** `Accepted` is one long buzz (400 ms). `NeedsAttention` is two short ones.
+- **Use when** someone must feel a result without looking at the screen, such as at the check-in door.
+- **Don't use when** it's light feedback for a touch. Use Compose's `LocalHapticFeedback` there, which follows the phone's touch feedback setting. Some phones play nothing for its `Confirm` and `Reject`, so never rely on it alone.
+- **Android:** `AndroidVibrationService` plays timed buzzes, not the built-in effects, because some phones don't support those. They count as an alarm, so the touch feedback strength doesn't weaken them. `androidApp`'s manifest declares `VIBRATE`.
+- **iOS:** `IosVibrationService` uses `UINotificationFeedbackGenerator`: success for `Accepted`, error for `NeedsAttention`. Unverified on a device.
+- **Koin:** `platformModule` includes `vibrationModule()`, which binds the platform's implementation as `VibrationService`. Inject the interface in ViewModels.
+- **Tests:** `AndroidVibrationServiceTest` (Robolectric) checks both patterns and a phone that can't vibrate. `FakeVibrationService` (in `core/testing`) records each pattern in `played`; set `failWith` to make it return a `Failure`. How they feel is checked by hand on a device.
 
 ## App version
 
