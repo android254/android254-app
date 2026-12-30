@@ -13,9 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ratings.models.RatingPromptDomain
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.LogoTopBar
 import ke.kotlinke.android254.core.ui.components.NotificationsButton
+import ke.kotlinke.android254.core.ui.components.RatePromptCard
 import ke.kotlinke.android254.core.ui.layout.WideLayout
 import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.layout.sideMargin
@@ -26,6 +29,8 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeEvent
 import ke.kotlinke.android254.feature.home.impl.home.viewmodel.HomeUiState
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.Month
 import org.jetbrains.compose.resources.stringResource
 
 internal const val EXPANDED_MAIN_WEIGHT = 1.6f
@@ -77,9 +82,15 @@ internal fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
         ) {
             val eventDay = state.eventDay
+            val ratePrompt: @Composable () -> Unit = {
+                state.ratePrompt?.let { prompt ->
+                    RatePromptCard(month = prompt.month, closesOn = prompt.closesOn, onRate = { onEvent(HomeEvent.RateClicked) })
+                }
+            }
             if (eventDay != null) {
                 HomeEventDayBody(
                     eventDay = eventDay,
+                    ratePrompt = ratePrompt,
                     firstName = state.greeting.firstName,
                     offline = state.offline,
                     wideLayout = wideLayout,
@@ -91,6 +102,7 @@ internal fun HomeContent(
                     greeting = state.greeting,
                     onChapterSwitcherClick = { onEvent(HomeEvent.ChapterSwitcherClicked) },
                 )
+                ratePrompt()
                 if (wideLayout == WideLayout.Expanded) {
                     ExpandedHomeBody(state, onEvent)
                 } else {
@@ -191,6 +203,7 @@ private class HomeStatePreviewProvider : PreviewParameterProvider<HomeUiState> {
         sequenceOf(
             HomePreviewData.state,
             HomePreviewData.state.copy(isOrganiser = true),
+            HomePreviewData.state.copy(ratePrompt = RatingPromptDomain(EventId("january"), Month.JANUARY, DayOfWeek.FRIDAY)),
             HomePreviewData.state.copy(trendingTopics = emptyList(), openRoles = null),
             HomePreviewData.state.copy(
                 nextMeetup = null,

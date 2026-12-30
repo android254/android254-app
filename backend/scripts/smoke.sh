@@ -1029,6 +1029,51 @@ call POST "$DOOR/undo" "$TOKEN" "" "undo-$SUFFIX"
 expect "POST the undo again with the same key gives the first answer" 200 ". == $CHECKED_IN"
 call GET "/events/$MEETUP_ID/check-in-summary" "$TOKEN"
 expect "GET the check-in summary after the undo" 200 '.checkedIn == 0'
+
+call GET "/events/$MEETUP_ID/rating" "$GUEST_TOKEN"
+expect "GET my rating as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET "/events/$MEETUP_ID/rating" "$BOLA_TOKEN"
+expect "GET my rating before the meetup ends" 200 '.canRate == false and .rating == null and .sessions == []'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 5}'
+expect "PUT a rating before the meetup ends is a conflict" 409 '.code == "CONFLICT"'
+call GET "/events/$MEETUP_ID" ""
+MEETUP_TIMES="$(jq -c '{starts_at: .startsAt, ends_at: .endsAt, doors_open_at: .doorsOpenAt}' <<<"$BODY")"
+RATED_SESSION="ses_smoke_$SUFFIX"
+curl -sf -o /dev/null -X PATCH "$API_URL/rest/v1/events?id=eq.$MEETUP_ID" "${ADMIN[@]}" \
+  -d '{"starts_at": "'"$(date -u -v-3H +%FT%TZ 2>/dev/null || date -u -d '3 hours ago' +%FT%TZ)"'", "doors_open_at": "'"$(date -u -v-3H +%FT%TZ 2>/dev/null || date -u -d '3 hours ago' +%FT%TZ)"'", "ends_at": "'"$(date -u -v-1H +%FT%TZ 2>/dev/null || date -u -d '1 hour ago' +%FT%TZ)"'"}'
+curl -sf -o /dev/null -X POST "$API_URL/rest/v1/sessions" "${ADMIN[@]}" \
+  -d "{\"id\": \"$RATED_SESSION\", \"event_id\": \"$MEETUP_ID\", \"title\": \"Smoke talk\", \"description\": \"A talk.\", \"format\": \"TALK\", \"starts_at\": \"2026-01-01T10:00:00Z\", \"ends_at\": \"2026-01-01T10:30:00Z\"}"
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 6}'
+expect "PUT a rating of six stars is rejected" 422 '.field == "stars"'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 4, "comment": " More chairs "}'
+expect "PUT a rating once it has ended" 200 '.canRate == true and .rating == {"stars": 4, "comment": "More chairs", "firstMeetup": null}'
+call PUT "/events/$MEETUP_ID/rating" "$TOKEN" '{"stars": 5}'
+expect "PUT a rating as the meetup's organiser is forbidden" 403 '.code == "FORBIDDEN"'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"firstMeetup": "yes"}'
+expect "PUT a first meetup answer that isn't true or false is rejected" 422 '.field == "firstMeetup"'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" "{\"firstMeetup\": true, \"sessions\": [{\"sessionId\": \"$RATED_SESSION\", \"stars\": 5, \"comment\": \"Great\"}]}"
+expect "PUT a talk's rating with the meetup's" 200 '.rating.firstMeetup == true and .sessions[0].title == "Smoke talk" and .sessions[0].speakerNames == [] and .sessions[0].rating == {"stars": 5, "comment": "Great"}'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"sessions": [{"sessionId": "ses_nope", "stars": 5}]}'
+expect "PUT a rating on an unknown talk is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"sessions": [{"sessionId": "ses_nope"}]}'
+expect "PUT a talk without stars is rejected" 422 '.field == "stars"'
+call GET /me/meetup-to-rate "$BOLA_TOKEN"
+expect "GET the meetup to rate once it is rated" 200 '.meetup.eventId != "'"$MEETUP_ID"'"'
+call GET "/events/$MEETUP_ID/feedback" "$BOLA_TOKEN"
+expect "GET the feedback as an attendee is forbidden" 403 '.code == "FORBIDDEN"'
+call GET "/events/$MEETUP_ID/feedback" "$TOKEN"
+expect "GET the feedback before five ratings holds it back" 200 '.ready == false and .average == null and .ratingCount == null and .comments == []'
+call GET "/sessions/$RATED_SESSION/feedback" "$TOKEN"
+expect "GET a talk's feedback as the organiser" 200 '.ready == false'
+call PUT "/sessions/$RATED_SESSION/feedback/comments/nope" "$TOKEN" '{"status": "APPROVED"}'
+expect "PUT a status on an unknown comment is not found" 404 '.code == "NOT_FOUND"'
+call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{}'
+expect "PUT an empty form takes the ratings back" 200 '.rating == null and .sessions[0].rating == null'
+call GET /me/meetup-to-rate "$BOLA_TOKEN"
+expect "GET the meetup to rate" 200 '.meetup.eventId == "'"$MEETUP_ID"'" and .meetup.canRate'
+call GET /me/meetup-to-rate "$TOKEN"
+expect "GET the meetup to rate leaves out one you organise" 200 '.meetup.eventId != "'"$MEETUP_ID"'"'
+curl -sf -o /dev/null -X PATCH "$API_URL/rest/v1/events?id=eq.$MEETUP_ID" "${ADMIN[@]}" -d "$MEETUP_TIMES"
 call DELETE "/organiser/events/$MEETUP_ID" "$TOKEN"
 expect "DELETE a meetup people have RSVP'd to is a conflict" 409 '.code == "CONFLICT"'
 call POST "/organiser/events/$MEETUP_ID/cancel" "$TOKEN"

@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeManagedEventRepository
 import ke.kotlinke.android254.core.testing.fixtures.OrganiserFixtures
 import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
+import ke.kotlinke.android254.feature.ratings.api.FeedbackKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -67,6 +68,16 @@ class ManageMeetupViewModelTest {
             assertFalse(meetup.canEdit)
             assertFalse(meetup.canCancel)
             assertNull(meetup.announcement)
+        }
+
+    @Test
+    fun `the feedback on a past meetup opens on its own page`() =
+        runTest {
+            val viewModel = opened(OrganiserFixtures.past.id)
+
+            viewModel.onEvent(ManageMeetupEvent.FeedbackClicked)
+
+            assertEquals(ManageMeetupEffect.Navigate(FeedbackKey(OrganiserFixtures.past.id.value)), viewModel.effects.flow.first())
         }
 
     @Test

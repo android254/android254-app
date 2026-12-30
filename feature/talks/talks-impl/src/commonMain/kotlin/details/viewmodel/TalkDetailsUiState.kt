@@ -23,6 +23,7 @@ sealed interface TalkDetailsUiState {
      * @property canDelete false once the talk is accepted.
      * @property confirmingDelete true while the "Delete this talk?" dialog is on screen.
      * @property deleting true while the talk is being deleted.
+     * @property given true once the talk's slot has started, so its feedback can be read.
      */
     data class Loaded(
         val submission: TalkSubmission,
@@ -31,6 +32,7 @@ sealed interface TalkDetailsUiState {
         val canDelete: Boolean = false,
         val confirmingDelete: Boolean = false,
         val deleting: Boolean = false,
+        val given: Boolean = false,
     ) : TalkDetailsUiState
 }
 
@@ -53,6 +55,8 @@ sealed interface TalkDetailsEvent {
 
     /** View session was tapped. */
     data object ViewSessionClicked : TalkDetailsEvent
+
+    data object SeeFeedbackClicked : TalkDetailsEvent
 
     /** Reuse as a new draft was tapped. */
     data object ReuseClicked : TalkDetailsEvent

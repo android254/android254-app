@@ -1,6 +1,7 @@
 package ke.kotlinke.android254
 
 import androidx.compose.ui.window.ComposeUIViewController
+import ke.kotlinke.android254.demo.AFTER_MEETUP_ARGUMENT
 import ke.kotlinke.android254.demo.DEMO_MODE_ARGUMENT
 import ke.kotlinke.android254.demo.EVENT_DAY_ARGUMENT
 import ke.kotlinke.android254.demo.enableDemoMode
@@ -25,7 +26,10 @@ fun viewController(): UIViewController {
     )
     initKoinForIos()
     if (Platform.isDebugBinary && NSUserDefaults.standardUserDefaults.boolForKey(DEMO_MODE_ARGUMENT)) {
-        enableDemoMode(eventDay = NSUserDefaults.standardUserDefaults.boolForKey(EVENT_DAY_ARGUMENT))
+        enableDemoMode(
+            eventDay = NSUserDefaults.standardUserDefaults.boolForKey(EVENT_DAY_ARGUMENT),
+            afterMeetup = NSUserDefaults.standardUserDefaults.boolForKey(AFTER_MEETUP_ARGUMENT),
+        )
     }
     return ComposeUIViewController {
         App()

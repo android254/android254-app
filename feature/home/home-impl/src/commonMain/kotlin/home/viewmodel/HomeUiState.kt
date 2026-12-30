@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.ratings.models.RatingPromptDomain
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import kotlin.time.Instant
 
@@ -20,6 +21,7 @@ data class HomeUiState(
     val offline: Boolean = false,
     val isOrganiser: Boolean = false,
     val roleKnown: Boolean = true,
+    val ratePrompt: RatingPromptDomain? = null,
 )
 
 data class HomeChapterSheet(
@@ -122,6 +124,8 @@ sealed interface HomeEvent {
     data object HostClicked : HomeEvent
 
     data object WifiCopyClicked : HomeEvent
+
+    data object RateClicked : HomeEvent
 
     data object Resumed : HomeEvent
 }

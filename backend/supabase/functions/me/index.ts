@@ -12,6 +12,7 @@ import { jobExists } from "../_shared/jobs.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, loadMe, loadMembers, topicColumns, topicJson } from "../_shared/people.ts";
 import { deletePhotos, restoreGithubPhoto, savePhoto } from "../_shared/photos.ts";
+import { loadMeetupToRate } from "../_shared/ratings.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import {
   lastChangedAt,
@@ -68,6 +69,7 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/suggested-members", handler: listSuggestedMembers },
   { method: "GET", path: "/me/connection-code", handler: getMyConnectionCode },
   { method: "POST", path: "/me/connection-code/reset", handler: resetMyConnectionCode },
+  { method: "GET", path: "/me/meetup-to-rate", handler: getMeetupToRate },
   { method: "GET", path: "/me/talk-months", handler: listTalkMonths },
   { method: "GET", path: "/me/talk-submissions", handler: listMyTalkSubmissions },
   { method: "GET", path: "/me/talk-submissions/:id", handler: getTalkSubmission },
@@ -559,6 +561,11 @@ async function resetMyConnectionCode(req: Request) {
   const { data, error } = await client.rpc("reset_my_connection_code");
   failOnConnection(error);
   return json({ qrPayload: data });
+}
+
+async function getMeetupToRate(req: Request) {
+  const { client } = await signedInMember(req);
+  return json({ meetup: await loadMeetupToRate(client) });
 }
 
 async function listTalkMonths(req: Request) {

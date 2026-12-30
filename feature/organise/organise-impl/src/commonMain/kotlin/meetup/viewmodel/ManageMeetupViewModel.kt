@@ -23,6 +23,7 @@ import ke.kotlinke.android254.feature.organise.impl.dateLabel
 import ke.kotlinke.android254.feature.organise.impl.shortDateLabel
 import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
 import ke.kotlinke.android254.feature.organise.impl.venueName
+import ke.kotlinke.android254.feature.ratings.api.FeedbackKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -42,6 +43,7 @@ internal class ManageMeetupViewModel(
             ManageMeetupEvent.EditClicked -> sendEffect(ManageMeetupEffect.Navigate(MeetupFormKey(eventId = eventId.value)))
             ManageMeetupEvent.CopyClicked -> sendEffect(ManageMeetupEffect.Navigate(MeetupFormKey(copiedFromEventId = eventId.value)))
             ManageMeetupEvent.ViewPageClicked -> sendEffect(ManageMeetupEffect.Navigate(EventDetailKey(eventId.value)))
+            ManageMeetupEvent.FeedbackClicked -> sendEffect(ManageMeetupEffect.Navigate(FeedbackKey(eventId.value)))
             is ManageMeetupEvent.ActionClicked -> confirm(event.action)
             ManageMeetupEvent.ActionDismissed -> setState { copy(confirming = null) }
             ManageMeetupEvent.ActionConfirmed -> run()

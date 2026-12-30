@@ -121,7 +121,7 @@ private fun TalkDetailsActionBar(
     state: TalkDetailsUiState.Loaded,
     onEvent: (TalkDetailsEvent) -> Unit,
 ) {
-    val actions = state.submission.actions()
+    val actions = state.submission.actions(given = state.given)
     val first = actions.firstOrNull() ?: return
     val second = actions.getOrNull(1)
     if (second == null) {
@@ -149,6 +149,7 @@ private fun TalkActionKind.label() =
         TalkActionKind.FixAndResend -> Android254Strings.TalksYourActionFixAndResend
         TalkActionKind.ShareNews -> Android254Strings.TalksYourActionShare
         TalkActionKind.ViewSession -> Android254Strings.TalksYourActionViewSession
+        TalkActionKind.SeeFeedback -> Android254Strings.FeedbackSee
         TalkActionKind.ReuseAsDraft -> Android254Strings.TalksYourActionReuse
     }
 
@@ -159,6 +160,7 @@ private fun TalkActionKind.event() =
         TalkActionKind.FixAndResend -> TalkDetailsEvent.FixAndResendClicked
         TalkActionKind.ShareNews -> TalkDetailsEvent.ShareNewsClicked
         TalkActionKind.ViewSession -> TalkDetailsEvent.ViewSessionClicked
+        TalkActionKind.SeeFeedback -> TalkDetailsEvent.SeeFeedbackClicked
         TalkActionKind.ReuseAsDraft -> TalkDetailsEvent.ReuseClicked
     }
 
@@ -331,6 +333,7 @@ private class TalkDetailsStatePreviewProvider : PreviewParameterProvider<TalkDet
             ),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt))),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))),
+            previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))).copy(given = true),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Declined(previewSubmittedAt))),
             previewPanel,
             previewLoaded(previewSubmission(previewSubmitted)).copy(deleting = true),

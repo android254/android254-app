@@ -7,6 +7,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":feature:organise:organise-api"))
             implementation(project(":feature:events:events-api"))
+            implementation(project(":feature:ratings:ratings-api"))
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.datetime)
         }

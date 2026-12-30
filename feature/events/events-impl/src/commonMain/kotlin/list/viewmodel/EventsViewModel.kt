@@ -9,6 +9,8 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.observeShownChapter
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
+import ke.kotlinke.android254.core.domain.ratings.models.prompt
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
@@ -47,12 +49,14 @@ class EventsViewModel(
     private val rsvpRepository: RsvpRepository,
     private val chapters: ChapterRepository,
     private val memberRepository: MemberRepository,
+    private val ratingRepository: RatingRepository,
     private val clock: Clock = Clock.System,
 ) : Android254ViewModel<EventsUiState, EventsEvent, EventsEffect>(
         EventsUiState(selectedDate = clock.now().toEatDate(), now = clock.now(), roleKnown = false),
     ) {
     private val homeChapter = MutableStateFlow<Chapter?>(null)
     private var refreshJob: Job? = null
+    private var ratePromptJob: Job? = null
     private var refreshSettled = false
     private var windowSettled = false
     private val roleAttempts = MutableStateFlow(0)
@@ -99,6 +103,10 @@ class EventsViewModel(
                 openScanner(event.eventId)
             }
 
+            EventsEvent.RateClicked -> {
+                state.value.ratePrompt?.let { sendEffect(EventsEffect.OpenRating(it.eventId)) }
+            }
+
             EventsEvent.Retry -> {
                 retryRole()
                 homeChapter.value?.let { refresh(it.id) }
@@ -107,8 +115,17 @@ class EventsViewModel(
             EventsEvent.Resumed -> {
                 retryRole()
                 setState { copy(now = clock.now()) }
+                loadRatePrompt()
             }
         }
+    }
+
+    private fun loadRatePrompt() {
+        ratePromptJob?.cancel()
+        ratePromptJob =
+            viewModelScope.launch {
+                ratingRepository.meetupToRate().onSuccess { waiting -> setState { copy(ratePrompt = waiting?.prompt()) } }
+            }
     }
 
     private fun showTicket(eventId: EventId) {

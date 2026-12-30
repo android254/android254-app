@@ -28,6 +28,7 @@ import kotlin.time.Instant
 @Composable
 internal fun HomeEventDayBody(
     eventDay: HomeEventDay,
+    ratePrompt: @Composable () -> Unit,
     firstName: String?,
     offline: Boolean,
     wideLayout: WideLayout,
@@ -38,6 +39,7 @@ internal fun HomeEventDayBody(
         Column(verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
             EventDayOfflineNote(offline, eventDay.ended)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName, ended = eventDay.ended)
+            ratePrompt()
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.space24)) {
                 Column(
                     Modifier.weight(EXPANDED_MAIN_WEIGHT),
@@ -54,6 +56,7 @@ internal fun HomeEventDayBody(
         Column(verticalArrangement = Arrangement.spacedBy(spacing.space16)) {
             EventDayOfflineNote(offline, eventDay.ended)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName, ended = eventDay.ended)
+            ratePrompt()
             EventDayTicketAndAgenda(eventDay, onEvent)
             EventDayVenueAndHost(eventDay, onEvent)
         }

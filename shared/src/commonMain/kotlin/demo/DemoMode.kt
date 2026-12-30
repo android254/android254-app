@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepo
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.OrganiserChoicesRepository
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
 import ke.kotlinke.android254.core.domain.safety.BlockRepository
 import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.testing.conditions.DebugClock
@@ -22,6 +23,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeMemberActivityRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationSettingsRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeOnboardingRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeOrganiserChoicesRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeRatingRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeReportRepository
 import ke.kotlinke.android254.core.testing.fixtures.ActivityFixtures
 import org.koin.core.Koin
@@ -31,6 +33,7 @@ import kotlin.time.Clock
 
 const val DEMO_MODE_ARGUMENT = "demo"
 const val EVENT_DAY_ARGUMENT = "eventDay"
+const val AFTER_MEETUP_ARGUMENT = "afterMeetup"
 
 class DemoModeSwitch {
     var enabled: Boolean = false
@@ -41,7 +44,7 @@ class DemoModeSwitch {
     }
 }
 
-// Only auth, account, onboarding, activity, notification settings, connection requests, blocks, reports and managed meetups are overridden here: their real classes are internal to core/data.
+// Only auth, account, onboarding, activity, notification settings, connection requests, blocks, reports, managed meetups and ratings are overridden here: their real classes are internal to core/data.
 // Members, chapters and topics read DemoModeSwitch in repositoryModule, since a second Koin definition of them in shared clashes on iOS.
 internal val demoModule =
     module {
@@ -55,6 +58,7 @@ internal val demoModule =
         single<ReportRepository> { FakeReportRepository(get(), conditions = get()) }
         single<ManagedEventRepository> { FakeManagedEventRepository(conditions = get(), clock = get()) }
         single<OrganiserChoicesRepository> { FakeOrganiserChoicesRepository(conditions = get()) }
+        single<RatingRepository> { FakeRatingRepository(conditions = get()) }
         // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.
         single<Clock> { DebugClock(get()) }
         single<MemberActivityRepository> {
@@ -68,14 +72,23 @@ internal val demoModule =
 
 private var demoModeKoin: Koin? = null
 
-fun enableDemoMode(eventDay: Boolean = false) {
+fun enableDemoMode(
+    eventDay: Boolean = false,
+    afterMeetup: Boolean = false,
+) {
     val koin = KoinPlatformTools.defaultContext().get()
     if (demoModeKoin !== koin) {
         koin.get<DemoModeSwitch>().enable()
         koin.loadModules(listOf(demoModule), allowOverride = true)
-        if (eventDay) {
+        val scenario =
+            when {
+                afterMeetup -> EventDayScenario.CheckInClosed
+                eventDay -> EventDayScenario.CheckInOpen
+                else -> null
+            }
+        if (scenario != null) {
             val conditions = koin.get<FakeConditions>()
-            conditions.set(conditions.state.value.copy(eventDay = EventDayScenario.CheckInOpen))
+            conditions.set(conditions.state.value.copy(eventDay = scenario))
         }
         demoModeKoin = koin
     }

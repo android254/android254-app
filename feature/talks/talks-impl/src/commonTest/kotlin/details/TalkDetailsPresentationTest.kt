@@ -224,6 +224,13 @@ class TalkDetailsPresentationTest {
         )
         assertEquals(
             listOf(
+                TalkAction(TalkActionKind.ViewSession, TalkActionStyle.Outlined),
+                TalkAction(TalkActionKind.SeeFeedback, TalkActionStyle.Filled),
+            ),
+            talk.actions(given = true),
+        )
+        assertEquals(
+            listOf(
                 step(Android254Strings.TalksYourTimelineSubmitted, verbatim("Tue, 1 Dec"), StatusTimelineStepState.Done),
                 step(Android254Strings.TalksYourTimelineInReview, null, StatusTimelineStepState.Done),
                 step(Android254Strings.TalksYourTimelineDecision, text(Android254Strings.TalksYourTimelineDecisionAccepted), StatusTimelineStepState.Done),

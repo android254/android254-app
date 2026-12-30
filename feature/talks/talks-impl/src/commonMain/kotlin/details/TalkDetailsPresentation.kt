@@ -36,7 +36,7 @@ internal data class TalkNote(
     val icon: DrawableResource,
 )
 
-internal enum class TalkActionKind { EditTalk, DiscardChange, FixAndResend, ShareNews, ViewSession, ReuseAsDraft }
+internal enum class TalkActionKind { EditTalk, DiscardChange, FixAndResend, ShareNews, ViewSession, SeeFeedback, ReuseAsDraft }
 
 internal enum class TalkActionStyle { Filled, Outlined }
 
@@ -179,7 +179,7 @@ private fun TalkSubmission.submittedNote(): TalkNote {
     }
 }
 
-internal fun TalkSubmission.actions(): List<TalkAction> =
+internal fun TalkSubmission.actions(given: Boolean = false): List<TalkAction> =
     when (val current = status) {
         is TalkSubmissionStatus.Draft -> {
             listOf(TalkAction(TalkActionKind.EditTalk, TalkActionStyle.Filled))
@@ -201,9 +201,16 @@ internal fun TalkSubmission.actions(): List<TalkAction> =
         }
 
         is TalkSubmissionStatus.Accepted -> {
-            when (current.slot) {
-                null -> {
+            when {
+                current.slot == null -> {
                     listOf(TalkAction(TalkActionKind.ShareNews, TalkActionStyle.Filled))
+                }
+
+                given -> {
+                    listOf(
+                        TalkAction(TalkActionKind.ViewSession, TalkActionStyle.Outlined),
+                        TalkAction(TalkActionKind.SeeFeedback, TalkActionStyle.Filled),
+                    )
                 }
 
                 else -> {

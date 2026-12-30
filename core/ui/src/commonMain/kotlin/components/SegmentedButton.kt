@@ -119,19 +119,19 @@ fun segmentShape(
 }
 
 /**
- * A single-select segmented button, with one segment per option in [options] and exactly one selected by
- * [selectedIndex]. The pill draws 40dp tall, and each segment's touch target is at least 48dp. The selected
+ * A single-select segmented button, with one segment per option in [options] and at most one selected by
+ * [selectedIndex], which is `null` for a question nobody has answered yet. The pill draws 40dp tall, and each segment's touch target is at least 48dp. The selected
  * segment has a check and a secondaryContainer fill. Segments are radio buttons in a selectable group.
  */
 @Composable
 fun SegmentedButton(
     options: List<String>,
-    selectedIndex: Int,
+    selectedIndex: Int?,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     require(options.size >= 2) { "A SegmentedButton needs at least two segments." }
-    require(selectedIndex in options.indices) { "selectedIndex $selectedIndex is outside 0..${options.lastIndex}." }
+    require(selectedIndex == null || selectedIndex in options.indices) { "selectedIndex $selectedIndex is outside 0..${options.lastIndex}." }
     val sizes = Android254Theme.sizes
     // The pill is drawn inset so that its 40dp sits centred inside a 48dp touch target.
     val inset = (sizes.touchMin - sizes.segmentedHeight) / 2
@@ -278,7 +278,7 @@ private fun SegmentedButtonSegment(
 /** One SegmentedButton sample for previews: its options and which one is selected. */
 data class SegmentedButtonSample(
     val options: List<String>,
-    val selectedIndex: Int,
+    val selectedIndex: Int?,
 )
 
 class SegmentedButtonPreviewProvider : PreviewParameterProvider<SegmentedButtonSample> {
@@ -288,6 +288,7 @@ class SegmentedButtonPreviewProvider : PreviewParameterProvider<SegmentedButtonS
             val three = listOf("Day", "Week", "Month")
             for (index in two.indices) yield(SegmentedButtonSample(two, index))
             for (index in three.indices) yield(SegmentedButtonSample(three, index))
+            yield(SegmentedButtonSample(listOf("Yes", "No"), selectedIndex = null))
         }
 }
 

@@ -14,6 +14,7 @@ import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEffect
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsEvent
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsViewModel
+import ke.kotlinke.android254.feature.ratings.api.RateMeetupKey
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -27,6 +28,7 @@ fun EventsRoute() {
             is EventsEffect.OpenEvent -> navigator.push(EventDetailKey(effect.eventId.value))
             is EventsEffect.OpenCheckIn -> navigator.push(CheckInKey(effect.eventId.value))
             is EventsEffect.OpenTicket -> navigator.push(TicketKey(effect.eventId.value))
+            is EventsEffect.OpenRating -> navigator.push(RateMeetupKey(effect.eventId.value))
         }
     }
 
