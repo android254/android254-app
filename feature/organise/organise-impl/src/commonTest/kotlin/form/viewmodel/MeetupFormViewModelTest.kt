@@ -1,5 +1,7 @@
 package ke.kotlinke.android254.feature.organise.impl.form.viewmodel
 
+import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventStatusDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -26,6 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -132,6 +135,57 @@ class MeetupFormViewModelTest {
             assertEquals(MeetupFormEffect.Saved(OrganiserFixtures.draft.id.value, isNew = false, posterSaved = true), viewModel.effects.flow.first())
             assertEquals("April meetup", meetups.current.first { it.id == OrganiserFixtures.draft.id }.title)
             assertEquals(OrganiserFixtures.managedEvents.size, meetups.current.size)
+        }
+
+    @Test
+    fun `a meetup starts with the venue's Wi-Fi and can have its own`() =
+        runTest {
+            val meetups = FakeManagedEventRepository()
+            val viewModel = viewModel(meetups)
+            viewModel.fill()
+            val venueWifi = assertNotNull(OrganiserFixtures.venues.first().wifi)
+            assertEquals(venueWifi.network, viewModel.state.value.form.wifiNetwork)
+            assertEquals(venueWifi.password, viewModel.state.value.form.wifiPassword)
+
+            viewModel.onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiNetwork, "Guest"))
+            viewModel.onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiPassword, "today"))
+            viewModel.onEvent(MeetupFormEvent.SaveClicked)
+
+            val saved = assertIs<EventLocation.InPerson>(meetups.current.last().location)
+            assertEquals(WifiInfo("Guest", "today"), saved.venue.wifi)
+        }
+
+    @Test
+    fun `a Wi-Fi name needs a password and a password needs a name`() =
+        runTest {
+            fun problemsWith(
+                network: String,
+                password: String,
+            ): Map<MeetupField, MeetupProblem> {
+                val viewModel = viewModel().apply { fill() }
+                viewModel.onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiNetwork, network))
+                viewModel.onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiPassword, password))
+                viewModel.onEvent(MeetupFormEvent.SaveClicked)
+                return viewModel.state.value.problems
+            }
+
+            assertEquals(mapOf(MeetupField.WifiPassword to MeetupProblem.WifiPasswordMissing), problemsWith("Guest", ""))
+            assertEquals(mapOf(MeetupField.WifiNetwork to MeetupProblem.WifiNetworkMissing), problemsWith("", "today"))
+            assertEquals(emptyMap(), problemsWith("", ""))
+        }
+
+    @Test
+    fun `picking the same venue again keeps the Wi-Fi typed for the meetup`() =
+        runTest {
+            val viewModel = viewModel().apply { fill() }
+            val venue = assertNotNull(viewModel.state.value.form.venue)
+            viewModel.onEvent(MeetupFormEvent.TextChanged(MeetupField.WifiNetwork, "Guest"))
+
+            viewModel.onEvent(MeetupFormEvent.VenueClicked(venue))
+            assertEquals("Guest", viewModel.state.value.form.wifiNetwork)
+
+            viewModel.onEvent(MeetupFormEvent.VenueClicked(MeetupVenue.Another))
+            assertEquals("", viewModel.state.value.form.wifiNetwork)
         }
 
     @Test

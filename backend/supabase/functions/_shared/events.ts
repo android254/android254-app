@@ -9,7 +9,7 @@ export const venueColumns = "id, name, address, directions, wifi_network, wifi_p
 
 export const eventColumns =
   "id, chapter_id, title, description, starts_at, ends_at, doors_open_at, location_type, join_url, capacity, status, " +
-  `cover_image_url, venue:venues(${venueColumns}), ` +
+  `cover_image_url, wifi_network, wifi_password, venue:venues(${venueColumns}), ` +
   `event_sponsors(role, sponsor:sponsors(${sponsorColumns})), event_topics(topic:topics(${topicColumns}))`;
 
 export const sessionColumns =
@@ -42,6 +42,8 @@ export type EventRow = {
   capacity: number | null;
   status: string;
   cover_image_url: string | null;
+  wifi_network: string | null;
+  wifi_password: string | null;
   venue: VenueRow | null;
   event_sponsors: { role: string; sponsor: SponsorRow }[];
   event_topics: { topic: TopicRow | null }[];
@@ -102,7 +104,8 @@ function locationJson(row: EventRow) {
   if (row.location_type === "ONLINE" || !row.venue) {
     return { type: "ONLINE", joinUrl: row.join_url };
   }
-  return { type: "IN_PERSON", venue: venueJson(row.venue) };
+  const { wifi_network, wifi_password } = row.wifi_network ? row : row.venue;
+  return { type: "IN_PERSON", venue: venueJson({ ...row.venue, wifi_network, wifi_password }) };
 }
 
 function eventJson(row: EventRow, counts: Counts | undefined, organisers: OrganiserRow[]) {

@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventDomain
 import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventStatusDomain
 import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.VenueDto
+import ke.kotlinke.android254.core.network.events.WifiInfoDto
 import ke.kotlinke.android254.core.network.organiser.models.AnnouncementDto
 import ke.kotlinke.android254.core.network.organiser.models.EventFormDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventDto
@@ -73,6 +74,7 @@ internal fun EventFormDomain.toDto(): EventFormDto {
         topicIds = topicIds.map { it.value },
         organiserIds = organiserIds.map { it.value },
         copiedFromEventId = copiedFromEventId?.value,
+        wifi = WifiInfoDto(network = wifi?.network.orEmpty(), password = wifi?.password.orEmpty()).takeUnless { place is EventPlaceDomain.Online },
     )
 }
 

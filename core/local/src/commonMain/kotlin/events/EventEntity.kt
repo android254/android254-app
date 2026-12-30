@@ -28,6 +28,8 @@ import kotlin.time.Instant
  * @property coverImageUrl the URL of the event's cover image, or null when it has none.
  * @property topics what the event is about, stored as a JSON list.
  * @property organisers the members who run the event, stored as a JSON list.
+ * @property wifiNetwork the guest Wi-Fi network at this event, or null when there are no details to share. Events at the same venue can differ.
+ * @property wifiPassword the password for [wifiNetwork], or null when there are no details to share.
  */
 @Entity(tableName = "events", indices = [Index(value = ["chapterId"])])
 data class EventEntity(
@@ -47,4 +49,6 @@ data class EventEntity(
     val coverImageUrl: String?,
     val topics: List<SessionTopicEntry> = emptyList(),
     val organisers: List<EventOrganiserEntry> = emptyList(),
+    val wifiNetwork: String? = null,
+    val wifiPassword: String? = null,
 )

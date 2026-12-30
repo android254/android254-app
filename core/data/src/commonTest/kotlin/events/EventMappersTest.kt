@@ -137,6 +137,28 @@ class EventMappersTest : RobolectricTests() {
         }
 
     @Test
+    fun eventsAtTheSameVenueKeepTheirOwnWifi() =
+        runTest {
+            fun meetup(
+                id: String,
+                wifi: WifiInfoDto?,
+            ) = eventDto(id = id, location = EventLocationDto.InPerson(kashaHub.copy(wifi = wifi)), goingCount = 1, sponsors = emptyList())
+
+            suspend fun wifiOf(id: String): WifiInfo? {
+                val event = eventDao.observeEvent(id).first()!!.toDomain()
+                return (event.location as EventLocation.InPerson).venue.wifi
+            }
+
+            eventDao.upsertEvent(meetup("evt_1", WifiInfoDto("Guest", "today")).toGraph())
+            eventDao.upsertEvent(meetup("evt_2", kashaHub.wifi).toGraph())
+            eventDao.upsertEvent(meetup("evt_3", wifi = null).toGraph())
+
+            assertEquals(WifiInfo("Guest", "today"), wifiOf("evt_1"))
+            assertEquals(WifiInfo("KashaGuest", "hello-kasha"), wifiOf("evt_2"))
+            assertEquals(null, wifiOf("evt_3"))
+        }
+
+    @Test
     fun onlineCancelledEventReadsBackWithItsJoinLink() =
         runTest {
             val dto =

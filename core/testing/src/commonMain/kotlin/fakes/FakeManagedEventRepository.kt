@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.testing.fakes
 
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.Venue
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
@@ -129,7 +130,7 @@ class FakeManagedEventRepository(
             startsAt = startsAt,
             endsAt = endsAt,
             doorsOpenAt = doorsOpenAt ?: startsAt,
-            location = place.toLocation(),
+            location = place.toLocation(wifi),
             capacity = capacity,
             goingCount = 0,
             status = ManagedEventStatusDomain.Draft,
@@ -139,19 +140,20 @@ class FakeManagedEventRepository(
             announcedAt = null,
         )
 
-    private fun EventPlaceDomain.toLocation(): EventLocation =
+    private fun EventPlaceDomain.toLocation(ownWifi: WifiInfo?): EventLocation =
         when (this) {
             is EventPlaceDomain.Online -> {
                 EventLocation.Online(joinUrl)
             }
 
             is EventPlaceDomain.SavedVenue -> {
-                EventLocation.InPerson(venues.first { it.id == venueId })
+                val venue = venues.first { it.id == venueId }
+                EventLocation.InPerson(venue.copy(wifi = ownWifi ?: venue.wifi))
             }
 
             is EventPlaceDomain.NewVenue -> {
                 EventLocation.InPerson(
-                    Venue(id = VenueId("venue-$name"), name = name, address = address, directions = directions, wifi = null, mapUrl = mapUrl),
+                    Venue(id = VenueId("venue-$name"), name = name, address = address, directions = directions, wifi = ownWifi, mapUrl = mapUrl),
                 )
             }
         }

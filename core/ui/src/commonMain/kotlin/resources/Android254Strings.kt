@@ -1207,6 +1207,9 @@ object Android254Strings {
     val OrganiseFormVenueDirections: StringResource get() = Res.string.organise_form_venue_directions
     val OrganiseFormVenueDirectionsHelp: StringResource get() = Res.string.organise_form_venue_directions_help
     val OrganiseFormVenueMap: StringResource get() = Res.string.organise_form_venue_map
+    val OrganiseFormWifiNetwork: StringResource get() = Res.string.organise_form_wifi_network
+    val OrganiseFormWifiHelp: StringResource get() = Res.string.organise_form_wifi_help
+    val OrganiseFormWifiPassword: StringResource get() = Res.string.organise_form_wifi_password
     val OrganiseFormSeats: StringResource get() = Res.string.organise_form_seats
     val OrganiseFormSeatsHelp: StringResource get() = Res.string.organise_form_seats_help
     val OrganiseFormTopicsCount: StringResource get() = Res.string.organise_form_topics_count
@@ -1234,6 +1237,8 @@ object Android254Strings {
     val OrganiseProblemEndBeforeStart: StringResource get() = Res.string.organise_problem_end_before_start
     val OrganiseProblemDoors: StringResource get() = Res.string.organise_problem_doors
     val OrganiseProblemLink: StringResource get() = Res.string.organise_problem_link
+    val OrganiseProblemWifiNetwork: StringResource get() = Res.string.organise_problem_wifi_network
+    val OrganiseProblemWifiPassword: StringResource get() = Res.string.organise_problem_wifi_password
     val OrganiseProblemVenue: StringResource get() = Res.string.organise_problem_venue
     val OrganiseProblemVenueName: StringResource get() = Res.string.organise_problem_venue_name
     val OrganiseProblemVenueAddress: StringResource get() = Res.string.organise_problem_venue_address

@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** A meetup can have its own Wi-Fi. `EventForm` gains an optional `wifi`, and `Venue.wifi` inside an event is the meetup's own when it has one. No response shapes changed.
 - **v0.1, draft (2026-12-30):** `Ticket` gains `checkedInAt`, when its holder was checked in at the door, or `null`. The app shows it on the ticket, and on the day of the event asks for the ticket every 3 seconds while it's open and not yet checked in.
 - **v0.1, draft (2026-12-29):** Members rate a meetup and its talks, and organisers and speakers read the feedback without names. Added the endpoints in "Ratings and feedback", which leaves Planned areas (#138).
 - **v0.1, draft (2026-12-29):** The ticket endpoint and the four check-in endpoints are Live, and the app uses them outside demo mode. No shapes changed. `qrPayload` now ends with `-` and the ticket's `shortCode`, so scanning a ticket and typing its code count as the same check-in when the app retries. An organiser gets a ticket without an RSVP. Organisers being `GOING` without a `POST`, and not taking up seats, is still Pending.
@@ -494,7 +495,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 **Open:** Vote counts for live polls are not in this contract. They belong to the planned area "live poll votes".
 
-`Venue.wifi` is `null` when the venue has no Wi-Fi details to share.
+`Venue.wifi` is `null` when there are no Wi-Fi details to share. Inside an event it is the meetup's own Wi-Fi when it has one, else the venue's, so the same venue can have different Wi-Fi in two events.
 
 ### Managing meetups
 
@@ -531,6 +532,7 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
   "venueId": "ven_westlands",
   "newVenue": null,
   "joinUrl": null,
+  "wifi": { "network": "Android254 Guest", "password": "compose2027" },
   "capacity": 120,
   "topicIds": ["top_compose"],
   "organiserIds": ["mem_07"],
@@ -539,12 +541,13 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 ```
 
 - **Place:** an `IN_PERSON` meetup has a `venueId`, or a `newVenue` (`{ "name", "address", "directions", "mapUrl" }`, the last two optional). An `ONLINE` one has an `https` `joinUrl`.
+- **Wi-Fi:** `wifi` is for this meetup only and never changes the venue. `network` is up to 32 characters and `password` up to 63, and one can't be sent without the other. Two empty strings go back to the venue's own Wi-Fi. Without `wifi`, the meetup keeps what it has while it stays at the same venue. An `ONLINE` meetup has none.
 - **Times:** `startsAt` can't be in the past, and `endsAt` comes after it. `doorsOpenAt` is `startsAt` when `null`.
 - **Capacity:** `null` means no limit. It can't go below the number of people going, and raising it fills the new seats from the waitlist.
 - **Topics:** up to 10, from `GET /v1/topics`.
 - **Organisers:** members of the team. The creator and the member saving are always kept.
 - **Copying:** the app fills the form from another meetup and sends `copiedFromEventId`. The backend copies that meetup's poster. RSVPs and sessions aren't copied.
-- `field` in `VALIDATION_FAILED` names the bad field. For a new venue it is `venueName`, `venueAddress` or `venueMapUrl`.
+- `field` in `VALIDATION_FAILED` names the bad field. For a new venue it is `venueName`, `venueAddress` or `venueMapUrl`. For the Wi-Fi it is `wifiNetwork` or `wifiPassword`.
 
 ### Calendar feed
 

@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.feature.organise.impl.form.viewmodel
 
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -11,6 +12,8 @@ internal const val VENUE_NAME_MAX = 120
 internal const val VENUE_ADDRESS_MAX = 300
 internal const val VENUE_DIRECTIONS_MAX = 500
 internal const val SEATS_MAX_DIGITS = 5
+internal const val WIFI_NETWORK_MAX = 32
+internal const val WIFI_PASSWORD_MAX = 63
 
 internal enum class MeetupFormMode { New, Copy, Edit }
 
@@ -50,6 +53,8 @@ internal data class MeetupForm(
     val venueAddress: String = "",
     val venueDirections: String = "",
     val venueMapUrl: String = "",
+    val wifiNetwork: String = "",
+    val wifiPassword: String = "",
     val seats: String = "",
     val topicIds: Set<String> = emptySet(),
     val organiserIds: Set<String> = emptySet(),
@@ -72,6 +77,7 @@ internal data class MeetupVenueChoice(
     val id: String,
     val name: String,
     val address: String,
+    val wifi: WifiInfo? = null,
 )
 
 internal sealed interface MeetupPoster {
@@ -100,6 +106,8 @@ internal enum class MeetupField {
     VenueAddress,
     VenueDirections,
     VenueMapUrl,
+    WifiNetwork,
+    WifiPassword,
     Seats,
     Topics,
     Organisers,
@@ -119,6 +127,8 @@ internal enum class MeetupProblem {
     VenueMissing,
     VenueNameMissing,
     VenueAddressMissing,
+    WifiNetworkMissing,
+    WifiPasswordMissing,
     SeatsInvalid,
     SeatsTaken,
     NotAccepted,
