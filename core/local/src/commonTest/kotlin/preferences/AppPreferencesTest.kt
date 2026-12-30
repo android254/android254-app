@@ -114,6 +114,7 @@ class AppPreferencesTest {
             preferences.setHomeChapterId("nairobi")
             preferences.setOnboardedMemberId("member-1")
             preferences.setSessionSaved("session-1", true)
+            preferences.setSkippedRatingEventId("event-1")
             preferences.addSeenBadgeIds("member-1", setOf("first_meetup"))
             preferences.addSeenBadgeIds("member-2", setOf("first_talk"))
 
@@ -122,6 +123,7 @@ class AppPreferencesTest {
             assertNull(preferences.homeChapterId.first())
             assertNull(preferences.onboardedMemberId.first())
             assertEquals(emptySet(), preferences.savedSessionIds.first())
+            assertNull(preferences.skippedRatingEventId.first())
             assertNull(preferences.seenBadgeIds("member-1").first())
             assertEquals(setOf("first_talk"), preferences.seenBadgeIds("member-2").first())
             assertEquals(ThemePreference.Dark, preferences.theme.first())

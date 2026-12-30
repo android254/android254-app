@@ -13,6 +13,8 @@ import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.ChapterKind
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.firstName
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
+import ke.kotlinke.android254.core.domain.ratings.models.prompt
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.JobFilters
@@ -23,6 +25,7 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
+import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
@@ -32,6 +35,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeClipboardService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeRatingRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeTopicRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -42,6 +46,7 @@ import ke.kotlinke.android254.feature.community.api.OpenCommunityTab
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.events.api.TicketKey
+import ke.kotlinke.android254.feature.ratings.api.RateMeetupKey
 import ke.kotlinke.android254.feature.talks.api.MyTalksKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -889,6 +894,25 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun `a meetup waiting to be rated opens the form and goes away once skipped`() =
+        runTest {
+            val ratings = FakeRatingRepository(conditions = FakeConditions(FakeConditionsState(eventDay = EventDayScenario.CheckInClosed)))
+            val viewModel = viewModel(ratings = ratings, clock = movingClock(MORNING_IN_NAIROBI))
+
+            viewModel.onEvent(HomeEvent.Resumed)
+            runCurrent()
+            assertEquals(ratings.ratings.prompt(), viewModel.state.value.ratePrompt)
+
+            viewModel.onEvent(HomeEvent.RateClicked)
+            assertEquals(HomeEffect.Navigate(RateMeetupKey(ratings.ratings.eventId.value)), viewModel.effects.flow.first())
+
+            ratings.skip(ratings.ratings.eventId)
+            viewModel.onEvent(HomeEvent.Resumed)
+            runCurrent()
+            assertNull(viewModel.state.value.ratePrompt)
+        }
+
+    @Test
     fun `event-day mode follows a clock that jumps forwards and backwards`() =
         runTest {
             val clock = JumpingClock(testScheduler, MORNING_IN_NAIROBI)
@@ -1161,6 +1185,7 @@ class HomeViewModelTest {
         eventRepository: EventRepository? = null,
         organiser: Boolean = false,
         checkIns: CheckInRepository = FakeCheckInRepository(session),
+        ratings: RatingRepository = FakeRatingRepository(),
         members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser)), conditions = conditions),
     ): HomeViewModel =
         HomeViewModel(
@@ -1174,6 +1199,7 @@ class HomeViewModelTest {
             clipboardService = clipboard,
             connectivityMonitor = connectivity,
             checkInRepository = checkIns,
+            ratingRepository = ratings,
             clock = clock,
             timeZone = Eat,
         )

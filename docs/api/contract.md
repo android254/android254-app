@@ -11,6 +11,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 ## Changelog
 
 - **v0.1, draft (2026-12-30):** `Ticket` gains `checkedInAt`, when its holder was checked in at the door, or `null`. The app shows it on the ticket, and on the day of the event asks for the ticket every 3 seconds while it's open and not yet checked in.
+- **v0.1, draft (2026-12-29):** Members rate a meetup and its talks, and organisers and speakers read the feedback without names. Added the endpoints in "Ratings and feedback", which leaves Planned areas (#138).
 - **v0.1, draft (2026-12-29):** The ticket endpoint and the four check-in endpoints are Live, and the app uses them outside demo mode. No shapes changed. `qrPayload` now ends with `-` and the ticket's `shortCode`, so scanning a ticket and typing its code count as the same check-in when the app retries. An organiser gets a ticket without an RSVP. Organisers being `GOING` without a `POST`, and not taking up seats, is still Pending.
 - **v0.1, draft (2026-12-29):** Organisers manage meetups. Added the `/v1/organiser` endpoints (see "Managing meetups") and `GET /v1/calendar/meetups.ics`, a calendar feed of every published meetup. `Event` gains `topics` and `organisers`. `Event.status` gains `DRAFT`, which only the organiser endpoints return. `Notification.type` gains `EVENT_ANNOUNCED`.
 - **v0.1, draft (2026-12-29):** Members can use their own profile photo. Added `PUT /v1/me/photo` and `DELETE /v1/me/photo`. `avatarUrl` can now be an address in our own storage as well as GitHub's. The website and the app use them. The app also lists and unblocks blocked members now (`GET /v1/me/blocks`, `DELETE /v1/me/blocks/{memberId}`).
@@ -655,6 +656,84 @@ The app caches the ticket so it stays visible offline. The ticket shows `shortCo
 
 `stillToArrive` is not sent. The app computes it as `capacity - checkedIn`, never below 0. When `capacity` is `null`, the app doesn't compute it.
 
+### Ratings and feedback
+
+Every endpoint needs a member's **Token**. These are Live once `20261229200000_ratings.sql` is deployed.
+
+| Method and path | Request | Response | Errors |
+| --- | --- | --- | --- |
+| `GET /v1/me/meetup-to-rate` | none | `{ "meetup": MyRatings }`, or `{ "meetup": null }` | `UNAUTHORIZED` |
+| `GET /v1/events/{eventId}/rating` | none | `MyRatings` | `NOT_FOUND`, `UNAUTHORIZED` |
+| `PUT /v1/events/{eventId}/rating` | `SaveRatings` | `MyRatings` | `VALIDATION_FAILED` (`stars`, `comment`, `firstMeetup` or `sessions`), `CONFLICT` (not ended, closed or cancelled), `FORBIDDEN` (didn't come, organises it, or rated their own talk), `NOT_FOUND` |
+| `GET /v1/events/{eventId}/feedback` | none | `Feedback` | `FORBIDDEN` (not one of the meetup's organisers), `NOT_FOUND` |
+| `GET /v1/sessions/{sessionId}/feedback` | none | `Feedback` | `FORBIDDEN` (not the talk's speaker or the meetup's organiser), `NOT_FOUND` |
+| `PUT /v1/sessions/{sessionId}/feedback/comments/{commentId}` | `{ "status": "APPROVED" }` or `{ "status": "HIDDEN" }` | `Feedback` | `VALIDATION_FAILED` (`status`), `NOT_FOUND` (also for anyone but the meetup's organisers) |
+
+- **Who can rate:** members who were checked in. When nobody was, members who RSVP'd as going, which is always the case online.
+- **When:** from the meetup's `endsAt` until the end of Friday in Nairobi, or of the next Friday when that one is under three days away. Ratings can be changed in that time.
+- **Saving:** `PUT` saves the whole form and replaces what was there, so anything left out is taken back. If any part is refused, nothing is saved.
+- **Comments:** up to 600 characters, trimmed. A blank one is stored as `null`. A talk's comment needs stars. The meetup's doesn't.
+- **What to rate:** `meetup-to-rate` is the latest meetup the member can rate and hasn't sent anything for.
+- **No names:** nothing in `Feedback` says who rated. `ready` is `false`, and everything else is `null` or empty, until 5 people have given stars.
+- **Screening:** a speaker sees only the talk comments an organiser approved. A changed comment gets a new ID and is screened again. Comments on the meetup itself go to its organisers only, so they aren't screened.
+
+`SaveRatings` (every field is optional):
+
+```json
+{
+  "stars": 4,
+  "comment": "More chairs",
+  "firstMeetup": false,
+  "sessions": [
+    { "sessionId": "ses_01", "stars": 5, "comment": null }
+  ]
+}
+```
+
+`MyRatings` (`sessions` leaves out breaks and the member's own talks; `rating.stars` can be `null` for the meetup):
+
+```json
+{
+  "eventId": "evt_2701",
+  "eventTitle": "January Android254 & Kotlin Meetup",
+  "eventStartsAt": "2027-01-24T06:30:00Z",
+  "canRate": true,
+  "closesAt": "2027-01-29T21:00:00Z",
+  "rating": { "stars": 4, "comment": "More chairs", "firstMeetup": false },
+  "sessions": [
+    {
+      "sessionId": "ses_01",
+      "title": "Compose previews that earn their place",
+      "startsAt": "2027-01-24T06:45:00Z",
+      "speakerNames": ["Njeri Wambui"],
+      "rating": null
+    }
+  ]
+}
+```
+
+`Feedback` (`firstMeetupCount` is `null` for a talk; `distribution` always has all five, highest first; a comment's `status` is `PENDING`, `APPROVED` or `HIDDEN` for an organiser reading a talk's feedback, and `null` otherwise):
+
+```json
+{
+  "ready": true,
+  "average": 4.6,
+  "ratingCount": 58,
+  "attendedCount": 131,
+  "firstMeetupCount": null,
+  "distribution": [
+    { "stars": 5, "count": 40 },
+    { "stars": 4, "count": 13 },
+    { "stars": 3, "count": 4 },
+    { "stars": 2, "count": 1 },
+    { "stars": 1, "count": 0 }
+  ],
+  "comments": [
+    { "id": "0b0f7c1e-5a0e-4b53-9a55-0f6a2c1d9e11", "text": "The foldable demo made it click.", "status": null }
+  ]
+}
+```
+
 ---
 
 ## Community
@@ -1058,7 +1137,6 @@ These needs come from `README.md` → Features. Each has no domain model yet, so
 
 | Area | Rough endpoints | Feature (README) | Open |
 | --- | --- | --- | --- |
-| Meetup ratings and speaker feedback | `POST /v1/events/{id}/rating`, `GET /v1/sessions/{id}/feedback` | Events (5), Profile & settings (8) | Payloads defined in that feature's first sub-issue. |
 | Live poll votes | `POST /v1/sessions/{id}/poll/votes`, `GET /v1/sessions/{id}/poll` | Event day mode (4), Events (5) | Payloads defined in that feature's first sub-issue. |
 | Community content | `GET /v1/community/posts`, `POST /v1/community/posts` | Community (7) | Payloads defined in that feature's first sub-issue. |
 | Sponsors directory and booth sharing | `GET /v1/sponsors`, `POST /v1/sponsor-booths/shares` | Community (7) | Payloads defined in that feature's first sub-issue. |

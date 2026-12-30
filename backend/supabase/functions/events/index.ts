@@ -3,6 +3,7 @@ import { json, notFound, readJson } from "../_shared/http.ts";
 import { idempotencyKey, idempotent } from "../_shared/idempotency.ts";
 import { readPage } from "../_shared/paging.ts";
 import { loadMe } from "../_shared/people.ts";
+import { loadFeedback, loadMyRatings, saveRatings } from "../_shared/ratings.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
 import { type MemberContext, publicClient, requireMember } from "../_shared/supabase.ts";
 import { checkIn, loadCheckInSummary, loadMyTicket, loadRecentCheckIns, undoLastCheckIn } from "../_shared/tickets.ts";
@@ -20,6 +21,9 @@ serveEndpoints("events", [
   { method: "POST", path: "/events/:eventId/check-ins/undo", handler: undoCheckIn },
   { method: "GET", path: "/events/:eventId/check-ins/recent", handler: listRecentCheckIns },
   { method: "GET", path: "/events/:eventId/check-in-summary", handler: getCheckInSummary },
+  { method: "GET", path: "/events/:eventId/rating", handler: getMyRatings },
+  { method: "PUT", path: "/events/:eventId/rating", handler: rateEvent },
+  { method: "GET", path: "/events/:eventId/feedback", handler: getEventFeedback },
 ]);
 
 async function signedInMember(req: Request): Promise<MemberContext> {
@@ -87,4 +91,19 @@ async function listRecentCheckIns(req: Request, { eventId }: Params) {
 async function getCheckInSummary(req: Request, { eventId }: Params) {
   const { client } = await signedInMember(req);
   return json(await loadCheckInSummary(client, eventId));
+}
+
+async function getMyRatings(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await loadMyRatings(client, eventId));
+}
+
+async function rateEvent(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await saveRatings(client, eventId, await readJson(req)));
+}
+
+async function getEventFeedback(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  return json(await loadFeedback(client, eventId, null));
 }

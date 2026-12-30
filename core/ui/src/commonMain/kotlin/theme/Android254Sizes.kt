@@ -201,6 +201,10 @@ object Android254Sizes {
     val scannerStroke = 2.dp
     val scannerIndicator = 48.dp
 
+    val ratingFaceTile = 64.dp
+    val ratingFace = 28.dp
+    val ratingFaceSelected = 36.dp
+
     /** Diameter of a SelectableCard's radio (Figma: OptionCard / Radio, 20dp). */
     val selectableRadio = 20.dp
 

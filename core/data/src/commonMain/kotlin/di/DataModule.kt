@@ -26,6 +26,7 @@ import ke.kotlinke.android254.core.data.organiser.OrganiserChoicesRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstMemberRepository
 import ke.kotlinke.android254.core.data.people.OfflineFirstTopicRepository
+import ke.kotlinke.android254.core.data.ratings.RatingRepositoryImpl
 import ke.kotlinke.android254.core.data.safety.BlockRepositoryImpl
 import ke.kotlinke.android254.core.data.safety.ReportRepositoryImpl
 import ke.kotlinke.android254.core.data.sync.ResendRunner
@@ -44,6 +45,7 @@ import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.OrganiserChoicesRepository
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
 import ke.kotlinke.android254.core.domain.safety.BlockRepository
 import ke.kotlinke.android254.core.domain.safety.ReportRepository
 import ke.kotlinke.android254.core.domain.theme.ThemeRepository
@@ -90,6 +92,7 @@ val dataModule: Module =
         singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::ManagedEventRepositoryImpl) { bind<ManagedEventRepository>() }
         singleOf(::OrganiserChoicesRepositoryImpl) { bind<OrganiserChoicesRepository>() }
+        singleOf(::RatingRepositoryImpl) { bind<RatingRepository>() }
         singleOf(::OfflineFirstEventRepository)
         singleOf(::OfflineFirstRsvpRepository)
         // Lambda: the defaulted time source has no binding, so the constructor reference can't resolve.

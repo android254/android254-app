@@ -3,6 +3,7 @@ package ke.kotlinke.android254.demo
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.ratings.RatingRepository
 import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.getOrNull
@@ -75,6 +76,23 @@ class DemoModeTest {
 
         assertOnMeetupMorning(koin.get<Clock>().now())
     }
+
+    @Test
+    fun `after the meetup demo mode has a meetup waiting to be rated`() =
+        runTest {
+            initKoin()
+            enableDemoMode(afterMeetup = true)
+            val koin = KoinPlatformTools.defaultContext().get()
+
+            assertEquals(
+                Fixtures.meetup.id,
+                koin
+                    .get<RatingRepository>()
+                    .meetupToRate()
+                    .getOrNull()
+                    ?.eventId,
+            )
+        }
 
     @Test
     fun `demo mode without event day keeps the system clock`() {

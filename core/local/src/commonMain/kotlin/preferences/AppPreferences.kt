@@ -43,6 +43,12 @@ class AppPreferences(
         dataStore.edit { preferences -> preferences[NOTIFICATION_PROMPT_SHOWN_KEY] = true }
     }
 
+    val skippedRatingEventId: Flow<String?> = dataStore.data.map { preferences -> preferences[SKIPPED_RATING_EVENT_ID_KEY] }
+
+    suspend fun setSkippedRatingEventId(id: String) {
+        dataStore.edit { preferences -> preferences[SKIPPED_RATING_EVENT_ID_KEY] = id }
+    }
+
     /** Stores the theme choice. */
     suspend fun setTheme(theme: ThemePreference) {
         dataStore.edit { preferences -> preferences[THEME_KEY] = theme.name }
@@ -102,6 +108,7 @@ class AppPreferences(
             preferences.remove(HOME_CHAPTER_ID_KEY)
             preferences.remove(ONBOARDED_MEMBER_ID_KEY)
             preferences.remove(SAVED_SESSION_IDS_KEY)
+            preferences.remove(SKIPPED_RATING_EVENT_ID_KEY)
             preferences.remove(seenBadgesKey(memberId))
         }
     }
@@ -117,6 +124,7 @@ class AppPreferences(
         private val ONBOARDED_MEMBER_ID_KEY = stringPreferencesKey("onboarded_member_id")
         private val SAVED_SESSION_IDS_KEY = stringSetPreferencesKey("saved_session_ids")
         private val NOTIFICATION_PROMPT_SHOWN_KEY = booleanPreferencesKey("notification_prompt_shown")
+        private val SKIPPED_RATING_EVENT_ID_KEY = stringPreferencesKey("skipped_rating_event_id")
 
         private fun seenBadgesKey(memberId: String) = stringSetPreferencesKey("seen_badges_$memberId")
     }
