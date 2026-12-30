@@ -69,24 +69,29 @@ function timeToLive(expiresAt: string | null): { ttl?: string } {
   return { ttl: `${Math.max(seconds, 0)}s` };
 }
 
+// Firebase shows a push with a `notification` itself, without buttons. The app shows a time alert, because its buttons
+// answer it.
+export function pushMessage(token: string, push: Push) {
+  const data = { notificationId: push.id, type: push.type, target: JSON.stringify(push.target) };
+  const android = { priority: "HIGH", ...timeToLive(push.expires_at) };
+  if (push.type === "TIME_ALERT") {
+    return { token, data: { ...data, title: push.title, body: push.body }, android };
+  }
+  return {
+    token,
+    notification: { title: push.title, body: push.body },
+    data,
+    // The tag makes a push that is sent twice replace itself instead of showing twice.
+    android: { ...android, notification: { channel_id: "events", tag: push.id } },
+  };
+}
+
 export async function sendPush(projectId: string, accessToken: string, token: string, push: Push): Promise<SendResult> {
   try {
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: {
-          token,
-          notification: { title: push.title, body: push.body },
-          data: { notificationId: push.id, type: push.type, target: JSON.stringify(push.target) },
-          // The tag makes a push that is sent twice replace itself instead of showing twice.
-          android: {
-            priority: "HIGH",
-            ...timeToLive(push.expires_at),
-            notification: { channel_id: "events", tag: push.id },
-          },
-        },
-      }),
+      body: JSON.stringify({ message: pushMessage(token, push) }),
     });
     if (response.ok) {
       await response.body?.cancel();

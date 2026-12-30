@@ -43,7 +43,7 @@ internal fun showPush(
     context.getSystemService(NotificationManager::class.java).notify(notificationId, 0, notification)
 }
 
-private fun openIntent(
+internal fun openIntent(
     context: Context,
     notificationId: String,
     data: Map<String, String>,
@@ -59,7 +59,7 @@ private fun openIntent(
     )
 }
 
-private fun notificationIcon(context: Context): Int {
+internal fun notificationIcon(context: Context): Int {
     val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
     return info.metaData?.getInt(ICON_METADATA)?.takeIf { it != 0 } ?: info.icon
 }

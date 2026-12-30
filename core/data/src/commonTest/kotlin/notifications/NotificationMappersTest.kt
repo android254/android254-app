@@ -34,6 +34,7 @@ class NotificationMappersTest {
                 NotificationTargetDto.Member("mem_07") to NotificationTarget.Member(MemberId("mem_07")),
                 NotificationTargetDto.Topic("top_compose") to NotificationTarget.Topic(TopicId("top_compose")),
                 NotificationTargetDto.Rating("evt_2701") to NotificationTarget.Rating(EventId("evt_2701")),
+                NotificationTargetDto.RunDay("evt_2701") to NotificationTarget.RunDay(EventId("evt_2701")),
                 NotificationTargetDto.None to NotificationTarget.None,
             )
 
@@ -77,6 +78,7 @@ class NotificationMappersTest {
                 NotificationTypeDto.RSVP_RECEIVED to NotificationType.RsvpReceived,
                 NotificationTypeDto.EVENT_UPDATE to NotificationType.EventUpdate,
                 NotificationTypeDto.RATE_MEETUP to NotificationType.RateMeetup,
+                NotificationTypeDto.TIME_ALERT to NotificationType.TimeAlert,
                 NotificationTypeDto.CONNECTION_REQUEST to NotificationType.ConnectionRequest,
                 NotificationTypeDto.GENERAL to NotificationType.General,
             )

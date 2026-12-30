@@ -257,6 +257,12 @@ class AgendaRepositoryImplTest : RobolectricTests() {
         ) = NetworkResult.Failure(NetworkError.Unreachable)
 
         override suspend fun followPlannedTimes(eventId: String) = reply()
+
+        override suspend fun answerAlert(
+            eventId: String,
+            alertId: String,
+            addMinutes: Int?,
+        ) = reply()
     }
 
     private class ReplyingToTimes(

@@ -173,6 +173,10 @@ Push plumbing is split in two so the token source can change without touching re
   while the app is open, with the same channel, tag and extras, and publishes it to `PushArrivals` (`push/PushArrivals.kt`),
   whose `arrivals` flow refreshes the unread dot. Both use the icon in `androidApp`'s manifest
   (`default_notification_icon`).
+- **Time alerts:** a `TIME_ALERT` push has no `notification`, so it always reaches `Android254MessagingService`, which shows it
+  with buttons on its own vibrating `time-alerts` channel (`push/TimeAlert.kt`). A button goes to `TimeAlertReceiver`, declared in
+  `androidApp`'s manifest, which answers through `AgendaRepository` without opening the app and shows the result in the same
+  notification.
 - **Opening a push:** the launch intent carries `notificationId` and `target`. `shared`'s `handlePushIntent` checks them and
   opens the right screen.
 - **Switching FCM on:** bind a `FirebaseConfigSource` (`push/FirebaseConfigSource.kt`) whose `load()` returns a

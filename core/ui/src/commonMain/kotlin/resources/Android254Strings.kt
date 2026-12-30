@@ -1058,6 +1058,14 @@ object Android254Strings {
     val NotificationSettingsLoadFailed: StringResource get() = Res.string.notification_settings_load_failed
     val NotificationSettingsSaveFailed: StringResource get() = Res.string.notification_settings_save_failed
     val PushChannelEvents: StringResource get() = Res.string.push_channel_events
+    val TimeAlertChannel: StringResource get() = Res.string.time_alert_channel
+    val TimeAlertAdd: StringResource get() = Res.string.time_alert_add
+    val TimeAlertAdded: StringResource get() = Res.string.time_alert_added
+    val TimeAlertStartNext: StringResource get() = Res.string.time_alert_start_next
+    val TimeAlertStarted: StringResource get() = Res.string.time_alert_started
+    val TimeAlertSaving: StringResource get() = Res.string.time_alert_saving
+    val TimeAlertSettled: StringResource get() = Res.string.time_alert_settled
+    val TimeAlertFailed: StringResource get() = Res.string.time_alert_failed
     val NotificationsTitle: StringResource get() = Res.string.notifications_title
     val NotificationsButtonUnread: StringResource get() = Res.string.notifications_button_unread
     val NotificationsItemUnread: StringResource get() = Res.string.notifications_item_unread

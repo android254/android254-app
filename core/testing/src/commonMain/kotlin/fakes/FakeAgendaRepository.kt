@@ -262,6 +262,21 @@ class FakeAgendaRepository(
         return AgendaTimesDomain(endsAt = sessions.maxOf { it.endsAt }, sessions = sessions.map { SessionTimesDomain(it.id, it.startsAt, it.endsAt) })
     }
 
+    override suspend fun answerTimeAlert(
+        eventId: EventId,
+        alertId: String,
+        addMinutes: Int?,
+    ): DomainResult<List<Session>> {
+        val sessions = sessionsOf(eventId)
+        val live = sessions.firstOrNull { it.pickedPhase == Phase.Live }
+        val next = sessions.getOrNull(sessions.indexOf(live) + 1)
+        return when {
+            live == null || (addMinutes == null && next == null) -> conditions.call { DomainResult.Failure(DomainError.Conflict("settled")) }
+            addMinutes == null -> start(eventId, checkNotNull(next).id, moveTimes = true)
+            else -> changeTimes(eventId, live.id, TimesFormDomain(live.startsAt, live.endsAt + addMinutes.minutes, live.startsAt, live.endsAt, moveLater = true))
+        }
+    }
+
     override suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>> =
         conditions.call {
             saved = saved.map { session -> session.takeIf { it.eventId != eventId } ?: session.copy(pickedPhase = null) }

@@ -1093,6 +1093,14 @@
     <string name="notification_settings_load_failed">Couldn’t load your notification settings. Check your connection, or try again in a little while.</string>
     <string name="notification_settings_save_failed">Couldn’t save that change. Check your connection, or try again in a little while.</string>
     <string name="push_channel_events">Meetups and events</string>
+    <string name="time_alert_channel">Running a meetup</string>
+    <string name="time_alert_add">+%1$d min</string>
+    <string name="time_alert_added">%1$d more minutes. Everything after it moves along.</string>
+    <string name="time_alert_start_next">Start next</string>
+    <string name="time_alert_started">The next one is live now.</string>
+    <string name="time_alert_saving">Saving…</string>
+    <string name="time_alert_settled">This was already sorted, so nothing changed.</string>
+    <string name="time_alert_failed">That didn’t go through. Try again, or open the app.</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_button_unread">New notifications</string>
     <string name="notifications_item_unread">New</string>

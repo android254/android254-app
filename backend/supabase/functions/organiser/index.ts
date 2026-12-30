@@ -30,6 +30,7 @@ serveEndpoints("organiser", [
   { method: "PUT", path: "/organiser/events/:eventId/sessions/:sessionId/times", handler: changeTimes },
   { method: "PUT", path: "/organiser/events/:eventId/on-now", handler: startSession },
   { method: "DELETE", path: "/organiser/events/:eventId/on-now", handler: followPlannedTimes },
+  { method: "POST", path: "/organiser/events/:eventId/on-now/alert", handler: answerTimeAlert },
   { method: "PUT", path: "/organiser/events/:eventId/poster", handler: setPoster },
   { method: "DELETE", path: "/organiser/events/:eventId/poster", handler: clearPoster },
 ]);
@@ -379,6 +380,24 @@ async function changeTimes(req: Request, { eventId, sessionId }: Params) {
   });
   failOnOrganiser(error);
   return preview === true ? timesJson(data as Times) : programmeJson(context, eventId);
+}
+
+async function answerTimeAlert(req: Request, { eventId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { alertId, addMinutes } = await readJson(req);
+  if (typeof alertId !== "string") {
+    throw invalid("alertId", "Say which alert this answers.");
+  }
+  if (addMinutes !== undefined && addMinutes !== null && !Number.isInteger(addMinutes)) {
+    throw invalid("addMinutes", "Add 5 or 10 minutes.");
+  }
+  const { error } = await context.client.rpc("answer_time_alert", {
+    p_event_id: eventId,
+    p_alert: alertId,
+    p_add_minutes: addMinutes ?? null,
+  });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
 }
 
 async function followPlannedTimes(req: Request, { eventId }: Params) {

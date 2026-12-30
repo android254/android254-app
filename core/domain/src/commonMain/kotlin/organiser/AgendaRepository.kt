@@ -78,5 +78,11 @@ interface AgendaRepository {
         form: TimesFormDomain,
     ): DomainResult<AgendaTimesDomain>
 
+    suspend fun answerTimeAlert(
+        eventId: EventId,
+        alertId: String,
+        addMinutes: Int?,
+    ): DomainResult<List<Session>>
+
     suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>>
 }
