@@ -10,12 +10,15 @@ import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.platform.vibration.VibrationPattern
+import ke.kotlinke.android254.core.platform.vibration.VibrationService
 import ke.kotlinke.android254.core.testing.analytics.RecordingAnalytics
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeVibrationService
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
@@ -830,6 +833,61 @@ class CheckInScannerViewModelTest {
             )
         }
 
+    @Test
+    fun `someone checked in gets the accepted vibration, scanned or typed`() =
+        runTest {
+            val scanned = vibrationsOf { onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload)) }
+            val typed = vibrationsOf { submitCode(this, Fixtures.meTicket.shortCode) }
+
+            assertEquals(listOf(VibrationPattern.Accepted), scanned)
+            assertEquals(listOf(VibrationPattern.Accepted), typed)
+        }
+
+    @Test
+    fun `anyone not let in gets the needs attention vibration, scanned or typed`() =
+        runTest {
+            val noConnection = FakeConditions(FakeConditionsState(writeFailure = DomainError.Network))
+
+            val notATicket = vibrationsOf { onEvent(CheckInScannerEvent.QrScanned("https://example.com")) }
+            val notOnList = vibrationsOf { submitCode(this, "ZZZZZZ") }
+            val failed = vibrationsOf(noConnection) { onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload)) }
+            val again =
+                vibrationsOf {
+                    scanAndDismiss(this, Fixtures.meTicket.qrPayload)
+                    submitCode(this, Fixtures.meTicket.shortCode)
+                }
+
+            assertEquals(listOf(VibrationPattern.NeedsAttention), notATicket)
+            assertEquals(listOf(VibrationPattern.NeedsAttention), notOnList)
+            assertEquals(listOf(VibrationPattern.NeedsAttention), failed)
+            assertEquals(listOf(VibrationPattern.Accepted, VibrationPattern.NeedsAttention), again)
+        }
+
+    @Test
+    fun `a phone that can't vibrate still checks people in`() =
+        runTest {
+            val vibrationService = FakeVibrationService().apply { failWith = DomainError.NotFound }
+            val viewModel = viewModel(vibrationService = vibrationService)
+            runCurrent()
+
+            viewModel.onEvent(CheckInScannerEvent.QrScanned(Fixtures.meTicket.qrPayload))
+            runCurrent()
+
+            assertIs<CheckInOutcome.CheckedIn>(viewModel.state.value.result)
+        }
+
+    private fun TestScope.vibrationsOf(
+        conditions: FakeConditions = FakeConditions(),
+        action: CheckInScannerViewModel.() -> Unit,
+    ): List<VibrationPattern> {
+        val vibrationService = FakeVibrationService()
+        val viewModel = viewModel(checkInConditions = conditions, vibrationService = vibrationService)
+        runCurrent()
+        viewModel.action()
+        runCurrent()
+        return vibrationService.played
+    }
+
     private fun TestScope.scanAndDismiss(
         viewModel: CheckInScannerViewModel,
         payload: String,
@@ -868,6 +926,7 @@ class CheckInScannerViewModelTest {
         checkInConditions: FakeConditions = FakeConditions(),
         connectivityMonitor: ConnectivityMonitor = FakeConnectivityMonitor(),
         analytics: Analytics = RecordingAnalytics(),
+        vibrationService: VibrationService = FakeVibrationService(),
         checkInRepository: CheckInRepository = FakeCheckInRepository(session = session, conditions = checkInConditions),
     ): CheckInScannerViewModel =
         CheckInScannerViewModel(
@@ -877,6 +936,7 @@ class CheckInScannerViewModelTest {
             clock = clock,
             connectivityMonitor = connectivityMonitor,
             analytics = analytics,
+            vibrationService = vibrationService,
         )
 
     private class MutableClock : Clock {

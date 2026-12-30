@@ -11,6 +11,8 @@ import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.platform.vibration.VibrationPattern
+import ke.kotlinke.android254.core.platform.vibration.VibrationService
 import ke.kotlinke.android254.core.ui.components.filterManualCode
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.Job
@@ -27,6 +29,7 @@ class CheckInScannerViewModel(
     private val clock: Clock,
     private val connectivityMonitor: ConnectivityMonitor,
     private val analytics: Analytics,
+    private val vibrationService: VibrationService,
 ) : Android254ViewModel<CheckInScannerUiState, CheckInScannerEvent, CheckInScannerEffect>(CheckInScannerUiState()) {
     private var countJob: Job? = null
     private var eventFailed = false
@@ -230,6 +233,9 @@ class CheckInScannerViewModel(
     ) {
         if (outcome is CheckInOutcome.CheckedIn) {
             setState { copy(recentCheckIns = (listOf(outcome) + recentCheckIns).take(RECENT_LIMIT)) }
+            vibrationService.vibrate(VibrationPattern.Accepted)
+        } else {
+            vibrationService.vibrate(VibrationPattern.NeedsAttention)
         }
         if (attempt.isTyped && state.value.isManualEntryOpen) {
             showManualResult(outcome)
@@ -242,6 +248,7 @@ class CheckInScannerViewModel(
         attempt: Attempt,
         failure: CheckInFailure,
     ) {
+        vibrationService.vibrate(VibrationPattern.NeedsAttention)
         if (attempt.isTyped && state.value.isManualEntryOpen && !failure.endsCheckIn) {
             setState { copy(manualFailure = failure) }
         } else {

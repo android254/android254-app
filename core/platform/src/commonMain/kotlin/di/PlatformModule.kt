@@ -12,14 +12,14 @@ import kotlin.time.Clock
  * loads a config, which is Android only; otherwise `PushTokenSource` is `NoPushTokenSource`. The app-wide Coil `ImageLoader` factory is installed
  * directly by `App()` (via `newImageLoader`), not bound here.
  * `ShareService` is bound per platform by [shareModule]. `CalendarService` and its ICS builder are bound per platform by
- * [calendarModule]. `ClipboardService` is bound per platform by [clipboardModule], and `AppVersionReader` by
- * [appVersionModule]. The app-wide `Clock` is bound here.
+ * [calendarModule]. `ClipboardService` is bound per platform by [clipboardModule], `VibrationService` by
+ * [vibrationModule], and `AppVersionReader` by [appVersionModule]. The app-wide `Clock` is bound here.
  */
 fun platformModule(): Module =
     module {
         single<Clock> { Clock.System }
         singleOf(::PushArrivals)
-        includes(pushTokenModule(), shareModule(), calendarModule(), clipboardModule(), appVersionModule())
+        includes(pushTokenModule(), shareModule(), calendarModule(), clipboardModule(), vibrationModule(), appVersionModule())
     }
 
 /** The `PushTokenSource` binding for this platform. Android uses FCM when [FirebaseConfigSource] loads a config; iOS always has none. */
