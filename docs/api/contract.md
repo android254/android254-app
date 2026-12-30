@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** `Venue.wifi` inside an event is `null` unless the caller is going or is an organiser. No shapes changed.
 - **v0.1, draft (2026-12-30):** A meetup can have its own Wi-Fi. `EventForm` gains an optional `wifi`, and `Venue.wifi` inside an event is the meetup's own when it has one. No response shapes changed.
 - **v0.1, draft (2026-12-30):** `Ticket` gains `checkedInAt`, when its holder was checked in at the door, or `null`. The app shows it on the ticket, and on the day of the event asks for the ticket every 3 seconds while it's open and not yet checked in.
 - **v0.1, draft (2026-12-29):** Members rate a meetup and its talks, and organisers and speakers read the feedback without names. Added the endpoints in "Ratings and feedback", which leaves Planned areas (#138).
@@ -495,7 +496,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 **Open:** Vote counts for live polls are not in this contract. They belong to the planned area "live poll votes".
 
-`Venue.wifi` is `null` when there are no Wi-Fi details to share. Inside an event it is the meetup's own Wi-Fi when it has one, else the venue's, so the same venue can have different Wi-Fi in two events.
+`Venue.wifi` is `null` when there are no Wi-Fi details to share, and for anyone who isn't going. The backend only sends it to members whose RSVP is `GOING`, and to organisers, so send the token with the two event endpoints when there is one. An expired token gets `UNAUTHORIZED` there, so the app refreshes it. Inside an event it is the meetup's own Wi-Fi when it has one, else the venue's, so the same venue can have different Wi-Fi in two events.
 
 ### Managing meetups
 

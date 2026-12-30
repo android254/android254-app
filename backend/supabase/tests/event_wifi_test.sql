@@ -26,8 +26,12 @@ $$;
 create temporary table made (name text primary key, id text);
 grant all on made to authenticated;
 
+create function public.ew_wifi(p_event_id text) returns text language sql security definer set search_path = '' as $$
+  select e.wifi_network || '/' || e.wifi_password from public.events e where e.id = p_event_id;
+$$;
+
 create function pg_temp.wifi(p_name text) returns text language sql as $$
-  select e.wifi_network || '/' || e.wifi_password from public.events e where e.id = (select id from made where name = p_name);
+  select public.ew_wifi((select id from made where name = p_name));
 $$;
 
 select set_config(
@@ -50,7 +54,7 @@ select public.save_event((select id from made where name = 'one'), pg_temp.meetu
 select is(pg_temp.wifi('one'), 'Guest/today', 'a meetup gets its own Wi-Fi');
 select is(pg_temp.wifi('two'), null, 'another meetup at the venue is left alone');
 select results_eq(
-  $$select wifi_network, wifi_password from public.venues where id = 'ew_hall'$$, $$values ('Hall', 'hall-pass')$$,
+  $$select wifi_network, wifi_password from public.organiser_venues() where id = 'ew_hall'$$, $$values ('Hall', 'hall-pass')$$,
   'and so is the venue'
 );
 

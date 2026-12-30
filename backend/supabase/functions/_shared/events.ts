@@ -5,11 +5,9 @@ import { failOn } from "./supabase.ts";
 
 const sponsorColumns = "id, name, logo_url, website_url, description";
 
-export const venueColumns = "id, name, address, directions, wifi_network, wifi_password, map_url";
-
 export const eventColumns =
   "id, chapter_id, title, description, starts_at, ends_at, doors_open_at, location_type, join_url, capacity, status, " +
-  `cover_image_url, wifi_network, wifi_password, venue:venues(${venueColumns}), ` +
+  "cover_image_url, venue:venues(id, name, address, directions, map_url), " +
   `event_sponsors(role, sponsor:sponsors(${sponsorColumns})), event_topics(topic:topics(${topicColumns}))`;
 
 export const sessionColumns =
@@ -19,15 +17,15 @@ export const sessionColumns =
 
 type SponsorRow = { id: string; name: string; logo_url: string; website_url: string | null; description: string | null };
 
-export type VenueRow = {
+type VenueRow = {
   id: string;
   name: string;
   address: string;
   directions: string | null;
-  wifi_network: string | null;
-  wifi_password: string | null;
   map_url: string | null;
 };
+
+type Wifi = { network: string; password: string };
 
 export type EventRow = {
   id: string;
@@ -42,8 +40,6 @@ export type EventRow = {
   capacity: number | null;
   status: string;
   cover_image_url: string | null;
-  wifi_network: string | null;
-  wifi_password: string | null;
   venue: VenueRow | null;
   event_sponsors: { role: string; sponsor: SponsorRow }[];
   event_topics: { topic: TopicRow | null }[];
@@ -89,26 +85,25 @@ function sponsorJson(row: SponsorRow) {
   };
 }
 
-export function venueJson(venue: VenueRow) {
+export function venueJson(venue: VenueRow, wifi: Wifi | null) {
   return {
     id: venue.id,
     name: venue.name,
     address: venue.address,
     directions: venue.directions,
-    wifi: venue.wifi_network && venue.wifi_password ? { network: venue.wifi_network, password: venue.wifi_password } : null,
+    wifi,
     mapUrl: venue.map_url,
   };
 }
 
-function locationJson(row: EventRow) {
+function locationJson(row: EventRow, wifi: Wifi | null) {
   if (row.location_type === "ONLINE" || !row.venue) {
     return { type: "ONLINE", joinUrl: row.join_url };
   }
-  const { wifi_network, wifi_password } = row.wifi_network ? row : row.venue;
-  return { type: "IN_PERSON", venue: venueJson({ ...row.venue, wifi_network, wifi_password }) };
+  return { type: "IN_PERSON", venue: venueJson(row.venue, wifi) };
 }
 
-function eventJson(row: EventRow, counts: Counts | undefined, organisers: OrganiserRow[]) {
+function eventJson(row: EventRow, counts: Counts | undefined, organisers: OrganiserRow[], wifi: Wifi | null) {
   return {
     id: row.id,
     chapterId: row.chapter_id,
@@ -117,7 +112,7 @@ function eventJson(row: EventRow, counts: Counts | undefined, organisers: Organi
     startsAt: instant(row.starts_at),
     endsAt: instant(row.ends_at),
     doorsOpenAt: instant(row.doors_open_at),
-    location: locationJson(row),
+    location: locationJson(row, wifi),
     capacity: row.capacity,
     goingCount: counts?.going_count ?? 0,
     sessionCount: counts?.session_count ?? 0,
@@ -163,29 +158,47 @@ function sessionJson(row: SessionRow) {
   };
 }
 
-export async function eventsJson(client: SupabaseClient, rows: EventRow[]) {
+// The database only gives Wi-Fi to people who are going, and to organisers. An expired token is refused, so the app
+// refreshes it instead of showing the event without its Wi-Fi.
+async function loadWifi(caller: SupabaseClient | null, ids: { p_event_ids: string[] }) {
+  if (!caller) {
+    return new Map<string, Wifi>();
+  }
+  const { data, error, status } = await caller.rpc("my_event_wifi", ids);
+  if (status === 401) {
+    throw new ApiError("UNAUTHORIZED", "The session is not valid.");
+  }
+  failOn(error);
+  const rows = (data ?? []) as ({ event_id: string } & Wifi)[];
+  return new Map(rows.map(({ event_id, network, password }) => [event_id, { network, password }]));
+}
+
+export async function eventsJson(client: SupabaseClient, rows: EventRow[], caller: SupabaseClient | null) {
   if (rows.length === 0) {
     return [];
   }
   const ids = { p_event_ids: rows.map((row) => row.id) };
-  const [counted, organised] = await Promise.all([
+  const [counted, organised, wifi] = await Promise.all([
     client.rpc("event_counts", ids),
     client.rpc("event_organiser_summaries", ids),
+    loadWifi(caller, ids),
   ]);
   failOn(counted.error);
   failOn(organised.error);
   const counts = new Map(((counted.data ?? []) as ({ event_id: string } & Counts)[]).map((it) => [it.event_id, it]));
   const organisers = (organised.data ?? []) as OrganiserRow[];
-  return rows.map((row) => eventJson(row, counts.get(row.id), organisers.filter((it) => it.event_id === row.id)));
+  return rows.map((row) =>
+    eventJson(row, counts.get(row.id), organisers.filter((it) => it.event_id === row.id), wifi.get(row.id) ?? null)
+  );
 }
 
-export async function loadEvent(client: SupabaseClient, id: string) {
+export async function loadEvent(client: SupabaseClient, id: string, caller: SupabaseClient | null) {
   const { data, error } = await client.from("events").select(eventColumns).eq("id", id).maybeSingle();
   failOn(error);
   if (!data) {
     throw notFound("No event with that ID.");
   }
-  return (await eventsJson(client, [data as unknown as EventRow]))[0];
+  return (await eventsJson(client, [data as unknown as EventRow], caller))[0];
 }
 
 export async function eventExists(client: SupabaseClient, id: string): Promise<boolean> {

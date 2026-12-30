@@ -461,6 +461,7 @@ class EventDetailViewModel(
         if (status is RsvpStatus.Waitlisted && newRsvp) {
             askForNotifications()
         }
+        viewModelScope.launch { eventRepository.refreshEvent(rsvp.eventId) }
     }
 
     private fun askForNotifications() {
