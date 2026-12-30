@@ -1,6 +1,8 @@
 package ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel
 
+import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.organiser.models.TimesFormDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
@@ -9,10 +11,12 @@ import ke.kotlinke.android254.core.testing.fakes.FakeManagedEventRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.fixtures.OrganiserFixtures
 import ke.kotlinke.android254.feature.organise.api.SessionFormKey
+import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -25,6 +29,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class AgendaViewModelTest {
@@ -34,13 +39,13 @@ class AgendaViewModelTest {
     private val panel = Fixtures.testingPanel
     private val closing = Fixtures.onDeviceTalk
     private val conditions = FakeConditions()
-    private val agenda = FakeAgendaRepository(conditions = conditions)
     private val viewModels = mutableListOf<AgendaViewModel>()
     private var now = Instant.parse("2027-01-20T09:00:00Z")
     private val clock =
         object : Clock {
             override fun now(): Instant = now
         }
+    private val agenda = FakeAgendaRepository(conditions = conditions, clock = clock)
 
     @BeforeTest
     fun setUp() {
@@ -233,12 +238,13 @@ class AgendaViewModelTest {
             now = opening.startsAt
             val viewModel = opened()
 
-            viewModel.onEvent(AgendaEvent.StartClicked(panel.id.value))
+            startAndSave(viewModel, panel.id.value)
 
             assertEquals(AgendaEffect.Started(panel.title), viewModel.effects.flow.first())
+            assertNull(viewModel.state.value.timesForm)
             val state = viewModel.state.value
             assertEquals(listOf(panel.title), state.items.filter { it.live }.map { it.title })
-            assertEquals(closing.title, state.nextUp?.title)
+            assertEquals(tea.title, state.nextUp?.title)
             assertFalse(state.items.first { it.live }.canStart)
         }
 
@@ -247,7 +253,7 @@ class AgendaViewModelTest {
         agendaTest {
             now = opening.startsAt
             val viewModel = opened()
-            viewModel.onEvent(AgendaEvent.StartClicked(panel.id.value))
+            startAndSave(viewModel, panel.id.value, moveLater = false)
 
             viewModel.onEvent(AgendaEvent.PlannedTimesClicked)
 
@@ -255,6 +261,164 @@ class AgendaViewModelTest {
             assertFalse(state.picked)
             assertEquals(listOf(opening.title), state.items.filter { it.live }.map { it.title })
         }
+
+    @Test
+    fun `starting late shows the new times first and then moves everything after it`() =
+        agendaTest {
+            now = opening.startsAt + 20.minutes
+            val viewModel = opened()
+
+            viewModel.onEvent(AgendaEvent.StartClicked(opening.id.value))
+            assertEquals(
+                true,
+                viewModel.state.value.timesForm
+                    ?.loading,
+            )
+            previewed()
+
+            val form = viewModel.state.value.timesForm
+            assertEquals(listOf(opening, tea, panel, closing).map { it.title }, form?.changes?.map { it.title })
+            assertEquals(TimeChange(opening.title, "9:15 AM – 9:45 AM EAT", "9:35 AM – 10:05 AM EAT"), form?.changes?.first())
+            assertEquals(closing.startsAt, savedClosing().startsAt)
+
+            viewModel.onEvent(AgendaEvent.TimesSaveClicked)
+
+            assertEquals(closing.startsAt + 20.minutes, savedClosing().startsAt)
+        }
+
+    @Test
+    fun `the times can stay as they are when something starts`() =
+        agendaTest {
+            now = opening.startsAt + 20.minutes
+            val viewModel = opened()
+
+            startAndSave(viewModel, opening.id.value, moveLater = false)
+
+            assertEquals(AgendaEffect.Started(opening.title), viewModel.effects.flow.first())
+            assertEquals(closing.startsAt, savedClosing().startsAt)
+        }
+
+    @Test
+    fun `a session that runs over moves the rest`() =
+        agendaTest {
+            now = opening.startsAt + 20.minutes
+            val viewModel = opened()
+
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+            assertEquals(
+                false,
+                viewModel.state.value.timesForm
+                    ?.canMoveStart,
+            )
+            assertEquals(
+                false,
+                viewModel.state.value.timesForm
+                    ?.canSave,
+            )
+            viewModel.editTimes { copy(endsAt = endsAt + 5.minutes) }
+            previewed()
+            viewModel.onEvent(AgendaEvent.TimesSaveClicked)
+
+            assertEquals(AgendaEffect.TimesSaved, viewModel.effects.flow.first())
+            assertEquals(closing.startsAt + 5.minutes, savedClosing().startsAt)
+        }
+
+    @Test
+    fun `only the latest times asked for are shown`() =
+        agendaTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.TimesClicked(closing.id.value))
+
+            viewModel.editTimes { copy(endsAt = endsAt + 5.minutes) }
+            viewModel.editTimes { copy(endsAt = endsAt + 5.minutes) }
+            previewed()
+
+            val form = viewModel.state.value.timesForm
+            assertEquals(timeRangeLabel(closing.startsAt, closing.endsAt + 10.minutes), form?.changes?.single()?.after)
+        }
+
+    @Test
+    fun `times that overlap can't be saved`() =
+        agendaTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+
+            viewModel.editTimes { copy(endsAt = endsAt + 5.minutes, moveLater = false) }
+            previewed()
+
+            assertEquals(
+                TimesProblem.Overlap,
+                viewModel.state.value.timesForm
+                    ?.problem,
+            )
+            assertEquals(
+                false,
+                viewModel.state.value.timesForm
+                    ?.canSave,
+            )
+        }
+
+    @Test
+    fun `new times can be worked out again after being offline`() =
+        agendaTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+            conditions.set(FakeConditionsState(offline = true))
+            viewModel.editTimes { copy(endsAt = endsAt + 5.minutes) }
+            previewed()
+            assertEquals(
+                TimesProblem.Offline,
+                viewModel.state.value.timesForm
+                    ?.problem,
+            )
+
+            conditions.set(FakeConditionsState())
+            viewModel.editTimes { this }
+            previewed()
+
+            assertEquals(
+                true,
+                viewModel.state.value.timesForm
+                    ?.canSave,
+            )
+        }
+
+    @Test
+    fun `times another organiser changed first are not moved again`() =
+        agendaTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+            viewModel.editTimes { copy(endsAt = endsAt + 5.minutes) }
+            previewed()
+            agenda.changeTimes(eventId, opening.id, TimesFormDomain(opening.startsAt, opening.endsAt + 5.minutes, opening.startsAt, opening.endsAt, moveLater = true))
+
+            viewModel.onEvent(AgendaEvent.TimesSaveClicked)
+
+            assertEquals(AgendaEffect.ChangeRefused, viewModel.effects.flow.first())
+            assertNull(viewModel.state.value.timesForm)
+            assertEquals(closing.startsAt + 5.minutes, savedClosing().startsAt)
+        }
+
+    private fun TestScope.startAndSave(
+        viewModel: AgendaViewModel,
+        id: String,
+        moveLater: Boolean = true,
+    ) {
+        viewModel.onEvent(AgendaEvent.StartClicked(id))
+        viewModel.editTimes { copy(moveLater = moveLater) }
+        previewed()
+        viewModel.onEvent(AgendaEvent.TimesSaveClicked)
+    }
+
+    private fun TestScope.previewed() {
+        advanceTimeBy(1.seconds)
+    }
+
+    private fun AgendaViewModel.editTimes(change: TimesForm.() -> TimesForm) {
+        onEvent(AgendaEvent.TimesChanged(checkNotNull(state.value.timesForm).change()))
+    }
+
+    private fun savedClosing(): Session = agenda.sessionsOf(eventId).first { it.id == closing.id }
 
     private fun places(): List<String?> =
         opened()

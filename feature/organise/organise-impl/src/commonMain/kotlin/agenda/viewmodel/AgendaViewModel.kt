@@ -7,10 +7,12 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
+import ke.kotlinke.android254.core.domain.organiser.models.AgendaTimesDomain
 import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
+import ke.kotlinke.android254.core.domain.organiser.models.TimesFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.stageAt
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -18,6 +20,7 @@ import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.rules.sessionPhase
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.organise.api.SessionFormKey
@@ -28,6 +31,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -36,6 +40,7 @@ import kotlin.uuid.Uuid
 internal const val PLANNED_TIMES = "planned-times"
 
 private val REFRESH_EVERY = 30.seconds
+private val PREVIEW_AFTER = 300.milliseconds
 
 @OptIn(ExperimentalUuidApi::class)
 internal class AgendaViewModel(
@@ -47,6 +52,8 @@ internal class AgendaViewModel(
     private var meetup: ManagedEventDomain? = null
     private var requestKey = Uuid.random().toString()
     private var watching: Job? = null
+    private var previewing: Job? = null
+    private var sessions = emptyList<Session>()
     private var changes = 0
 
     override fun onEvent(event: AgendaEvent) {
@@ -54,7 +61,11 @@ internal class AgendaViewModel(
             AgendaEvent.Opened -> watch()
             AgendaEvent.Paused -> watching?.cancel()
             AgendaEvent.RetryClicked -> load()
-            is AgendaEvent.StartClicked -> start(event.id)
+            is AgendaEvent.StartClicked -> openTimes(event.id, starting = true)
+            is AgendaEvent.TimesClicked -> openTimes(event.id, starting = false)
+            is AgendaEvent.TimesChanged -> preview(event.form)
+            AgendaEvent.TimesSaveClicked -> saveTimes()
+            AgendaEvent.TimesDismissed -> closeTimes()
             AgendaEvent.PlannedTimesClicked -> change(PLANNED_TIMES) { agenda.followPlannedTimes(eventId) }
             AgendaEvent.AddClicked -> sendEffect(AgendaEffect.Navigate(SessionFormKey(eventId.value)))
             is AgendaEvent.ItemClicked -> openItem(event.id)
@@ -135,7 +146,7 @@ internal class AgendaViewModel(
             viewModelScope.launch {
                 while (true) {
                     delay(REFRESH_EVERY)
-                    if (state.value.running) {
+                    if (state.value.running && state.value.changingId == null) {
                         load()
                     }
                 }
@@ -159,6 +170,7 @@ internal class AgendaViewModel(
     }
 
     private fun show(sessions: List<Session>) {
+        this.sessions = sessions
         val now = clock.now()
         val stage = meetup?.stageAt(now) ?: EventStageDomain.Upcoming
         val open = stage == EventStageDomain.Draft || stage == EventStageDomain.Upcoming
@@ -182,9 +194,109 @@ internal class AgendaViewModel(
         }
     }
 
-    private fun start(id: String) {
-        val item = state.value.items.firstOrNull { it.id == id && it.canStart } ?: return
-        change(id, onDone = { sendEffect(AgendaEffect.Started(item.title)) }) { agenda.start(eventId, SessionId(id)) }
+    private fun openTimes(
+        id: String,
+        starting: Boolean,
+    ) {
+        val item = state.value.items.firstOrNull { it.id == id } ?: return
+        val session = sessions.firstOrNull { it.id.value == id } ?: return
+        val allowed =
+            when (starting) {
+                true -> item.canStart
+                false -> item.canChangeTimes
+            }
+        if (state.value.changingId != null || !state.value.open || !allowed) {
+            return
+        }
+        preview(
+            TimesForm(
+                id = id,
+                title = item.title,
+                starting = starting,
+                previousStartsAt = session.startsAt,
+                previousEndsAt = session.endsAt,
+                canMoveStart = !starting && !item.live,
+            ),
+        )
+    }
+
+    private fun preview(form: TimesForm) {
+        if (state.value.timesForm?.saving == true || form.minutes < SHORTEST_MINUTES) {
+            return
+        }
+        previewing?.cancel()
+        val asked = form.copy(changes = null, meetupEnds = null, problem = null)
+        if (!form.starting && !form.edited) {
+            setState { copy(timesForm = asked.copy(changes = emptyList())) }
+            return
+        }
+        setState { copy(timesForm = asked) }
+        previewing =
+            viewModelScope.launch {
+                delay(PREVIEW_AFTER)
+                val times =
+                    when {
+                        form.starting -> agenda.previewStart(eventId, SessionId(form.id), form.moveLater)
+                        else -> agenda.previewTimes(eventId, SessionId(form.id), form.toDomain())
+                    }
+                times
+                    .onSuccess { setState { copy(timesForm = asked.copy(changes = sessions.changesTo(it), meetupEnds = it.laterEnd())) } }
+                    .onFailure { refuseTimes(asked, it) }
+            }
+    }
+
+    private fun AgendaTimesDomain.laterEnd(): String? = endsAt.takeIf { ends -> meetup?.let { ends > it.endsAt } == true }?.formatEatClockTime()
+
+    private fun saveTimes() {
+        val form = state.value.timesForm?.takeIf { it.canSave } ?: return
+        setState { copy(timesForm = form.copy(saving = true)) }
+        changes += 1
+        viewModelScope.launch {
+            val saved =
+                when {
+                    form.starting -> agenda.start(eventId, SessionId(form.id), form.moveLater)
+                    else -> agenda.changeTimes(eventId, SessionId(form.id), form.toDomain())
+                }
+            saved
+                .onSuccess { sessions ->
+                    setState { copy(timesForm = null) }
+                    show(sessions)
+                    sendEffect(
+                        when {
+                            form.starting -> AgendaEffect.Started(form.title)
+                            else -> AgendaEffect.TimesSaved
+                        },
+                    )
+                    load()
+                }.onFailure { refuseTimes(form, it) }
+        }
+    }
+
+    private fun closeTimes() {
+        if (state.value.timesForm?.saving != true) {
+            previewing?.cancel()
+            setState { copy(timesForm = null) }
+        }
+    }
+
+    private fun refuseTimes(
+        form: TimesForm,
+        error: DomainError,
+    ) {
+        if (error.isOutOfDate()) {
+            setState { copy(timesForm = null) }
+            sendEffect(AgendaEffect.ChangeRefused)
+            load()
+            return
+        }
+        val problem =
+            when {
+                error == DomainError.Network -> TimesProblem.Offline
+                error is DomainError.Validation && error.field == "overlap" -> TimesProblem.Overlap
+                error is DomainError.Validation -> TimesProblem.NotAccepted
+                else -> TimesProblem.Failed
+            }
+        setState { copy(timesForm = form.copy(saving = false, problem = problem)) }
     }
 
     private fun openItem(id: String) {
@@ -275,5 +387,22 @@ private fun List<Session>.toAgendaItems(
             breakFits = getOrNull(index + 1)?.let { it.startsAt > now } ?: true,
             live = live,
             canStart = running && !(live && session.pickedPhase != null),
+            canChangeTimes = !running || sessionPhase(session, now) != Phase.Ended,
         )
+    }
+
+private fun TimesForm.toDomain(): TimesFormDomain =
+    TimesFormDomain(
+        startsAt = startsAt,
+        endsAt = endsAt,
+        previousStartsAt = previousStartsAt,
+        previousEndsAt = previousEndsAt,
+        moveLater = moveLater,
+    )
+
+private fun List<Session>.changesTo(times: AgendaTimesDomain): List<TimeChange> =
+    times.sessions.mapNotNull { new ->
+        firstOrNull { it.id == new.id && (it.startsAt != new.startsAt || it.endsAt != new.endsAt) }?.let { old ->
+            TimeChange(title = old.title, before = timeRangeLabel(old.startsAt, old.endsAt), after = timeRangeLabel(new.startsAt, new.endsAt))
+        }
     }

@@ -12,6 +12,8 @@ import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionSpeakerDomain
+import ke.kotlinke.android254.core.domain.organiser.models.SessionTimesDomain
+import ke.kotlinke.android254.core.domain.organiser.models.TimesFormDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
@@ -25,12 +27,15 @@ import ke.kotlinke.android254.core.network.events.SessionStageDto
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
 import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.ChangeSessionTimes
 import ke.kotlinke.android254.core.network.organiser.PickOnNow
+import ke.kotlinke.android254.core.network.organiser.models.AgendaTimesDto
 import ke.kotlinke.android254.core.network.organiser.models.BreakFormDto
-import ke.kotlinke.android254.core.network.organiser.models.OnNowDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionTimesDto
+import ke.kotlinke.android254.core.network.organiser.models.TimesFormDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
@@ -38,6 +43,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import ke.kotlinke.android254.core.domain.events.SessionFormat as SessionFormatDomain
 
@@ -45,7 +51,16 @@ class AgendaRepositoryImplTest : RobolectricTests() {
     private val database = inMemoryDatabase()
     private val eventId = EventId("evt_1")
     private var reply: NetworkResult<List<SessionDto>> = NetworkResult.Success(listOf(session("ses_1", "Opening talk")))
-    private val repository = AgendaRepositoryImpl(Replying { reply }, ReplyingToBreaks { reply }, ReplyingToPicks { reply }, database.eventDao(), database.sessionDao())
+    private val previewed = AgendaTimesDto(Instant.parse("2099-01-22T19:50:00Z"), listOf(SessionTimesDto("ses_1", Instant.parse("2099-01-22T17:50:00Z"), Instant.parse("2099-01-22T18:20:00Z"))))
+    private val repository =
+        AgendaRepositoryImpl(
+            Replying { reply },
+            ReplyingToBreaks { reply },
+            ReplyingToPicks { reply },
+            ReplyingToTimes({ reply }, previewed),
+            database.eventDao(),
+            database.sessionDao(),
+        )
     private val form =
         SessionFormDomain(
             title = "Opening talk",
@@ -99,7 +114,7 @@ class AgendaRepositoryImplTest : RobolectricTests() {
             database.eventDao().upsertEvent(event().toGraph())
             reply = NetworkResult.Success(listOf(session("ses_1", "Opening talk").copy(stage = SessionStageDto.LIVE)))
 
-            val picked = repository.start(eventId, SessionId("ses_1"))
+            val picked = repository.start(eventId, SessionId("ses_1"), moveTimes = true)
 
             assertEquals(Phase.Live, picked.getOrNull()?.single()?.pickedPhase)
             assertEquals(
@@ -110,6 +125,27 @@ class AgendaRepositoryImplTest : RobolectricTests() {
                     .first()
                     .single()
                     .session.pickedPhase,
+            )
+        }
+
+    @Test
+    fun aPreviewOfNewTimesLeavesTheMeetupsPageAlone() =
+        runTest {
+            database.eventDao().upsertEvent(event().toGraph())
+            repository.agenda(eventId)
+            val planned = Instant.parse("2099-01-22T17:30:00Z")
+            val times = TimesFormDomain(planned + 20.minutes, planned + 50.minutes, previousStartsAt = planned, previousEndsAt = planned + 30.minutes, moveLater = true)
+
+            val preview = repository.previewTimes(eventId, SessionId("ses_1"), times).getOrNull()
+
+            assertEquals(listOf(SessionTimesDomain(SessionId("ses_1"), planned + 20.minutes, planned + 50.minutes)), preview?.sessions)
+            assertEquals(
+                listOf(planned),
+                database
+                    .sessionDao()
+                    .observeSessions(eventId.value)
+                    .first()
+                    .map { it.session.startsAt },
             )
         }
 
@@ -210,10 +246,34 @@ class AgendaRepositoryImplTest : RobolectricTests() {
     ) : PickOnNow {
         override suspend fun start(
             eventId: String,
-            body: OnNowDto,
+            sessionId: String,
+            moveTimes: Boolean,
         ) = reply()
 
+        override suspend fun preview(
+            eventId: String,
+            sessionId: String,
+            moveTimes: Boolean,
+        ) = NetworkResult.Failure(NetworkError.Unreachable)
+
         override suspend fun followPlannedTimes(eventId: String) = reply()
+    }
+
+    private class ReplyingToTimes(
+        private val reply: () -> NetworkResult<List<SessionDto>>,
+        private val preview: AgendaTimesDto,
+    ) : ChangeSessionTimes {
+        override suspend fun save(
+            eventId: String,
+            sessionId: String,
+            body: TimesFormDto,
+        ) = reply()
+
+        override suspend fun preview(
+            eventId: String,
+            sessionId: String,
+            body: TimesFormDto,
+        ) = NetworkResult.Success(preview)
     }
 
     private class ReplyingToBreaks(

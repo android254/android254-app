@@ -74,7 +74,7 @@ type OrganiserRow = { event_id: string; id: string; display_name: string; github
 
 type Counts = { going_count: number; session_count: number };
 
-const instant = (value: string) => new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z");
+export const instant = (value: string) => new Date(value).toISOString().replace(/\.\d{3}Z$/, "Z");
 
 function sponsorJson(row: SponsorRow) {
   return {

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.domain.events.SessionFormat
+import kotlin.time.Instant
 
 internal data class AgendaUiState(
     val loading: Boolean = true,
@@ -15,7 +16,9 @@ internal data class AgendaUiState(
     val running: Boolean = false,
     val picked: Boolean = false,
     val nextUpId: String? = null,
+    val timesForm: TimesForm? = null,
 ) {
+    val live: AgendaItem? get() = items.firstOrNull { it.live }
     val nextUp: AgendaItem? get() = items.firstOrNull { it.id == nextUpId }
 }
 
@@ -34,6 +37,7 @@ internal data class AgendaItem(
     val breakFits: Boolean = false,
     val live: Boolean = false,
     val canStart: Boolean = false,
+    val canChangeTimes: Boolean = false,
 ) {
     val isBreak: Boolean get() = format == SessionFormat.Break
 }
@@ -63,6 +67,38 @@ internal data class BreakPlace(
 
 internal enum class BreakProblem { Offline, Failed, NotAccepted }
 
+internal const val TIMES_STEP = 5
+internal const val SHORTEST_MINUTES = 5
+
+internal data class TimesForm(
+    val id: String,
+    val title: String,
+    val starting: Boolean,
+    val previousStartsAt: Instant,
+    val previousEndsAt: Instant,
+    val startsAt: Instant = previousStartsAt,
+    val endsAt: Instant = previousEndsAt,
+    val canMoveStart: Boolean = false,
+    val moveLater: Boolean = true,
+    val changes: List<TimeChange>? = null,
+    val meetupEnds: String? = null,
+    val saving: Boolean = false,
+    val problem: TimesProblem? = null,
+) {
+    val minutes: Int get() = (endsAt - startsAt).inWholeMinutes.toInt()
+    val edited: Boolean get() = startsAt != previousStartsAt || endsAt != previousEndsAt
+    val loading: Boolean get() = changes == null && problem == null
+    val canSave: Boolean get() = !saving && changes != null && problem == null && (starting || edited)
+}
+
+internal data class TimeChange(
+    val title: String,
+    val before: String,
+    val after: String,
+)
+
+internal enum class TimesProblem { Offline, Failed, Overlap, NotAccepted }
+
 internal sealed interface AgendaEvent {
     data object Opened : AgendaEvent
 
@@ -73,6 +109,18 @@ internal sealed interface AgendaEvent {
     ) : AgendaEvent
 
     data object PlannedTimesClicked : AgendaEvent
+
+    data class TimesClicked(
+        val id: String,
+    ) : AgendaEvent
+
+    data class TimesChanged(
+        val form: TimesForm,
+    ) : AgendaEvent
+
+    data object TimesSaveClicked : AgendaEvent
+
+    data object TimesDismissed : AgendaEvent
 
     data object RetryClicked : AgendaEvent
 
@@ -123,6 +171,8 @@ internal sealed interface AgendaEffect {
     data class Started(
         val title: String,
     ) : AgendaEffect
+
+    data object TimesSaved : AgendaEffect
 
     data object ChangeRefused : AgendaEffect
 

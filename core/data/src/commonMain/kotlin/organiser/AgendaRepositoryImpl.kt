@@ -6,17 +6,19 @@ import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
+import ke.kotlinke.android254.core.domain.organiser.models.AgendaTimesDomain
 import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
+import ke.kotlinke.android254.core.domain.organiser.models.TimesFormDomain
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
 import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.ChangeSessionTimes
 import ke.kotlinke.android254.core.network.organiser.PickOnNow
-import ke.kotlinke.android254.core.network.organiser.models.OnNowDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
 
@@ -24,6 +26,7 @@ internal class AgendaRepositoryImpl(
     private val changeAgenda: ChangeAgenda,
     private val changeBreaks: ChangeBreaks,
     private val pickOnNow: PickOnNow,
+    private val changeSessionTimes: ChangeSessionTimes,
     private val eventDao: EventDao,
     private val sessionDao: SessionDao,
 ) : AgendaRepository {
@@ -73,7 +76,26 @@ internal class AgendaRepositoryImpl(
     override suspend fun start(
         eventId: EventId,
         sessionId: SessionId,
-    ): DomainResult<List<Session>> = store(eventId, pickOnNow.start(eventId.value, OnNowDto(sessionId.value)))
+        moveTimes: Boolean,
+    ): DomainResult<List<Session>> = store(eventId, pickOnNow.start(eventId.value, sessionId.value, moveTimes))
+
+    override suspend fun previewStart(
+        eventId: EventId,
+        sessionId: SessionId,
+        moveTimes: Boolean,
+    ): DomainResult<AgendaTimesDomain> = pickOnNow.preview(eventId.value, sessionId.value, moveTimes).toDomainResult { it.toDomain() }
+
+    override suspend fun changeTimes(
+        eventId: EventId,
+        sessionId: SessionId,
+        form: TimesFormDomain,
+    ): DomainResult<List<Session>> = store(eventId, changeSessionTimes.save(eventId.value, sessionId.value, form.toDto()))
+
+    override suspend fun previewTimes(
+        eventId: EventId,
+        sessionId: SessionId,
+        form: TimesFormDomain,
+    ): DomainResult<AgendaTimesDomain> = changeSessionTimes.preview(eventId.value, sessionId.value, form.toDto()).toDomainResult { it.toDomain() }
 
     override suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>> = store(eventId, pickOnNow.followPlannedTimes(eventId.value))
 

@@ -62,7 +62,7 @@ internal val demoModule =
         single<ReportRepository> { FakeReportRepository(get(), conditions = get()) }
         single<ManagedEventRepository> { FakeManagedEventRepository(conditions = get(), clock = get()) }
         single<EventUpdateRepository> { FakeEventUpdateRepository(conditions = get(), clock = get()) }
-        single<AgendaRepository> { FakeAgendaRepository(conditions = get()) }
+        single<AgendaRepository> { FakeAgendaRepository(conditions = get(), clock = get()) }
         single<OrganiserChoicesRepository> { FakeOrganiserChoicesRepository(conditions = get()) }
         single<RatingRepository> { FakeRatingRepository(conditions = get()) }
         // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.
