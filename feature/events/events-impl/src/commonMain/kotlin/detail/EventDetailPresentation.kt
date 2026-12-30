@@ -137,6 +137,14 @@ internal fun formatEatDateTime(
     )
 }
 
+internal fun eventShareText(event: Event): String =
+    listOfNotNull(
+        event.title,
+        "${formatEatDateTime(event.startsAt, event.endsAt).date}, ${event.startsAt.formatEatClockTime()} EAT",
+        inPersonVenue(event.location)?.name?.takeIf(String::isNotBlank),
+        "Android254",
+    ).joinToString(" · ")
+
 internal fun checkInCardState(
     checkIn: EventCheckIn?,
     event: Event,

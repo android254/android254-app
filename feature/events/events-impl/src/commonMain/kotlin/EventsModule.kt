@@ -23,7 +23,7 @@ val eventsModule =
     module {
         navigation<EventDetailKey> { key -> EventDetailRoute(key.eventId) }
         // The event ID arrives as a parameter, so a constructor reference cannot resolve it.
-        viewModel { params -> EventDetailViewModel(get(), get(), get(), get(), get(), get(), params.get(), get()) }
+        viewModel { params -> EventDetailViewModel(get(), get(), get(), get(), get(), get(), get(), params.get(), get()) }
         viewModel { params -> EventUpdatesViewModel(params.get(), get()) }
         viewModelOf(::SavedSessionsViewModel)
         navigation<SessionDetailKey> { key -> SessionDetailRoute(key.sessionId) }

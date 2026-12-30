@@ -52,6 +52,14 @@ class EventDetailPresentationTest {
     }
 
     @Test
+    fun `share text leaves out the place for an online event`() {
+        assertEquals(
+            "${Fixtures.meetup.title} · Sat, 23 Jan 2027, 9:00 AM EAT · Android254",
+            eventShareText(Fixtures.meetup.copy(location = Fixtures.onlineEvent.location)),
+        )
+    }
+
+    @Test
     fun `sponsor attribution preserves host and support labels`() {
         assertEquals(listOf("Host", "Support"), sponsorAttributions(Fixtures.meetup.sponsors).map { it.role.name })
         assertEquals(emptyList(), sponsorAttributions(emptyList()))

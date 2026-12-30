@@ -28,7 +28,9 @@ import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.domain.rules.isEventDay
 import ke.kotlinke.android254.core.domain.rules.sessionPhase
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
+import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.events.impl.detail.eventShareText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -58,6 +60,7 @@ class EventDetailViewModel(
     private val memberRepository: MemberRepository,
     private val notificationPromptRepository: NotificationPromptRepository,
     private val checkInRepository: CheckInRepository,
+    private val shareService: ShareService,
     eventId: EventId,
     private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
@@ -301,6 +304,11 @@ class EventDetailViewModel(
 
             EventDetailEvent.ManageClicked -> {
                 sendEffect(EventDetailEffect.OpenManage)
+            }
+
+            EventDetailEvent.ShareClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                shareService.shareText(eventShareText(current.event))
             }
 
             EventDetailEvent.AddToCalendarClicked -> {

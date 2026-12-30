@@ -30,6 +30,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationPromptRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
@@ -1246,6 +1247,7 @@ class EventDetailViewModelTest {
                     FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = true))),
                     FakeNotificationPromptRepository(shown = true),
                     FakeCheckInRepository(FakeSession()),
+                    FakeShareService(),
                     Fixtures.meetup.id,
                     object : Clock {
                         override fun now(): Instant = now
@@ -1265,6 +1267,18 @@ class EventDetailViewModelTest {
             assertEquals(CheckInPhase.Closed, content.checkIn?.phase)
             assertEquals(emptyList<EventDetailEffect>(), effects)
             viewModel.onEvent(EventDetailEvent.Paused)
+        }
+
+    @Test
+    fun `sharing passes the event's title, date, time and venue`() =
+        runTest {
+            val share = FakeShareService()
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, share = share)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.ShareClicked)
+
+            assertEquals(listOf("${Fixtures.meetup.title} · Sat, 23 Jan 2027, 9:00 AM EAT · Westlands Tech Hub · Android254"), share.shared)
         }
 
     private class SwitchableMemberRepository(
@@ -1321,6 +1335,7 @@ class EventDetailViewModelTest {
         prompt: FakeNotificationPromptRepository = FakeNotificationPromptRepository(shown = true),
         checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
         members: MemberRepository = FakeMemberRepository(FakeSession(), members = listOf(me)),
+        share: FakeShareService = FakeShareService(),
     ) = EventDetailViewModel(
         events,
         rsvps,
@@ -1328,6 +1343,7 @@ class EventDetailViewModelTest {
         members,
         prompt,
         checkIns,
+        share,
         eventId,
         object : Clock {
             override fun now(): Instant = now

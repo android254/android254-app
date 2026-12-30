@@ -69,6 +69,8 @@ sealed interface EventDetailEvent {
 
     data object ManageClicked : EventDetailEvent
 
+    data object ShareClicked : EventDetailEvent
+
     data object NotificationPromptShown : EventDetailEvent
 
     data object Resumed : EventDetailEvent

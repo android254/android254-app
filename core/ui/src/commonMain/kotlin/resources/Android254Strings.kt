@@ -141,7 +141,6 @@ object Android254Strings {
     val EventDetailLoading: StringResource get() = Res.string.event_detail_loading
     val EventDetailOnlineUnsupported: StringResource get() = Res.string.event_detail_online_unsupported
     val EventDetailShareLabel: StringResource get() = Res.string.event_detail_share_label
-    val EventDetailBookmarkLabel: StringResource get() = Res.string.event_detail_bookmark_label
     val EventDetailTalkDetails: StringResource get() = Res.string.event_detail_talk_details
     val TabCommunity: StringResource get() = Res.string.tab_community
     val TabProfile: StringResource get() = Res.string.tab_profile

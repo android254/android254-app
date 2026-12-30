@@ -117,7 +117,12 @@ internal fun EventDetailContent(
     celebrationActionId: Long? = null,
 ) {
     Android254Scaffold(
-        topBar = { EventDetailTopBar(onBack) },
+        topBar = {
+            EventDetailTopBar(
+                onBack = onBack,
+                onShare = { onEvent(EventDetailEvent.ShareClicked) }.takeIf { state is EventDetailUiState.Content },
+            )
+        },
     ) { insets ->
         when (state) {
             EventDetailUiState.Loading -> {
@@ -755,11 +760,12 @@ private fun EventAgendaCard(
 }
 
 @Composable
-private fun EventDetailTopBar(onBack: () -> Unit) {
+private fun EventDetailTopBar(
+    onBack: () -> Unit,
+    onShare: (() -> Unit)?,
+) {
     val sizes = Android254Theme.sizes
     val spacing = Android254Theme.spacing
-    val shareLabel = stringResource(Android254Strings.EventDetailShareLabel)
-    val bookmarkLabel = stringResource(Android254Strings.EventDetailBookmarkLabel)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = spacing.space4).height(sizes.topBarHeight),
         verticalAlignment = Alignment.CenterVertically,
@@ -773,18 +779,7 @@ private fun EventDetailTopBar(onBack: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
-        Box(
-            Modifier.size(sizes.touchMin).semantics { contentDescription = shareLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(Android254Icons.Share), contentDescription = null, modifier = Modifier.size(sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Box(
-            Modifier.size(sizes.touchMin).semantics { contentDescription = bookmarkLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(Android254Icons.Bookmark), contentDescription = null, modifier = Modifier.size(sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        onShare?.let { IconButton(Android254Icons.Share, stringResource(Android254Strings.EventDetailShareLabel), it) }
     }
 }
 

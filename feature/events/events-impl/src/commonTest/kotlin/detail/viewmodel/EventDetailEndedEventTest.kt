@@ -9,6 +9,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationPromptRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +130,7 @@ class EventDetailEndedEventTest {
         FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = false))),
         FakeNotificationPromptRepository(shown = promptShown),
         FakeCheckInRepository(FakeSession()),
+        FakeShareService(),
         Fixtures.meetup.id,
         object : Clock {
             override fun now(): Instant = now()
