@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.rules.seatStatus
@@ -28,6 +29,7 @@ sealed interface EventDetailUiState {
         val hasEnded: Boolean = false,
         val roleKnown: Boolean = true,
         val canManage: Boolean = false,
+        val savedSessionIds: Set<SessionId> = emptySet(),
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
@@ -67,6 +69,12 @@ sealed interface EventDetailEvent {
 
     data object ManageClicked : EventDetailEvent
 
+    data object ShareClicked : EventDetailEvent
+
+    data class SessionSaveToggled(
+        val sessionId: SessionId,
+    ) : EventDetailEvent
+
     data object NotificationPromptShown : EventDetailEvent
 
     data object Resumed : EventDetailEvent
@@ -90,6 +98,8 @@ sealed interface EventDetailEffect {
     data object WaitlistPromoted : EventDetailEffect
 
     data object AddToCalendarFailed : EventDetailEffect
+
+    data object SessionSaveFailed : EventDetailEffect
 
     data object OpenCheckIn : EventDetailEffect
 

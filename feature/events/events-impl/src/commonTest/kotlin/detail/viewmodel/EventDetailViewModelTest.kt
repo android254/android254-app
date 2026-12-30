@@ -25,6 +25,8 @@ import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationPromptRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeSavedSessionRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
@@ -1200,6 +1202,8 @@ class EventDetailViewModelTest {
                     FakeMemberRepository(FakeSession(), members = listOf(Fixtures.me.copy(isOrganiser = true))),
                     FakeNotificationPromptRepository(shown = true),
                     FakeCheckInRepository(FakeSession()),
+                    FakeSavedSessionRepository(),
+                    FakeShareService(),
                     Fixtures.meetup.id,
                     object : Clock {
                         override fun now(): Instant = now
@@ -1218,6 +1222,64 @@ class EventDetailViewModelTest {
             assertTrue(content.hasEnded)
             assertEquals(CheckInPhase.Closed, content.checkIn?.phase)
             assertEquals(emptyList<EventDetailEffect>(), effects)
+        }
+
+    @Test
+    fun `sharing passes the event's title, date, time and venue`() =
+        runTest {
+            val share = FakeShareService()
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, share = share)
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.ShareClicked)
+
+            assertEquals(listOf("${Fixtures.meetup.title} · Sat, 23 Jan 2027, 9:00 AM EAT · Westlands Tech Hub · Android254"), share.shared)
+        }
+
+    @Test
+    fun `saving a talk toggles only that talk both ways`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(emptySet(), assertIs<EventDetailUiState.Content>(viewModel.state.value).savedSessionIds)
+
+            viewModel.onEvent(EventDetailEvent.SessionSaveToggled(Fixtures.openingTalk.id))
+            runCurrent()
+            assertEquals(setOf(Fixtures.openingTalk.id), assertIs<EventDetailUiState.Content>(viewModel.state.value).savedSessionIds)
+
+            viewModel.onEvent(EventDetailEvent.SessionSaveToggled(Fixtures.openingTalk.id))
+            runCurrent()
+            assertEquals(emptySet(), assertIs<EventDetailUiState.Content>(viewModel.state.value).savedSessionIds)
+        }
+
+    @Test
+    fun `a talk saved elsewhere shows as saved while the event is open`() =
+        runTest {
+            val saved = FakeSavedSessionRepository(saved = setOf(Fixtures.openingTalk.id))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, saved = saved)
+            runCurrent()
+            assertEquals(setOf(Fixtures.openingTalk.id), assertIs<EventDetailUiState.Content>(viewModel.state.value).savedSessionIds)
+
+            saved.setSaved(Fixtures.openingTalk.id, false)
+            runCurrent()
+
+            assertEquals(emptySet(), assertIs<EventDetailUiState.Content>(viewModel.state.value).savedSessionIds)
+        }
+
+    @Test
+    fun `a failed save keeps the talk unsaved and sends SessionSaveFailed`() =
+        runTest {
+            val conditions = FakeConditions(FakeConditionsState(writeFailure = DomainError.Unknown("disk")))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.meetup.id, saved = FakeSavedSessionRepository(conditions = conditions))
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.SessionSaveToggled(Fixtures.openingTalk.id))
+            runCurrent()
+
+            assertEquals(emptySet(), assertIs<EventDetailUiState.Content>(viewModel.state.value).savedSessionIds)
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.SessionSaveFailed), effects)
         }
 
     private class SwitchableMemberRepository(
@@ -1274,6 +1336,8 @@ class EventDetailViewModelTest {
         prompt: FakeNotificationPromptRepository = FakeNotificationPromptRepository(shown = true),
         checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
         members: MemberRepository = FakeMemberRepository(FakeSession(), members = listOf(me)),
+        saved: FakeSavedSessionRepository = FakeSavedSessionRepository(),
+        share: FakeShareService = FakeShareService(),
     ) = EventDetailViewModel(
         events,
         rsvps,
@@ -1281,6 +1345,8 @@ class EventDetailViewModelTest {
         members,
         prompt,
         checkIns,
+        saved,
+        share,
         eventId,
         object : Clock {
             override fun now(): Instant = now

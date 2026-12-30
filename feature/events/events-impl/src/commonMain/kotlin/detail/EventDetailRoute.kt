@@ -39,6 +39,7 @@ internal fun EventDetailRoute(eventId: String) {
     var celebrationActionId by remember { mutableLongStateOf(0L) }
     val refreshFailedMessage = stringResource(Android254Strings.EventDetailRefreshFailed)
     val calendarFailedMessage = stringResource(Android254Strings.EventDetailCalendarFailed)
+    val sessionSaveFailedMessage = stringResource(Android254Strings.SessionDetailToastSaveFailed)
     val waitlistPromotedMessage = stringResource(Android254Strings.EventDetailWaitlistPromoted)
     val viewTicketLabel = stringResource(Android254Strings.EventDetailViewTicket)
 
@@ -59,6 +60,10 @@ internal fun EventDetailRoute(eventId: String) {
 
             EventDetailEffect.AddToCalendarFailed -> {
                 toasts.show(ToastMessage(calendarFailedMessage, tone = ToastTone.Error))
+            }
+
+            EventDetailEffect.SessionSaveFailed -> {
+                toasts.show(ToastMessage(sessionSaveFailedMessage, tone = ToastTone.Error))
             }
 
             EventDetailEffect.OpenCheckIn -> {

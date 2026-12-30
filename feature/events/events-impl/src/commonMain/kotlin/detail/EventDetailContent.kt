@@ -109,7 +109,12 @@ internal fun EventDetailContent(
     celebrationActionId: Long? = null,
 ) {
     Android254Scaffold(
-        topBar = { EventDetailTopBar(onBack) },
+        topBar = {
+            EventDetailTopBar(
+                onBack = onBack,
+                onShare = { onEvent(EventDetailEvent.ShareClicked) }.takeIf { state is EventDetailUiState.Content },
+            )
+        },
     ) { insets ->
         when (state) {
             EventDetailUiState.Loading -> {
@@ -288,7 +293,12 @@ private fun EventDetailBody(
                     )
                     Text(stringResource(Android254Strings.EventDetailAgenda), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                     state.sessions.sortedBy { it.startsAt }.forEach { session ->
-                        EventAgendaCard(session, onClick = { onSessionClick(session.id) })
+                        EventAgendaCard(
+                            session = session,
+                            saved = session.id in state.savedSessionIds,
+                            onClick = { onSessionClick(session.id) },
+                            onToggleSave = { onEvent(EventDetailEvent.SessionSaveToggled(session.id)) },
+                        )
                     }
                 }
             }
@@ -622,7 +632,9 @@ private fun SponsorFallback(
 @Composable
 private fun EventAgendaCard(
     session: Session,
+    saved: Boolean,
     onClick: () -> Unit,
+    onToggleSave: () -> Unit,
 ) {
     val duration = (session.endsAt - session.startsAt).inWholeMinutes
     val isBreak = session.format == SessionFormat.Break
@@ -694,18 +706,36 @@ private fun EventAgendaCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Android254Strings.EventDetailTalkDetails), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.weight(1f))
-                Icon(painterResource(Android254Icons.Bookmark), null, modifier = Modifier.size(Android254Theme.sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconButton(
+                    icon =
+                        if (saved) {
+                            Android254Icons.BookmarkFilled
+                        } else {
+                            Android254Icons.Bookmark
+                        },
+                    contentDescription =
+                        stringResource(
+                            if (saved) {
+                                Android254Strings.SessionDetailSaved
+                            } else {
+                                Android254Strings.SessionDetailSave
+                            },
+                        ),
+                    onClick = onToggleSave,
+                    selected = saved,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun EventDetailTopBar(onBack: () -> Unit) {
+private fun EventDetailTopBar(
+    onBack: () -> Unit,
+    onShare: (() -> Unit)?,
+) {
     val sizes = Android254Theme.sizes
     val spacing = Android254Theme.spacing
-    val shareLabel = stringResource(Android254Strings.EventDetailShareLabel)
-    val bookmarkLabel = stringResource(Android254Strings.EventDetailBookmarkLabel)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = spacing.space4).height(sizes.topBarHeight),
         verticalAlignment = Alignment.CenterVertically,
@@ -719,18 +749,7 @@ private fun EventDetailTopBar(onBack: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
-        Box(
-            Modifier.size(sizes.touchMin).semantics { contentDescription = shareLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(Android254Icons.Share), contentDescription = null, modifier = Modifier.size(sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Box(
-            Modifier.size(sizes.touchMin).semantics { contentDescription = bookmarkLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(Android254Icons.Bookmark), contentDescription = null, modifier = Modifier.size(sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        onShare?.let { IconButton(Android254Icons.Share, stringResource(Android254Strings.EventDetailShareLabel), it) }
     }
 }
 
@@ -783,6 +802,7 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Error(offline = false)),
             EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, savedSessionIds = setOf(SessionId("session-opening")))),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, isOrganiser = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Open, checkedIn = 12), isOrganiser = true, canManage = true)),

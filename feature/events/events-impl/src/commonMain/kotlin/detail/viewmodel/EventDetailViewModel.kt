@@ -6,9 +6,11 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
+import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.notifications.NotificationPromptRepository
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -22,7 +24,9 @@ import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.rules.checkInPhase
 import ke.kotlinke.android254.core.domain.rules.hasEnded
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
+import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import ke.kotlinke.android254.feature.events.impl.detail.eventShareText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -49,6 +53,8 @@ class EventDetailViewModel(
     private val memberRepository: MemberRepository,
     private val notificationPromptRepository: NotificationPromptRepository,
     private val checkInRepository: CheckInRepository,
+    private val savedSessionRepository: SavedSessionRepository,
+    private val shareService: ShareService,
     eventId: EventId,
     private val clock: Clock,
 ) : Android254ViewModel<EventDetailUiState, EventDetailEvent, EventDetailEffect>(EventDetailUiState.Loading) {
@@ -61,6 +67,7 @@ class EventDetailViewModel(
     private val visibleEvent = MutableStateFlow<Event?>(null)
     private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
+    private val savedSessionIds = MutableStateFlow(emptySet<SessionId>())
     private val isOrganiser = MutableStateFlow<Boolean?>(null)
     private val checkedIn = MutableStateFlow<Int?>(null)
     private val roleAttempts = MutableStateFlow(0)
@@ -200,6 +207,12 @@ class EventDetailViewModel(
                     }
                 }
         }
+        viewModelScope.launch {
+            savedSessionRepository.savedSessionIds.collect { ids ->
+                savedSessionIds.value = ids
+                updateContent { copy(savedSessionIds = ids) }
+            }
+        }
     }
 
     override fun onEvent(event: EventDetailEvent) {
@@ -272,6 +285,19 @@ class EventDetailViewModel(
                 sendEffect(EventDetailEffect.OpenManage)
             }
 
+            EventDetailEvent.ShareClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                shareService.shareText(eventShareText(current.event))
+            }
+
+            is EventDetailEvent.SessionSaveToggled -> {
+                viewModelScope.launch {
+                    savedSessionRepository
+                        .setSaved(event.sessionId, event.sessionId !in savedSessionIds.value)
+                        .onFailure { sendEffect(EventDetailEffect.SessionSaveFailed) }
+                }
+            }
+
             EventDetailEvent.AddToCalendarClicked -> {
                 val current = state.value as? EventDetailUiState.Content ?: return
                 viewModelScope.launch {
@@ -318,6 +344,7 @@ class EventDetailViewModel(
                     hasEnded = ended,
                     roleKnown = isOrganiser.value != null,
                     canManage = canManage(event),
+                    savedSessionIds = savedSessionIds.value,
                 )
             }
 

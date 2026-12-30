@@ -117,7 +117,6 @@
     <string name="event_detail_loading">Loading event details</string>
     <string name="event_detail_online_unsupported">Online event details aren’t available yet.</string>
     <string name="event_detail_share_label">Share event</string>
-    <string name="event_detail_bookmark_label">Save event</string>
     <string name="event_detail_talk_details">View talk details</string>
     <string name="debug_menu_rsvp_scenario">RSVP scenario</string>
     <string name="debug_menu_rsvp_going">Going</string>
