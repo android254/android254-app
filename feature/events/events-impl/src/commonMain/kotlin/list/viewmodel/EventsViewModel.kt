@@ -56,9 +56,11 @@ class EventsViewModel(
     ) {
     private val homeChapter = MutableStateFlow<Chapter?>(null)
     private var refreshJob: Job? = null
+    private var quietRefreshJob: Job? = null
     private var ratePromptJob: Job? = null
     private var refreshSettled = false
     private var windowSettled = false
+    private var datePickedByApp = false
     private val roleAttempts = MutableStateFlow(0)
     private var roleFailed = false
 
@@ -72,15 +74,15 @@ class EventsViewModel(
     override fun onEvent(event: EventsEvent) {
         when (event) {
             is EventsEvent.SelectDate -> {
-                setState { copy(selectedDate = event.date, dateChosen = true) }
+                chooseDate { event.date }
             }
 
             EventsEvent.Previous -> {
-                setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, -1), dateChosen = true) }
+                chooseDate { selectedDate.moveCalendar(calendarMode, -1) }
             }
 
             EventsEvent.Next -> {
-                setState { copy(selectedDate = selectedDate.moveCalendar(calendarMode, 1), dateChosen = true) }
+                chooseDate { selectedDate.moveCalendar(calendarMode, 1) }
             }
 
             is EventsEvent.SetCalendarMode -> {
@@ -116,8 +118,25 @@ class EventsViewModel(
                 retryRole()
                 setState { copy(now = clock.now()) }
                 loadRatePrompt()
+                refreshQuietly()
             }
         }
+    }
+
+    private fun chooseDate(date: EventsUiState.() -> LocalDate) {
+        datePickedByApp = false
+        setState { copy(selectedDate = date(), dateChosen = true) }
+    }
+
+    private fun refreshQuietly() {
+        val chapter = homeChapter.value
+        if (chapter == null || refreshJob?.isActive == true || quietRefreshJob?.isActive == true) {
+            return
+        }
+        quietRefreshJob =
+            viewModelScope.launch {
+                eventsRepository.refresh(chapter.id).onSuccess { setState { copy(refreshFailed = false) } }
+            }
     }
 
     private fun loadRatePrompt() {
@@ -226,6 +245,7 @@ class EventsViewModel(
                     if (events.any { it.status != EventStatus.Cancelled && !hasEnded(it, now) } || refreshSettled) {
                         chooseInitialDate()
                     }
+                    moveToEarlierMeetup()
                 }
         }
     }
@@ -294,12 +314,16 @@ class EventsViewModel(
     }
 
     private fun chooseInitialDate() {
-        setState {
-            if (dateChosen) {
-                this
-            } else {
-                copy(selectedDate = initialSelectedDate(this, clock.now()), dateChosen = true)
-            }
+        if (state.value.dateChosen) {
+            return
+        }
+        datePickedByApp = true
+        setState { copy(selectedDate = initialSelectedDate(this, clock.now()), dateChosen = true) }
+    }
+
+    private fun moveToEarlierMeetup() {
+        if (datePickedByApp && state.value.dateChosen) {
+            setState { copy(selectedDate = minOf(selectedDate, initialSelectedDate(this, clock.now()))) }
         }
     }
 
