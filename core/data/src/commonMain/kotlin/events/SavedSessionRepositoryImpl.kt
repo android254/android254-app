@@ -1,5 +1,6 @@
 package ke.kotlinke.android254.core.data.events
 
+import ke.kotlinke.android254.core.data.error.toDomainResult
 import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -8,6 +9,7 @@ import ke.kotlinke.android254.core.local.preferences.AppPreferences
 import ke.kotlinke.android254.core.network.auth.TokenStore
 import ke.kotlinke.android254.core.network.events.ChangeSavedSession
 import ke.kotlinke.android254.core.network.events.GetSavedSessions
+import ke.kotlinke.android254.core.network.events.GetSessionSaveCount
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +24,7 @@ internal class SavedSessionRepositoryImpl(
     private val appPreferences: AppPreferences,
     private val getSavedSessions: GetSavedSessions,
     private val changeSavedSession: ChangeSavedSession,
+    private val getSessionSaveCount: GetSessionSaveCount,
     private val tokenStore: TokenStore,
 ) : SavedSessionRepository {
     private val calls = Mutex()
@@ -43,6 +46,8 @@ internal class SavedSessionRepositoryImpl(
         } catch (e: IOException) {
             DomainResult.Failure(DomainError.Unknown(e.message))
         }
+
+    override suspend fun saveCount(id: SessionId): DomainResult<Int> = getSessionSaveCount(id.value).toDomainResult { it.count }
 
     private suspend fun refresh() {
         try {

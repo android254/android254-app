@@ -27,7 +27,7 @@ val eventsModule =
         viewModel { params -> EventUpdatesViewModel(params.get(), get()) }
         viewModelOf(::SavedSessionsViewModel)
         navigation<SessionDetailKey> { key -> SessionDetailRoute(key.sessionId) }
-        viewModel { params -> SessionDetailViewModel(get(), get(), get(), get(), params.get()) }
+        viewModel { params -> SessionDetailViewModel(get(), get(), get(), get(), get(), params.get()) }
         navigation<TicketKey> { key -> TicketRoute(key.eventId) }
         viewModel { params -> TicketViewModel(get(), get(), get(), get(), get(), params.get()) }
         viewModelOf(::EventsViewModel)

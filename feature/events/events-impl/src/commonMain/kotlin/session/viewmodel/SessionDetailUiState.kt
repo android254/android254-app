@@ -17,6 +17,7 @@ sealed interface SessionDetailUiState {
         val number: Int? = null,
         val eventCancelled: Boolean = false,
         val saved: Boolean = false,
+        val saveCount: Int = 0,
     ) : SessionDetailUiState
 }
 

@@ -41,6 +41,7 @@ import ke.kotlinke.android254.feature.talks.impl.mytalks.joined
 import ke.kotlinke.android254.feature.talks.impl.mytalks.resolve
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -82,6 +83,7 @@ internal fun TalkNoteSection(
 @Composable
 internal fun TalkSessionSection(
     slot: TalkSlotDomain,
+    saveCount: Int,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
@@ -103,6 +105,13 @@ internal fun TalkSessionSection(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (saveCount > 0) {
+                    Text(
+                        text = pluralStringResource(Android254Strings.SessionDetailSaveCount, saveCount, saveCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }

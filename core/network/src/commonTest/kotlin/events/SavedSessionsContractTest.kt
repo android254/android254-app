@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.network.events
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpStatusCode
 import ke.kotlinke.android254.core.network.client.BackendClient
+import ke.kotlinke.android254.core.network.events.models.SessionSavesDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.support.mockClient
 import ke.kotlinke.android254.core.network.support.respondJson
@@ -17,9 +18,10 @@ class SavedSessionsContractTest {
             override val httpClient: HttpClient =
                 mockClient { request ->
                     sent += "${request.method.value} ${request.url.encodedPath}"
-                    when (request.method.value) {
-                        "GET" -> respondJson("""{ "items": ["ses_01"] }""")
-                        else -> respondJson("", HttpStatusCode.NoContent)
+                    when {
+                        request.method.value != "GET" -> respondJson("", HttpStatusCode.NoContent)
+                        request.url.encodedPath.endsWith("/saves") -> respondJson("""{ "count": 12 }""")
+                        else -> respondJson("""{ "items": ["ses_01"] }""")
                     }
                 }
         }
@@ -29,6 +31,13 @@ class SavedSessionsContractTest {
         runTest {
             assertEquals(NetworkResult.Success(listOf("ses_01")), GetSavedSessionsImpl(client).invoke())
             assertEquals(listOf("GET /v1/me/saved-sessions"), sent)
+        }
+
+    @Test
+    fun `GET a session's saves decodes the count`() =
+        runTest {
+            assertEquals(NetworkResult.Success(SessionSavesDto(count = 12)), GetSessionSaveCountImpl(client).invoke("ses_01"))
+            assertEquals(listOf("GET /v1/sessions/ses_01/saves"), sent)
         }
 
     @Test

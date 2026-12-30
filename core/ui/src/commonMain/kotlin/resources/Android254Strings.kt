@@ -731,6 +731,7 @@ object Android254Strings {
     val SessionDetailResourcePending: StringResource get() = Res.string.session_detail_resource_pending
     val SessionDetailToastOpenLinkFailed: StringResource get() = Res.string.session_detail_toast_open_link_failed
     val SessionDetailToastSaveFailed: StringResource get() = Res.string.session_detail_toast_save_failed
+    val SessionDetailSaveCount: PluralStringResource get() = Res.plurals.session_detail_save_count
     val TicketTitle: StringResource get() = Res.string.ticket_title
     val TicketOverlineToday: StringResource get() = Res.string.ticket_overline_today
     val TicketOverlineDay: StringResource get() = Res.string.ticket_overline_day

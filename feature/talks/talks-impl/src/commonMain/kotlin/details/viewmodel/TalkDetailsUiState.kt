@@ -24,6 +24,7 @@ sealed interface TalkDetailsUiState {
      * @property confirmingDelete true while the "Delete this talk?" dialog is on screen.
      * @property deleting true while the talk is being deleted.
      * @property given true once the talk's slot has started, so its feedback can be read.
+     * @property saveCount how many people saved the talk's session. 0 until it's known.
      */
     data class Loaded(
         val submission: TalkSubmission,
@@ -33,6 +34,7 @@ sealed interface TalkDetailsUiState {
         val confirmingDelete: Boolean = false,
         val deleting: Boolean = false,
         val given: Boolean = false,
+        val saveCount: Int = 0,
     ) : TalkDetailsUiState
 }
 

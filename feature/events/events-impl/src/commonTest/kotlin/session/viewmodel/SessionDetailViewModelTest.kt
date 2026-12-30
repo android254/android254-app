@@ -7,9 +7,11 @@ import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeSavedSessionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -175,6 +177,42 @@ class SessionDetailViewModelTest {
         }
 
     @Test
+    fun `a speaker sees how many people saved their session, up to date each time they come back`() =
+        runTest {
+            val mine = Fixtures.openingTalk.copy(speakers = listOf(Fixtures.faithSpeaker.copy(memberId = Fixtures.me.id)))
+            val counts = mutableMapOf(mine.id to 12)
+            val viewModel =
+                viewModel(
+                    mine.id,
+                    events = FakeEventRepository(sessions = listOf(mine)),
+                    saved = FakeSavedSessionRepository(saveCounts = counts),
+                )
+            viewModel.onEvent(SessionDetailEvent.Shown)
+            runCurrent()
+            assertEquals(12, assertIs<SessionDetailUiState.Content>(viewModel.state.value).saveCount)
+
+            viewModel.onEvent(SessionDetailEvent.Hidden)
+            counts[mine.id] = 13
+            runCurrent()
+            viewModel.onEvent(SessionDetailEvent.Shown)
+            runCurrent()
+            assertEquals(13, assertIs<SessionDetailUiState.Content>(viewModel.state.value).saveCount)
+            viewModel.onEvent(SessionDetailEvent.Hidden)
+        }
+
+    @Test
+    fun `someone else's session shows no save count`() =
+        runTest {
+            val talk = Fixtures.openingTalk
+            val viewModel = viewModel(talk.id, saved = FakeSavedSessionRepository(saveCounts = mapOf(talk.id to 12)))
+            viewModel.onEvent(SessionDetailEvent.Shown)
+            runCurrent()
+
+            assertEquals(0, assertIs<SessionDetailUiState.Content>(viewModel.state.value).saveCount)
+            viewModel.onEvent(SessionDetailEvent.Hidden)
+        }
+
+    @Test
     fun `share passes the share text`() =
         runTest {
             val share = FakeShareService()
@@ -224,6 +262,6 @@ class SessionDetailViewModelTest {
             object : Clock {
                 override fun now(): Instant = start + scheduler.currentTime.milliseconds
             }
-        return SessionDetailViewModel(events, saved, share, clock, id)
+        return SessionDetailViewModel(events, saved, FakeMemberRepository(FakeSession()), share, clock, id)
     }
 }

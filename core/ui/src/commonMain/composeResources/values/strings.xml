@@ -724,6 +724,10 @@
     <string name="session_detail_share">Share session</string>
     <string name="session_detail_save">Save session</string>
     <string name="session_detail_saved">Remove saved session</string>
+    <plurals name="session_detail_save_count">
+        <item quantity="one">%1$d person saved your session</item>
+        <item quantity="other">%1$d people saved your session</item>
+    </plurals>
     <string name="session_detail_badge_upcoming">Starts %1$s</string>
     <string name="session_detail_badge_live">Live now</string>
     <string name="session_detail_badge_ended">Ended</string>

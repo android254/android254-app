@@ -6,9 +6,11 @@ import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.keepRefreshing
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
 import ke.kotlinke.android254.core.domain.rules.sessionPhase
@@ -34,6 +36,7 @@ import kotlin.time.Clock
 class SessionDetailViewModel(
     private val eventRepository: EventRepository,
     private val savedSessionRepository: SavedSessionRepository,
+    private val memberRepository: MemberRepository,
     private val shareService: ShareService,
     private val clock: Clock,
     private val sessionId: SessionId,
@@ -43,6 +46,7 @@ class SessionDetailViewModel(
     private val eventSessions = MutableStateFlow(emptyList<Session>())
     private val eventCancelled = MutableStateFlow(false)
     private val saved = MutableStateFlow(false)
+    private val saveCount = MutableStateFlow(0)
     private val onScreen = MutableStateFlow(false)
 
     init {
@@ -104,6 +108,20 @@ class SessionDetailViewModel(
                 saved.value = sessionId in it
                 publish()
             }
+        }
+        viewModelScope.launch {
+            val myId = memberRepository.observeMe().catch { }.map { it.getOrNull()?.id }
+            combine(onScreen, session, myId) { visible, current, me ->
+                visible && me != null && current?.speakers.orEmpty().any { it.memberId == me }
+            }.distinctUntilChanged()
+                .collectLatest { speakerIsLooking ->
+                    if (speakerIsLooking) {
+                        savedSessionRepository.saveCount(sessionId).onSuccess {
+                            saveCount.value = it
+                            publish()
+                        }
+                    }
+                }
         }
         viewModelScope.launch {
             session.filterNotNull().distinctUntilChanged().collectLatest { current ->
@@ -176,6 +194,7 @@ class SessionDetailViewModel(
                 number = sessionNumber(current.id, eventSessions.value),
                 eventCancelled = eventCancelled.value,
                 saved = saved.value,
+                saveCount = saveCount.value,
             )
         }
     }
