@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Members who are going are also sent an `EVENT_UPDATE` when the first session starts, and when a session's room or time changes a lot. No shapes changed.
 - **v0.1, draft (2026-12-30):** Organisers are told when time is nearly up. Added `POST /v1/organiser/events/{id}/on-now/alert`; `Notification.type` gains `TIME_ALERT`, and `NotificationTarget` gains `RUN_DAY`.
 - **v0.1, draft (2026-12-30):** Times move live. `PUT /v1/organiser/events/{id}/on-now` takes `moveTimes` and `preview`, and `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` was added.
 - **v0.1, draft (2026-12-30):** Organisers pick what's on now. Added `PUT` and `DELETE /v1/organiser/events/{id}/on-now`, and `Session` gains `stage`.
@@ -982,6 +983,8 @@ These types are sent today. They have an `EVENT` target unless the table says ot
 | `EVENT_ANNOUNCED` | When an organiser announces a published meetup, once per meetup | Members whose home chapter is the meetup's, or who follow it, except the organiser announcing it |
 | `RSVP_RECEIVED` | When someone gets a spot by RSVPing. One a day per meetup, whose number grows and which becomes unread again. The first push waits 5 minutes and later ones an hour, to group them. Cancelling or joining the waitlist sends nothing. | The meetup's organisers, or every organiser when it lists none, except whoever RSVP'd |
 | `EVENT_UPDATE` | When an organiser sends an update about their meetup. The body is the update. | Members who are going, except the organiser sending it |
+| `EVENT_UPDATE` | When the first session starts: when an organiser starts it, or at its planned time. Breaks don't count. | Members who are going |
+| `EVENT_UPDATE` | From a day before the meetup until it ends, when a coming session gets another room, or starts 15 minutes or more from the time people last heard. Changes are sent together after 2 quiet minutes. | Members who are going |
 | `RATE_MEETUP` | Within 5 minutes of a meetup ending, once. Its target is `RATING`, which opens the rating form. | Members who were checked in and haven't rated it, except its organisers |
 | `TIME_ALERT` | While an organiser's pick is on: 5 minutes before it ends, and when it ends. At the end it gets 5 more minutes, then the next one starts, though never before its own time. One per meetup, which each alert replaces and marks unread. Its target is `RUN_DAY`, which opens the agenda. The push carries no `notification`, only `data` with `title` and `body`, because the app adds the buttons. | The meetup's listed organisers |
 | `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
