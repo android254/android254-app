@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.platform.qr.QrCode
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
@@ -77,12 +78,44 @@ internal fun EventDayTicketSection(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val qrDescription = stringResource(Android254Strings.TicketQrDescription)
-    TicketCardCompact(
-        overline = stringResource(Android254Strings.TicketOverlineToday),
-        name = ticket.attendeeName,
-        detail = stringResource(Android254Strings.HomeEventDayTicketDetail),
-        qr = { QrCode(ticket.qrPayload, qrDescription, Modifier.fillMaxSize()) },
+    if (ticket.checkedInAt != null) {
+        CheckedInRow(checkedInAt = ticket.checkedInAt, onClick = onClick, modifier = modifier)
+    } else {
+        val qrDescription = stringResource(Android254Strings.TicketQrDescription)
+        TicketCardCompact(
+            overline = stringResource(Android254Strings.TicketOverlineToday),
+            name = ticket.attendeeName,
+            detail = stringResource(Android254Strings.HomeEventDayTicketDetail),
+            qr = { QrCode(ticket.qrPayload, qrDescription, Modifier.fillMaxSize()) },
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun CheckedInRow(
+    checkedInAt: Instant,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ListItem(
+        headline = stringResource(Android254Strings.TicketCheckedIn, checkedInAt.formatEatClockTime()),
+        leading = {
+            ListItemIcon(
+                icon = Android254Icons.CheckCircle,
+                containerColor = Android254Theme.extendedColors.successContainer,
+                contentColor = Android254Theme.extendedColors.onSuccessContainer,
+            )
+        },
+        trailing = {
+            Icon(
+                painter = painterResource(Android254Icons.ChevronRight),
+                contentDescription = null,
+                modifier = Modifier.size(Android254Theme.sizes.iconLg),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
     )

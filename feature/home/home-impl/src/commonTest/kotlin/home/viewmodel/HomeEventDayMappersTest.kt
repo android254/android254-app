@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventSponsor
 import ke.kotlinke.android254.core.domain.events.SponsorRole
@@ -103,6 +104,16 @@ class HomeEventDayMappersTest {
         val day = assertNotNull(eventDay(event = supportOnly))
 
         assertNull(day.host)
+    }
+
+    @Test
+    fun `the ticket has the check-in time only while the member is checked in`() {
+        fun checkedInAt(ticket: Ticket) = assertNotNull(toHomeEventDay(event, RsvpStatus.Going, ticket, sessions, eat(23, 9, 45))?.ticket).checkedInAt
+
+        val scannedAt = eat(23, 9, 41)
+
+        assertEquals(scannedAt, checkedInAt(Fixtures.meTicket.copy(checkedInAt = scannedAt)))
+        assertNull(checkedInAt(Fixtures.meTicket.copy(checkedInAt = null)))
     }
 
     @Test

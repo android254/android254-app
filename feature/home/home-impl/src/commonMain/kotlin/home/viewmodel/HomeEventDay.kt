@@ -30,6 +30,7 @@ data class HomeTicket(
     val qrPayload: String,
     val hall: String?,
     val floor: String?,
+    val checkedInAt: Instant? = null,
 )
 
 data class HomeAgendaItem(
