@@ -1,11 +1,13 @@
 package ke.kotlinke.android254.core.testing.fakes
 
 import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.events.Speaker
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
 import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
+import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionSpeakerDomain
@@ -14,6 +16,9 @@ import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 class FakeAgendaRepository(
     sessions: List<Session> = Fixtures.meetupSessions,
@@ -86,6 +91,97 @@ class FakeAgendaRepository(
             }
             DomainResult.Success(sessionsOf(eventId))
         }
+
+    override suspend fun addBreak(
+        eventId: EventId,
+        form: BreakFormDomain,
+        after: SessionId?,
+        requestKey: String,
+    ): DomainResult<List<Session>> =
+        conditions.call {
+            val sessions = sessionsOf(eventId)
+            val previous = sessions.firstOrNull { it.id == after }
+            val next = sessions.getOrNull(sessions.indexOf(previous) + 1)
+            val startsAt = previous?.endsAt ?: next?.startsAt
+            when {
+                requestKey in addedByKey -> {
+                    DomainResult.Success(sessions)
+                }
+
+                startsAt == null || (after != null && previous == null) -> {
+                    DomainResult.Failure(DomainError.NotFound)
+                }
+
+                else -> {
+                    val id = SessionId("session-added-${addedByKey.size + 1}")
+                    addedByKey[requestKey] = id
+                    val added = breakSession(id, eventId, form.title, startsAt, startsAt + form.minutes.minutes)
+                    if (next != null) {
+                        moveFrom(eventId, next.startsAt, (added.endsAt - next.startsAt).coerceAtLeast(Duration.ZERO))
+                    }
+                    saved = saved + added
+                    DomainResult.Success(sessionsOf(eventId))
+                }
+            }
+        }
+
+    override suspend fun updateBreak(
+        eventId: EventId,
+        breakId: SessionId,
+        form: BreakFormDomain,
+    ): DomainResult<List<Session>> =
+        changing(eventId, breakId) {
+            val current = sessionsOf(eventId).first { it.id == breakId }
+            val changed = current.copy(title = form.title, endsAt = current.startsAt + form.minutes.minutes)
+            moveFrom(eventId, current.endsAt, changed.endsAt - current.endsAt)
+            saved = saved.map { session -> session.takeIf { it.id != breakId } ?: changed }
+            DomainResult.Success(sessionsOf(eventId))
+        }
+
+    override suspend fun removeBreak(
+        eventId: EventId,
+        breakId: SessionId,
+    ): DomainResult<List<Session>> =
+        changing(eventId, breakId) {
+            val current = sessionsOf(eventId).first { it.id == breakId }
+            saved = saved - current
+            moveFrom(eventId, current.endsAt, current.startsAt - current.endsAt)
+            DomainResult.Success(sessionsOf(eventId))
+        }
+
+    private fun moveFrom(
+        eventId: EventId,
+        from: Instant,
+        by: Duration,
+    ) {
+        saved =
+            saved.map { session ->
+                when {
+                    session.eventId == eventId && session.startsAt >= from -> session.copy(startsAt = session.startsAt + by, endsAt = session.endsAt + by)
+                    else -> session
+                }
+            }
+    }
+
+    private fun breakSession(
+        id: SessionId,
+        eventId: EventId,
+        title: String,
+        startsAt: Instant,
+        endsAt: Instant,
+    ): Session =
+        Session(
+            id = id,
+            eventId = eventId,
+            title = title,
+            description = "",
+            format = SessionFormat.Break,
+            startsAt = startsAt,
+            endsAt = endsAt,
+            speakers = emptyList(),
+            room = null,
+            poll = null,
+        )
 
     private fun swap(
         earlier: Session,

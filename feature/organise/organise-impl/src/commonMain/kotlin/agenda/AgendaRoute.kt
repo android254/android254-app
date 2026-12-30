@@ -24,6 +24,7 @@ internal fun AgendaRoute(eventId: EventId) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
+    val breakSavedMessage = stringResource(Android254Strings.OrganiseBreakSaved)
     val removedMessage = stringResource(Android254Strings.OrganiseAgendaRemoved)
     val refusedMessage = stringResource(Android254Strings.OrganiseAgendaChanged)
     val failedMessage = stringResource(Android254Strings.OrganiseActionFailed)
@@ -33,6 +34,10 @@ internal fun AgendaRoute(eventId: EventId) {
         when (effect) {
             is AgendaEffect.Navigate -> {
                 navigator.push(effect.key)
+            }
+
+            AgendaEffect.BreakSaved -> {
+                toasts.show(ToastMessage(breakSavedMessage, ToastTone.Success))
             }
 
             AgendaEffect.Removed -> {

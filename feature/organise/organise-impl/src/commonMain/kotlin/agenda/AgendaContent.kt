@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.organise.impl.agenda
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
+import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.ListItem
@@ -86,7 +88,11 @@ internal fun AgendaContent(
     if (state.removing != null) {
         ConfirmDialog(
             title = stringResource(Android254Strings.OrganiseAgendaRemoveTitle),
-            body = stringResource(Android254Strings.OrganiseAgendaRemoveBody, state.removing.title),
+            body =
+                when (state.removing.isBreak) {
+                    true -> stringResource(Android254Strings.OrganiseBreakRemoveBody, state.removing.title)
+                    false -> stringResource(Android254Strings.OrganiseAgendaRemoveBody, state.removing.title)
+                },
             confirmLabel = stringResource(Android254Strings.OrganiseAgendaRemove),
             dismissLabel = stringResource(Android254Strings.OrganiseKeep),
             onConfirm = { onEvent(AgendaEvent.RemoveConfirmed) },
@@ -94,6 +100,7 @@ internal fun AgendaContent(
             destructive = true,
         )
     }
+    state.breakForm?.let { BreakSheet(form = it, onEvent = onEvent) }
 }
 
 @Composable
@@ -118,11 +125,25 @@ private fun AgendaList(
         }
     }
     if (state.open) {
-        Button(
-            text = stringResource(Android254Strings.OrganiseAgendaAdd),
-            onClick = { onEvent(AgendaEvent.AddClicked) },
-            enabled = state.changingId == null,
-        )
+        val breakTitle = stringResource(Android254Strings.OrganiseBreakUsualName)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+            verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8),
+        ) {
+            Button(
+                text = stringResource(Android254Strings.OrganiseAgendaAdd),
+                onClick = { onEvent(AgendaEvent.AddClicked) },
+                enabled = state.changingId == null,
+            )
+            if (state.items.isNotEmpty()) {
+                Button(
+                    text = stringResource(Android254Strings.OrganiseBreakAdd),
+                    onClick = { onEvent(AgendaEvent.AddBreakClicked(breakTitle)) },
+                    style = ButtonStyle.Outlined,
+                    enabled = state.changingId == null,
+                )
+            }
+        }
     }
 }
 
@@ -143,9 +164,9 @@ private fun AgendaRow(
             overline = item.time,
             supporting = (listOfNotNull(stringResource(formatLabel(item.format)), item.room) + item.speakers).joinToString(" · "),
             status = status.takeIf { changing },
-            onClick = openItem.takeIf { open && enabled && item.format != SessionFormat.Break },
+            onClick = openItem.takeIf { open && enabled && item.canOpen },
         )
-        if (open && enabled) {
+        if (open && enabled && item.canOpen) {
             OverflowMenuButton(items = item.menu(onEvent))
         }
     }

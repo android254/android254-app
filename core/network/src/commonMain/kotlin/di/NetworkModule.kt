@@ -44,6 +44,8 @@ import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSetti
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettingsImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
 import ke.kotlinke.android254.core.network.organiser.ChangeAgendaImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.ChangeBreaksImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPoster
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPosterImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatus
@@ -115,6 +117,7 @@ val networkModule: Module =
         singleOf(::GetEventUpdatesImpl) { bind<GetEventUpdates>() }
         singleOf(::SentEventUpdatesImpl) { bind<SentEventUpdates>() }
         singleOf(::ChangeAgendaImpl) { bind<ChangeAgenda>() }
+        singleOf(::ChangeBreaksImpl) { bind<ChangeBreaks>() }
         singleOf(::GetSavedSessionsImpl) { bind<GetSavedSessions>() }
         singleOf(::ChangeSavedSessionImpl) { bind<ChangeSavedSession>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }

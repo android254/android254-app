@@ -16,6 +16,7 @@ import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.events.SessionFormat
 import ke.kotlinke.android254.core.network.events.VenueDto
+import ke.kotlinke.android254.core.network.organiser.models.BreakFormDto
 import ke.kotlinke.android254.core.network.organiser.models.EventFormDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventStatusDto
@@ -231,6 +232,31 @@ class OrganiserContractTest {
             )
             assertEquals("key-1", sent[1].headers["Idempotency-Key"])
             assertEquals("""{"before":"ses_2"}""", (sent[4].body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+        }
+
+    @Test
+    fun `breaks have their own addresses`() =
+        runTest {
+            val breaks = ChangeBreaksImpl(replying("""{"items":[]}"""))
+
+            val replies =
+                listOf(
+                    breaks.add("evt_1", BreakFormDto("Tea break", minutes = 15, after = "ses_1"), "key-1"),
+                    breaks.update("evt_1", "ses_9", BreakFormDto("Lunch", minutes = 45)),
+                    breaks.remove("evt_1", "ses_9"),
+                )
+
+            assertEquals(List(3) { NetworkResult.Success(emptyList<SessionDto>()) }, replies)
+            assertEquals(
+                listOf(
+                    "POST /v1/organiser/events/evt_1/breaks",
+                    "PUT /v1/organiser/events/evt_1/breaks/ses_9",
+                    "DELETE /v1/organiser/events/evt_1/breaks/ses_9",
+                ),
+                sent.map { it.line() },
+            )
+            assertEquals("key-1", sent.first().headers["Idempotency-Key"])
+            assertEquals("""{"title":"Tea break","minutes":15,"after":"ses_1"}""", (sent.first().body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
         }
 
     private fun replying(

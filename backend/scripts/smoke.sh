@@ -1059,6 +1059,20 @@ call DELETE "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID" "$TOKEN"
 expect "DELETE a session removes it" 200 '[.items[].title] == ["Smoke keynote"]'
 call GET "/organiser/events/$MEETUP_ID/sessions" "$TOKEN"
 expect "GET the programme as its organiser lists it" 200 '(.items | length) == 1'
+call POST "/organiser/events/$MEETUP_ID/breaks" "$TOKEN" '{"title": "Smoke tea", "minutes": 5.5}'
+expect "POST a break needs whole minutes" 422 '.field == "minutes"'
+call POST "/organiser/events/$MEETUP_ID/breaks" "$BOLA_TOKEN" '{"title": "Smoke tea", "minutes": 10}'
+expect "POST a break as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST "/organiser/events/$MEETUP_ID/breaks" "$TOKEN" "{\"title\": \"Smoke tea\", \"minutes\": 10, \"after\": \"$OPENING_ID\"}" "break-$SUFFIX"
+expect "POST a break adds it after a session" 201 '[.items[].format] == ["TALK", "BREAK"] and .items[1].startsAt == .items[0].endsAt'
+BREAK_ID="$(jq -r '.items[1].id' <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/breaks" "$TOKEN" "{\"title\": \"Smoke tea\", \"minutes\": 10, \"after\": \"$OPENING_ID\"}" "break-$SUFFIX"
+expect "POST the same break again with the same key adds no second one" 201 '(.items | length) == 2'
+call PUT "/organiser/events/$MEETUP_ID/breaks/$BREAK_ID" "$TOKEN" '{"title": "Smoke lunch", "minutes": 15}'
+expect "PUT a break changes its name and length" 200 \
+  '.items[1] | .title == "Smoke lunch" and (.endsAt | sub("\\.[0-9]+"; "") | sub("\\+00:00"; "Z") | fromdate) - (.startsAt | sub("\\.[0-9]+"; "") | sub("\\+00:00"; "Z") | fromdate) == 900'
+call DELETE "/organiser/events/$MEETUP_ID/breaks/$BREAK_ID" "$TOKEN"
+expect "DELETE a break removes it" 200 '[.items[].title] == ["Smoke keynote"]'
 call DELETE "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN"
 expect "DELETE the last session leaves an empty programme" 200 '.items == []'
 

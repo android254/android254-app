@@ -4,6 +4,8 @@ import ke.kotlinke.android254.core.data.events.toDomain
 import ke.kotlinke.android254.core.data.events.toEntities
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionSpeakerDomain
@@ -11,6 +13,7 @@ import ke.kotlinke.android254.core.local.events.SessionSpeakerCrossRef
 import ke.kotlinke.android254.core.local.events.SessionSpeakerWithSpeaker
 import ke.kotlinke.android254.core.local.events.SessionWithSpeakers
 import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.organiser.models.BreakFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
@@ -38,6 +41,8 @@ internal fun SessionPlaceDomain.toDto(): SessionPlaceDto =
         is SessionPlaceDomain.Before -> SessionPlaceDto(before = other.value)
         is SessionPlaceDomain.After -> SessionPlaceDto(after = other.value)
     }
+
+internal fun BreakFormDomain.toDto(after: SessionId? = null): BreakFormDto = BreakFormDto(title = title, minutes = minutes, after = after?.value)
 
 private fun SessionSpeakerDomain.toDto(): SessionSpeakerDto =
     when (this) {

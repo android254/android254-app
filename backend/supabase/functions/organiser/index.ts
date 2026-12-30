@@ -24,6 +24,9 @@ serveEndpoints("organiser", [
   { method: "PUT", path: "/organiser/events/:eventId/sessions/:sessionId", handler: updateSession },
   { method: "DELETE", path: "/organiser/events/:eventId/sessions/:sessionId", handler: removeSession },
   { method: "POST", path: "/organiser/events/:eventId/sessions/:sessionId/place", handler: placeSession },
+  { method: "POST", path: "/organiser/events/:eventId/breaks", handler: addBreak },
+  { method: "PUT", path: "/organiser/events/:eventId/breaks/:breakId", handler: updateBreak },
+  { method: "DELETE", path: "/organiser/events/:eventId/breaks/:breakId", handler: removeBreak },
   { method: "PUT", path: "/organiser/events/:eventId/poster", handler: setPoster },
   { method: "DELETE", path: "/organiser/events/:eventId/poster", handler: clearPoster },
 ]);
@@ -286,6 +289,42 @@ async function placeSession(req: Request, { eventId, sessionId }: Params) {
     p_other_id: other,
     p_before: other === before,
   });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
+}
+
+async function readBreak(req: Request) {
+  const { title, minutes, after } = await readJson(req);
+  return {
+    fields: {
+      p_title: typeof title === "string" ? title : null,
+      p_minutes: Number.isInteger(minutes) && Math.abs(minutes as number) < 1_000 ? minutes : null,
+    },
+    after: typeof after === "string" ? after : null,
+  };
+}
+
+async function addBreak(req: Request, { eventId }: Params) {
+  const context = await requireManager(req, eventId);
+  return idempotent(req, context, async () => {
+    const { fields, after } = await readBreak(req);
+    const { error } = await context.client.rpc("add_break", { p_event_id: eventId, p_after_id: after, ...fields });
+    failOnOrganiser(error);
+    return programmeJson(context, eventId, 201);
+  });
+}
+
+async function updateBreak(req: Request, { eventId, breakId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { fields } = await readBreak(req);
+  const { error } = await context.client.rpc("update_break", { p_event_id: eventId, p_break_id: breakId, ...fields });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
+}
+
+async function removeBreak(req: Request, { eventId, breakId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { error } = await context.client.rpc("remove_break", { p_event_id: eventId, p_break_id: breakId });
   failOnOrganiser(error);
   return programmeJson(context, eventId);
 }
