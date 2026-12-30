@@ -193,6 +193,7 @@ internal object EventFixtures {
             status = EventStatus.Scheduled,
             sponsors = listOf(EventSponsor(sponsor = pwaniLabs, role = SponsorRole.Support)),
             coverImageUrl = null,
+            organisers = listOf(brian.summary()),
         )
 
     /** A study night with no capacity limit. */
@@ -212,6 +213,7 @@ internal object EventFixtures {
             status = EventStatus.Scheduled,
             sponsors = emptyList(),
             coverImageUrl = null,
+            organisers = listOf(brian.summary()),
         )
 
     /** An online clinic for the online chapter. It has a join link and no capacity. */
@@ -269,6 +271,7 @@ internal object EventFixtures {
             status = EventStatus.Scheduled,
             sponsors = emptyList(),
             coverImageUrl = null,
+            organisers = listOf(brian.summary()),
         )
 
     /** The February 2027 Nairobi meetup, which was cancelled. */
