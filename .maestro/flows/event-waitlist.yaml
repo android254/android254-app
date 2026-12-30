@@ -2,24 +2,10 @@ appId: ${APP_ID}
 ---
 # Set the "Waitlist promoted" RSVP fake through the debug menu, then shoot each seat state on event detail.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Waitlist promoted"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Waitlist promoted"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Waitlist promoted"
 
 # 01: Nairobi has fewer than 15% of seats left.
 - tapOn: "Events"

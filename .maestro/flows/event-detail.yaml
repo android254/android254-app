@@ -25,7 +25,17 @@ appId: ${APP_ID}
     timeout: 20000
 - assertVisible: "Event details"
 - assertVisible: "Westlands Tech Hub"
+- assertVisible: "You’re organising"
 - takeScreenshot: 01-event-detail-top
+
+# 04: the demo user organises this meetup, so there's a calendar button and no RSVP. It's numbered last so the other shots keep their names.
+- scrollUntilVisible:
+    element: "Add to calendar"
+    direction: DOWN
+    timeout: 90000
+- assertNotVisible: "RSVP for free"
+- takeScreenshot: 04-event-detail-organiser
+
 - scrollUntilVisible:
     element: "Twiga Cloud Services"
     direction: DOWN

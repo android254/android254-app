@@ -1,0 +1,32 @@
+# Views the app as a member and picks an RSVP scenario in the debug menu.
+#
+# Why as a member: the demo user organises the January meetup, and organisers see no RSVP button or seat badge there.
+#
+# Parameters (env):
+#   SCENARIO  the scenario's label in the debug menu, e.g. "Going".
+appId: ${APP_ID}
+---
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Debug menu"
+    direction: DOWN
+    timeout: 90000
+- tapOn: "Debug menu"
+- extendedWaitUntil:
+    visible: "View as"
+    timeout: 10000
+- tapOn: "Member"
+- scrollUntilVisible:
+    element: "No organiser badge.*"
+    direction: DOWN
+    timeout: 90000
+- scrollUntilVisible:
+    element: ${SCENARIO}
+    direction: DOWN
+    timeout: 90000
+- tapOn: ${SCENARIO}
+- scrollUntilVisible:
+    element: "Close"
+    direction: UP
+    timeout: 90000
+- tapOn: "Close"
