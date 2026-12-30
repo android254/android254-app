@@ -8,12 +8,14 @@ import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
+import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.ratings.RatingRepository
 import ke.kotlinke.android254.core.domain.ratings.models.MeetupRatingDomain
 import ke.kotlinke.android254.core.domain.ratings.models.RatingFormDomain
 import ke.kotlinke.android254.core.domain.ratings.models.prompt
+import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
@@ -756,6 +758,71 @@ class EventsViewModelTest {
             assertTrue(viewModel.state.value.roleKnown)
         }
 
+    private class PublishedLaterRepository(
+        private val delegate: FakeEventRepository,
+    ) : EventRepository by delegate {
+        var published: Event? = null
+
+        override suspend fun refresh(chapterId: ChapterId): DomainResult<Unit> {
+            published?.let(delegate::addEvent)
+            published = null
+            return delegate.refresh(chapterId)
+        }
+    }
+
+    @Test
+    fun `coming back shows a meetup published for today meanwhile`() =
+        runTest {
+            val repository = PublishedLaterRepository(FakeEventRepository(events = listOf(fourDaysOutEvent), sessions = emptyList()))
+            val viewModel = viewModel(repository)
+            runCurrent()
+            assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+
+            repository.published = todayEvent
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 24), viewModel.state.value.selectedDate)
+            assertTrue(
+                viewModel.state.value.windowEvents
+                    .any { it.id == todayEvent.id },
+            )
+        }
+
+    @Test
+    fun `coming back keeps the date the member chose`() =
+        runTest {
+            val repository = PublishedLaterRepository(FakeEventRepository(events = listOf(fourDaysOutEvent), sessions = emptyList()))
+            val viewModel = viewModel(repository)
+            runCurrent()
+            viewModel.onEvent(EventsEvent.SelectDate(LocalDate(2027, 1, 28)))
+
+            repository.published = todayEvent
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertEquals(LocalDate(2027, 1, 28), viewModel.state.value.selectedDate)
+            assertTrue(
+                viewModel.state.value.windowEvents
+                    .any { it.id == todayEvent.id },
+            )
+        }
+
+    @Test
+    fun `coming back offline keeps the list and shows no error`() =
+        runTest {
+            val conditions = FakeConditions()
+            val viewModel = viewModel(FakeEventRepository(events = listOf(fourDaysOutEvent), sessions = emptyList(), conditions = conditions))
+            runCurrent()
+
+            conditions.set(FakeConditionsState(offline = true))
+            viewModel.onEvent(EventsEvent.Resumed)
+            runCurrent()
+
+            assertFalse(viewModel.state.value.refreshFailed)
+            assertFalse(viewModel.state.value.refreshing)
+        }
+
     @Test
     fun `resuming as a guest does not read the profile again`() =
         runTest {
@@ -837,7 +904,7 @@ class EventsViewModelTest {
         }
 
     private fun viewModel(
-        repository: FakeEventRepository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()),
+        repository: EventRepository = FakeEventRepository(events = listOf(januaryEvent), sessions = emptyList()),
         rsvps: Map<EventId, Rsvp> = emptyMap(),
         session: FakeSession = FakeSession(),
         chapterConditions: FakeConditions = FakeConditions(),
