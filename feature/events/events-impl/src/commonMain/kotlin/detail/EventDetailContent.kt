@@ -84,7 +84,9 @@ import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.components.rememberCelebrationPlayback
 import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
+import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
+import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
 import ke.kotlinke.android254.core.ui.preview.ScreenPreviewWrapper
 import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
@@ -106,6 +108,8 @@ internal fun EventDetailContent(
     onEvent: (EventDetailEvent) -> Unit = {},
     onSessionClick: (SessionId) -> Unit = {},
     onShowTicket: () -> Unit = {},
+    savedSessionIds: Set<SessionId> = emptySet(),
+    onSaveSession: (SessionId) -> Unit = {},
     celebrationActionId: Long? = null,
 ) {
     Android254Scaffold(
@@ -147,6 +151,8 @@ internal fun EventDetailContent(
                     onEvent,
                     onSessionClick,
                     onShowTicket,
+                    savedSessionIds,
+                    onSaveSession,
                     celebrationActionId,
                 )
             }
@@ -161,6 +167,8 @@ private fun EventDetailBody(
     onEvent: (EventDetailEvent) -> Unit,
     onSessionClick: (SessionId) -> Unit,
     onShowTicket: () -> Unit,
+    savedSessionIds: Set<SessionId>,
+    onSaveSession: (SessionId) -> Unit,
     celebrationActionId: Long?,
 ) {
     val event = state.event
@@ -288,7 +296,12 @@ private fun EventDetailBody(
                     )
                     Text(stringResource(Android254Strings.EventDetailAgenda), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                     state.sessions.sortedBy { it.startsAt }.forEach { session ->
-                        EventAgendaCard(session, onClick = { onSessionClick(session.id) })
+                        EventAgendaCard(
+                            session = session,
+                            saved = session.id in savedSessionIds,
+                            onSave = { onSaveSession(session.id) },
+                            onClick = { onSessionClick(session.id) },
+                        )
                     }
                 }
             }
@@ -622,6 +635,8 @@ private fun SponsorFallback(
 @Composable
 private fun EventAgendaCard(
     session: Session,
+    saved: Boolean,
+    onSave: () -> Unit,
     onClick: () -> Unit,
 ) {
     val duration = (session.endsAt - session.startsAt).inWholeMinutes
@@ -694,7 +709,24 @@ private fun EventAgendaCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Android254Strings.EventDetailTalkDetails), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.weight(1f))
-                Icon(painterResource(Android254Icons.Bookmark), null, modifier = Modifier.size(Android254Theme.sizes.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconButton(
+                    icon =
+                        if (saved) {
+                            Android254Icons.BookmarkFilled
+                        } else {
+                            Android254Icons.Bookmark
+                        },
+                    contentDescription =
+                        stringResource(
+                            if (saved) {
+                                Android254Strings.SessionDetailSaved
+                            } else {
+                                Android254Strings.SessionDetailSave
+                            },
+                        ),
+                    onClick = onSave,
+                    selected = saved,
+                )
             }
         }
     }
@@ -846,6 +878,16 @@ private val sampleSessions =
         Session(SessionId("session-panel"), sampleEvent.id, "Testing shared Kotlin code", "Two people who test shared code on Android and iOS, and what breaks.", SessionFormat.Panel, Instant.parse("2027-01-24T07:00:00Z"), Instant.parse("2027-01-24T07:45:00Z"), listOf(sampleFaith, sampleJoseph), SAMPLE_HALL_A, null),
         Session(SessionId("session-on-device"), sampleEvent.id, "Running models on the phone", "What fits on a phone, what does not, and how to tell the difference.", SessionFormat.Talk, Instant.parse("2027-01-24T07:45:00Z"), Instant.parse("2027-01-24T08:15:00Z"), listOf(sampleJoseph), SAMPLE_HALL_A, null),
     )
+
+@Android254ComponentPreviews
+@Composable
+private fun EventAgendaCardPreview() =
+    ComponentPreviewWrapper {
+        Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+            EventAgendaCard(session = sampleSessions.first(), saved = true, onSave = {}, onClick = {})
+            EventAgendaCard(session = sampleSessions.last(), saved = false, onSave = {}, onClick = {})
+        }
+    }
 
 @Android254ScreenPreviews
 @Composable

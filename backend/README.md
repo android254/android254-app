@@ -171,6 +171,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
 | `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
 | `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
+| `me` | `GET /v1/me/saved-sessions` | `listMySavedSessions` | The IDs of the sessions the member saved |
+| `me` | `PUT` and `DELETE /v1/me/saved-sessions/{id}` | `saveSession`, `unsaveSession` | Saves or unsaves a session (`204`; saving twice is fine; an unknown session is `NOT_FOUND`) |
 | `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
 | `me` | `GET /v1/me/connections` | `listMyConnections` | The member's connections, newest first, paged; each nests the full `Member` |
 | `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED`, `CONNECTED` with `since`, `REQUEST_SENT` with `sentAt`, or `REQUEST_RECEIVED` with the `request`; an unknown or blocked member is `NOT_FOUND` |

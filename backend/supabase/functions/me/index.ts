@@ -53,6 +53,9 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/saved-jobs", handler: listMySavedJobs },
   { method: "PUT", path: "/me/saved-jobs/:id", handler: saveJob },
   { method: "DELETE", path: "/me/saved-jobs/:id", handler: unsaveJob },
+  { method: "GET", path: "/me/saved-sessions", handler: listMySavedSessions },
+  { method: "PUT", path: "/me/saved-sessions/:id", handler: saveSession },
+  { method: "DELETE", path: "/me/saved-sessions/:id", handler: unsaveSession },
   { method: "GET", path: "/me/connections", handler: listMyConnections },
   { method: "POST", path: "/me/connections", handler: connectByCode },
   { method: "GET", path: "/me/connections/:memberId", handler: getConnectionState },
@@ -226,6 +229,39 @@ async function unsaveJob(req: Request, { id }: Params) {
   const { error } = await client.from("saved_jobs").delete().eq("member_id", memberId).eq("job_id", id);
   failOn(error);
   return new Response(null, { status: 204 });
+}
+
+async function listMySavedSessions(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { data, error } = await client.from("saved_sessions").select("session_id").eq("member_id", memberId);
+  failOn(error);
+  return json({ items: (data ?? []).map((row: { session_id: string }) => row.session_id) });
+}
+
+async function saveSession(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  await requireSession(client, id);
+  const { error } = await client
+    .from("saved_sessions")
+    .upsert({ member_id: memberId, session_id: id }, { onConflict: "member_id,session_id", ignoreDuplicates: true });
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function unsaveSession(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  await requireSession(client, id);
+  const { error } = await client.from("saved_sessions").delete().eq("member_id", memberId).eq("session_id", id);
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function requireSession(client: MemberContext["client"], id: string) {
+  const { data, error } = await client.from("sessions").select("id").eq("id", id).maybeSingle();
+  failOn(error);
+  if (!data) {
+    throw notFound("No session with that ID.");
+  }
 }
 
 async function replaceMyTopics(req: Request) {

@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Saved sessions are kept on the server. Added the three `/v1/me/saved-sessions` endpoints.
 - **v0.1, draft (2026-12-30):** `Notification.type` gains `RATE_MEETUP`, sent when a meetup ends, and `NotificationTarget` gains `RATING`.
 - **v0.1, draft (2026-12-30):** `Notification.type` gains `RSVP_RECEIVED`, sent to a meetup's organisers, and `NotificationSettings` gains `rsvps`.
 - **v0.1, draft (2026-12-30):** `Venue.wifi` inside an event is `null` unless the caller is going or is an organiser. No shapes changed.
@@ -370,6 +371,9 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 | `GET /v1/events/{eventId}/attendees?cursor=&limit=` | **Token.** none | Paginated `MemberSummary`; order not set yet (open, see below) | `NOT_FOUND` (event), `UNAUTHORIZED` | None yet. **Open:** no repository method reads an event's attendees; the app only stores `goingCount` from the `Event` payload. |
 | `GET /v1/events/{eventId}/sessions` | **Public.** none | `{ "items": [ Session ] }`; ordered by `startsAt`, earliest first | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
 | `GET /v1/sessions/{id}` | **Public.** none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
+| `GET /v1/me/saved-sessions` | **Token.** none | `{ "items": [ "ses_01" ] }` (session IDs); unordered | `UNAUTHORIZED` | `SavedSessionRepository.savedSessionIds` |
+| `PUT /v1/me/saved-sessions/{id}` | **Token.** none | `204`, also when it's already saved | `NOT_FOUND` | `SavedSessionRepository.setSaved(id, true)` |
+| `DELETE /v1/me/saved-sessions/{id}` | **Token.** none | `204` | `NOT_FOUND` | `SavedSessionRepository.setSaved(id, false)` |
 
 **Open:** Whether the app needs `GET /v1/events/{eventId}/attendees` at all. No payload gives the app an event's attendees to store, so the `Event.attendees` preview has no source yet. The endpoint is a proposal for the backend to confirm or drop.
 
