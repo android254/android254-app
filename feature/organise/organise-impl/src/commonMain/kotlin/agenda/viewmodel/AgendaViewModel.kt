@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
+import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.stageAt
@@ -22,7 +23,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalUuidApi::class)
 internal class AgendaViewModel(
     private val eventId: EventId,
     private val agenda: AgendaRepository,
@@ -30,6 +34,7 @@ internal class AgendaViewModel(
     private val clock: Clock,
 ) : Android254ViewModel<AgendaUiState, AgendaEvent, AgendaEffect>(AgendaUiState()) {
     private var stage = EventStageDomain.Upcoming
+    private var requestKey = Uuid.random().toString()
 
     override fun onEvent(event: AgendaEvent) {
         when (event) {
@@ -41,7 +46,68 @@ internal class AgendaViewModel(
             is AgendaEvent.RemoveClicked -> setState { copy(removing = items.firstOrNull { it.id == event.id }) }
             AgendaEvent.RemoveDismissed -> setState { copy(removing = null) }
             AgendaEvent.RemoveConfirmed -> remove()
+            is AgendaEvent.AddBreakClicked -> openNewBreak(event.title)
+            is AgendaEvent.BreakChanged -> changeBreak(event.form)
+            AgendaEvent.BreakSaveClicked -> saveBreak()
+            AgendaEvent.BreakDismissed -> setState { copy(breakForm = breakForm?.takeIf { it.saving }) }
         }
+    }
+
+    private fun openNewBreak(title: String) {
+        val items = state.value.items
+        val places =
+            listOfNotNull(BreakPlace(after = null, title = null).takeIf { items.firstOrNull()?.startsLater == true }) +
+                items.filter { it.breakFits }.map { BreakPlace(after = it.id, title = it.title) }
+        val usual = places.firstOrNull { it.after != null } ?: return
+        changeBreak(BreakForm(title = title, after = usual.after, places = places))
+    }
+
+    private fun changeBreak(form: BreakForm) {
+        if (state.value.breakForm?.saving == true) {
+            return
+        }
+        requestKey = Uuid.random().toString()
+        setState { copy(breakForm = form.copy(title = form.title.take(BREAK_TITLE_MAX), problem = null)) }
+    }
+
+    private fun saveBreak() {
+        val form = state.value.breakForm?.takeIf { it.canSave } ?: return
+        setState { copy(breakForm = form.copy(saving = true, problem = null)) }
+        viewModelScope.launch {
+            push(form)
+                .onSuccess { sessions ->
+                    setState { copy(breakForm = null) }
+                    show(sessions)
+                    sendEffect(AgendaEffect.BreakSaved)
+                }.onFailure { error -> refuseBreak(form, error) }
+        }
+    }
+
+    private suspend fun push(form: BreakForm): DomainResult<List<Session>> {
+        val details = BreakFormDomain(title = form.title.trim(), minutes = form.minutes)
+        return when (form.id) {
+            null -> agenda.addBreak(eventId, details, form.after?.let(::SessionId), requestKey)
+            else -> agenda.updateBreak(eventId, SessionId(form.id), details)
+        }
+    }
+
+    private fun refuseBreak(
+        form: BreakForm,
+        error: DomainError,
+    ) {
+        if (error.isOutOfDate()) {
+            setState { copy(breakForm = null) }
+            sendEffect(AgendaEffect.ChangeRefused)
+            load()
+            return
+        }
+        val problem =
+            when (error) {
+                DomainError.Network -> BreakProblem.Offline
+                is DomainError.Validation -> BreakProblem.NotAccepted
+                else -> BreakProblem.Failed
+            }
+        setState { copy(breakForm = form.copy(saving = false, problem = problem)) }
     }
 
     private fun load() {
@@ -66,8 +132,13 @@ internal class AgendaViewModel(
     }
 
     private fun openItem(id: String) {
-        val isSession = state.value.items.any { it.id == id && it.format != SessionFormat.Break }
-        if (isSession && state.value.open && state.value.changingId == null) {
+        val item = state.value.items.firstOrNull { it.id == id }
+        if (item == null || !item.canOpen || !state.value.open || state.value.changingId != null) {
+            return
+        }
+        if (item.isBreak) {
+            changeBreak(BreakForm(id = id, title = item.title, minutes = item.minutes))
+        } else {
             sendEffect(AgendaEffect.Navigate(SessionFormKey(eventId.value, id)))
         }
     }
@@ -89,7 +160,12 @@ internal class AgendaViewModel(
     private fun remove() {
         val item = state.value.removing ?: return
         setState { copy(removing = null) }
-        change(item.id, onDone = { sendEffect(AgendaEffect.Removed) }) { agenda.remove(eventId, SessionId(item.id)) }
+        change(item.id, onDone = { sendEffect(AgendaEffect.Removed) }) {
+            when (item.isBreak) {
+                true -> agenda.removeBreak(eventId, SessionId(item.id))
+                false -> agenda.remove(eventId, SessionId(item.id))
+            }
+        }
     }
 
     private fun change(
@@ -108,20 +184,18 @@ internal class AgendaViewModel(
                     onDone()
                 }.onFailure { error ->
                     setState { copy(changingId = null) }
-                    when (error) {
-                        is DomainError.Conflict, DomainError.NotFound, DomainError.Forbidden -> {
-                            sendEffect(AgendaEffect.ChangeRefused)
-                            load()
-                        }
-
-                        else -> {
-                            sendEffect(AgendaEffect.ChangeFailed(offline = error == DomainError.Network))
-                        }
+                    if (error.isOutOfDate()) {
+                        sendEffect(AgendaEffect.ChangeRefused)
+                        load()
+                    } else {
+                        sendEffect(AgendaEffect.ChangeFailed(offline = error == DomainError.Network))
                     }
                 }
         }
     }
 }
+
+private fun DomainError.isOutOfDate(): Boolean = this is DomainError.Conflict || this == DomainError.NotFound || this == DomainError.Forbidden
 
 private fun List<Session>.toAgendaItems(now: Instant): List<AgendaItem> =
     mapIndexed { index, session ->
@@ -132,7 +206,11 @@ private fun List<Session>.toAgendaItems(now: Instant): List<AgendaItem> =
             format = session.format,
             room = session.room,
             speakers = session.speakers.map { it.name },
+            minutes = (session.endsAt - session.startsAt).inWholeMinutes.toInt(),
             canMoveUp = index > 0 && this[index - 1].startsAt > now,
             canMoveDown = index < lastIndex && session.startsAt > now,
+            canOpen = session.format != SessionFormat.Break || session.endsAt > now,
+            startsLater = session.startsAt > now,
+            breakFits = getOrNull(index + 1)?.let { it.startsAt > now } ?: true,
         )
     }

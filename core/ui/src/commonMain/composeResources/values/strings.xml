@@ -1213,6 +1213,17 @@
     <string name="organise_agenda_remove_body">“%1$s” will be gone for good.</string>
     <string name="organise_agenda_removed">Removed from the agenda</string>
     <string name="organise_agenda_changed">Someone else changed the agenda, or this has started already. Here’s the latest.</string>
+    <string name="organise_break_add">Add a break</string>
+    <string name="organise_break_edit">Edit break</string>
+    <string name="organise_break_usual_name">Tea break</string>
+    <string name="organise_break_name">Name</string>
+    <string name="organise_break_length">How long</string>
+    <string name="organise_break_minutes">%1$d min</string>
+    <string name="organise_break_after">Goes after</string>
+    <string name="organise_break_first">The start, before everything</string>
+    <string name="organise_break_note">Everything after it moves to fit. If it no longer fits, the meetup ends later.</string>
+    <string name="organise_break_remove_body">“%1$s” will be gone for good, and everything after it moves earlier.</string>
+    <string name="organise_break_saved">Break saved. The times are up to date.</string>
     <string name="organise_session_new">New session</string>
     <string name="organise_session_edit">Edit session</string>
     <string name="organise_session_description">Description (optional)</string>

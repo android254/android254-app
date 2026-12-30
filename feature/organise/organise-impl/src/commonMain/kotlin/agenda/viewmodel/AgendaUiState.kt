@@ -11,6 +11,7 @@ internal data class AgendaUiState(
     val items: List<AgendaItem> = emptyList(),
     val changingId: String? = null,
     val removing: AgendaItem? = null,
+    val breakForm: BreakForm? = null,
 )
 
 internal data class AgendaItem(
@@ -20,9 +21,40 @@ internal data class AgendaItem(
     val format: SessionFormat,
     val room: String?,
     val speakers: List<String>,
+    val minutes: Int = 0,
     val canMoveUp: Boolean = false,
     val canMoveDown: Boolean = false,
+    val canOpen: Boolean = true,
+    val startsLater: Boolean = true,
+    val breakFits: Boolean = false,
+) {
+    val isBreak: Boolean get() = format == SessionFormat.Break
+}
+
+internal val BREAK_LENGTHS = listOf(5, 10, 15, 20, 30, 45, 60, 90)
+
+internal const val BREAK_TITLE_MIN = 3
+internal const val BREAK_TITLE_MAX = 120
+
+internal data class BreakForm(
+    val id: String? = null,
+    val title: String,
+    val minutes: Int = 15,
+    val after: String? = null,
+    val places: List<BreakPlace> = emptyList(),
+    val saving: Boolean = false,
+    val problem: BreakProblem? = null,
+) {
+    val lengths: List<Int> get() = (BREAK_LENGTHS + minutes).distinct().sorted()
+    val canSave: Boolean get() = !saving && title.trim().length >= BREAK_TITLE_MIN
+}
+
+internal data class BreakPlace(
+    val after: String?,
+    val title: String?,
 )
+
+internal enum class BreakProblem { Offline, Failed, NotAccepted }
 
 internal sealed interface AgendaEvent {
     data object Opened : AgendaEvent
@@ -50,6 +82,18 @@ internal sealed interface AgendaEvent {
     data object RemoveConfirmed : AgendaEvent
 
     data object RemoveDismissed : AgendaEvent
+
+    data class AddBreakClicked(
+        val title: String,
+    ) : AgendaEvent
+
+    data class BreakChanged(
+        val form: BreakForm,
+    ) : AgendaEvent
+
+    data object BreakSaveClicked : AgendaEvent
+
+    data object BreakDismissed : AgendaEvent
 }
 
 internal sealed interface AgendaEffect {
@@ -58,6 +102,8 @@ internal sealed interface AgendaEffect {
     ) : AgendaEffect
 
     data object Removed : AgendaEffect
+
+    data object BreakSaved : AgendaEffect
 
     data object ChangeRefused : AgendaEffect
 

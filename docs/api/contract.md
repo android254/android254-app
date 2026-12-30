@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Organisers add breaks to their meetup's agenda. Added the three `/v1/organiser/events/{id}/breaks` endpoints and `BreakForm`.
 - **v0.1, draft (2026-12-30):** Organisers manage their meetup's sessions. Added the five `/v1/organiser/events/{id}/sessions` endpoints and `SessionForm`.
 - **v0.1, draft (2026-12-30):** Organisers can send updates about their meetup. Added `GET /v1/events/{id}/updates` and `GET` and `POST /v1/organiser/events/{id}/updates`. `Notification.type` gains `EVENT_UPDATE`, and `ManagedEvent` gains `canRun`.
 - **v0.1, draft (2026-12-30):** Saved sessions are kept on the server. Added the three `/v1/me/saved-sessions` endpoints.
@@ -530,6 +531,9 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 | `PUT /v1/organiser/events/{id}/sessions/{sessionId}` | `SessionForm` | The whole agenda | The same, and `NOT_FOUND` |
 | `DELETE /v1/organiser/events/{id}/sessions/{sessionId}` | none | The whole agenda | `FORBIDDEN`, `CONFLICT`, `NOT_FOUND` |
 | `POST /v1/organiser/events/{id}/sessions/{sessionId}/place` | `{ "before": "ses_1" }` or `{ "after": "ses_1" }`, naming the session next to it | The whole agenda, with the two swapped. Sending it again changes nothing. | `FORBIDDEN`, `CONFLICT` (not next to each other any more, or the earlier one has started), `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/breaks` | `BreakForm`, with an `Idempotency-Key` header | `201` with the whole agenda | `VALIDATION_FAILED` (`title`, `minutes`), `FORBIDDEN`, `CONFLICT` (cancelled or ended, or what follows has started), `NOT_FOUND` |
+| `PUT /v1/organiser/events/{id}/breaks/{breakId}` | `BreakForm`; `after` is ignored | The whole agenda | The same; `CONFLICT` also once the break is over |
+| `DELETE /v1/organiser/events/{id}/breaks/{breakId}` | none | The whole agenda | `FORBIDDEN`, `CONFLICT`, `NOT_FOUND` |
 | `PUT /v1/organiser/events/{id}/poster` | The image itself, JPEG, PNG or WebP, up to 2 MB | `ManagedEvent` with its new `coverImageUrl` | `VALIDATION_FAILED` (`poster`) |
 | `DELETE /v1/organiser/events/{id}/poster` | none | `ManagedEvent` with no poster | |
 
@@ -584,6 +588,12 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 - `format` is `TALK`, `PANEL`, `WORKSHOP` or `LIGHTNING`. `description` may be empty and `room` may be `null`.
 - **Times:** a session starts once doors are open and ends by the meetup's `endsAt`. Two can't be on at once: that is `VALIDATION_FAILED` with the field `overlap`, and the message names the other one.
 - **Speakers:** up to 10, in order. Each is a speaker already listed (`speakerId`), a member (`memberId`), or anyone else by `name`, up to 80 characters, with an optional `headline`.
+
+`BreakForm` is `{ "title": "Tea break", "minutes": 15, "after": "ses_1" }`. A break is a `Session` whose `format` is `BREAK`, and `sessionCount` leaves it out.
+
+- `minutes` is 5 to 180. `after` is what the break follows. Without it, the break comes first.
+- **What comes later:** adding or lengthening a break uses up the gap after it, then moves everything later by the rest. Shortening or removing one moves everything later forward, never to before now. When the last item no longer fits, the meetup's `endsAt` moves to its end.
+- A break is moved with the same `place` endpoint as a session.
 
 ### Calendar feed
 

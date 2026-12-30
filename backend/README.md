@@ -165,6 +165,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `organiser` | `POST /v1/organiser/events/{id}/sessions` | `addSession` | Adds a session (`201`); the meetup's own organisers only; needs `Idempotency-Key` |
 | `organiser` | `PUT`, `DELETE /v1/organiser/events/{id}/sessions/{sessionId}` | `updateSession`, `removeSession` | Changes or removes one |
 | `organiser` | `POST /v1/organiser/events/{id}/sessions/{sessionId}/place` | `placeSession` | Swaps it with the one before or after it |
+| `organiser` | `POST /v1/organiser/events/{id}/breaks` | `addBreak` | Adds a break and moves what comes later (`201`); needs `Idempotency-Key` |
+| `organiser` | `PUT`, `DELETE /v1/organiser/events/{id}/breaks/{breakId}` | `updateBreak`, `removeBreak` | Changes or removes one, and moves what comes later |
 | `events` | `POST /v1/events/{id}/check-ins` | `checkInAttendee` | Checks someone in from their QR code or typed code; organisers only |
 | `events` | `POST /v1/events/{id}/check-ins/undo` | `undoCheckIn` | Takes back the latest check-in; organisers only |
 | `events` | `GET /v1/events/{id}/check-ins/recent` | `listRecentCheckIns` | Who arrived, newest first, paged; organisers only |
@@ -273,6 +275,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - Nobody writes `sessions`, `speakers` or `session_speakers` directly. `save_session`, `remove_session` and `place_session` do, after `programme_event_for_update(event_id)` locks the meetup and checks that the caller is its own organiser.
   - A member who speaks has one `speakers` row, used by every session. A speaker added this way is removed when their last session goes.
   - `move_sessions_with_event` moves the sessions when a meetup's start changes.
+- `migrations/20261230200000_meetup_breaks.sql` adds breaks with `add_break`, `update_break` and `remove_break`. `move_later_sessions(event_id, from, by)` moves everything from a time on, and lets the meetup end later when it no longer fits. Use it for anything that shifts the agenda.
 - `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
   - It is separate from `members` because members can update their own profile. They can't change `organisers`, and since `migrations/20261219183703_organisers_own_row.sql` an organiser can read only their own row. So `isOrganiser` is always `false` on someone else's profile.
   - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.

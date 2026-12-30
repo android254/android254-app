@@ -23,6 +23,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class AgendaViewModelTest {
@@ -115,15 +116,104 @@ class AgendaViewModelTest {
         }
 
     @Test
-    fun `a session opens its form and a break doesn't`() =
+    fun `a session opens its form`() =
         runTest {
             val viewModel = opened()
 
-            viewModel.onEvent(AgendaEvent.ItemClicked(tea.id.value))
             viewModel.onEvent(AgendaEvent.ItemClicked(panel.id.value))
 
             assertEquals(AgendaEffect.Navigate(SessionFormKey(eventId.value, panel.id.value)), viewModel.effects.flow.first())
         }
+
+    @Test
+    fun `a break is added after what was picked and the rest moves`() =
+        runTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.AddBreakClicked("Lunch"))
+            viewModel.editBreak { copy(minutes = 30, after = panel.id.value) }
+
+            viewModel.onEvent(AgendaEvent.BreakSaveClicked)
+
+            assertEquals(AgendaEffect.BreakSaved, viewModel.effects.flow.first())
+            assertNull(viewModel.state.value.breakForm)
+            assertEquals(listOf(opening.title, tea.title, panel.title, "Lunch", closing.title), viewModel.titles())
+            assertEquals(closing.startsAt + 30.minutes, agenda.sessionsOf(eventId).last().startsAt)
+        }
+
+    @Test
+    fun `a break can go anywhere before the meetup and only later during it`() =
+        runTest {
+            assertEquals(listOf(null, opening.title, tea.title, panel.title, closing.title), places())
+            now = panel.startsAt
+
+            assertEquals(listOf<String?>(panel.title, closing.title), places())
+        }
+
+    @Test
+    fun `changing a break moves what comes after it`() =
+        runTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.ItemClicked(tea.id.value))
+            assertEquals(
+                15,
+                viewModel.state.value.breakForm
+                    ?.minutes,
+            )
+
+            viewModel.editBreak { copy(minutes = 20) }
+            viewModel.onEvent(AgendaEvent.BreakSaveClicked)
+
+            assertEquals(panel.startsAt + 5.minutes, agenda.sessionsOf(eventId).first { it.id == panel.id }.startsAt)
+        }
+
+    @Test
+    fun `removing a break closes its gap`() =
+        runTest {
+            val viewModel = opened()
+
+            viewModel.onEvent(AgendaEvent.RemoveClicked(tea.id.value))
+            viewModel.onEvent(AgendaEvent.RemoveConfirmed)
+
+            assertEquals(opening.endsAt, agenda.sessionsOf(eventId).first { it.id == panel.id }.startsAt)
+        }
+
+    @Test
+    fun `a break that is over can't be changed`() =
+        runTest {
+            now = panel.startsAt
+            val viewModel = opened()
+
+            viewModel.onEvent(AgendaEvent.ItemClicked(tea.id.value))
+
+            assertNull(viewModel.state.value.breakForm)
+        }
+
+    @Test
+    fun `a break that couldn't be saved stays open`() =
+        runTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.AddBreakClicked("Lunch"))
+            conditions.set(FakeConditionsState(offline = true))
+
+            viewModel.onEvent(AgendaEvent.BreakSaveClicked)
+
+            val form = viewModel.state.value.breakForm
+            assertEquals(BreakProblem.Offline, form?.problem)
+            assertEquals("Lunch", form?.title)
+            assertEquals(true, form?.canSave)
+        }
+
+    private fun places(): List<String?> =
+        opened()
+            .apply { onEvent(AgendaEvent.AddBreakClicked("Lunch")) }
+            .state.value.breakForm
+            ?.places
+            .orEmpty()
+            .map { it.title }
+
+    private fun AgendaViewModel.editBreak(change: BreakForm.() -> BreakForm) {
+        onEvent(AgendaEvent.BreakChanged(checkNotNull(state.value.breakForm).change()))
+    }
 
     @Test
     fun `an ended meetup's agenda can't be changed`() =

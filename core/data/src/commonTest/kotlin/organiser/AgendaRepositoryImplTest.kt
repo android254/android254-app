@@ -8,6 +8,7 @@ import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.ids.SpeakerId
+import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionSpeakerDomain
@@ -21,6 +22,8 @@ import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.events.SessionFormat
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
+import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.models.BreakFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
@@ -38,7 +41,7 @@ class AgendaRepositoryImplTest : RobolectricTests() {
     private val database = inMemoryDatabase()
     private val eventId = EventId("evt_1")
     private var reply: NetworkResult<List<SessionDto>> = NetworkResult.Success(listOf(session("ses_1", "Opening talk")))
-    private val repository = AgendaRepositoryImpl(Replying { reply }, database.eventDao(), database.sessionDao())
+    private val repository = AgendaRepositoryImpl(Replying { reply }, ReplyingToBreaks { reply }, database.eventDao(), database.sessionDao())
     private val form =
         SessionFormDomain(
             title = "Opening talk",
@@ -72,6 +75,18 @@ class AgendaRepositoryImplTest : RobolectricTests() {
                     ?.map { it.name },
             )
             assertEquals(listOf("Opening talk"), cachedTitles())
+        }
+
+    @Test
+    fun aBreakMovesTheTimesOnTheMeetupsPage() =
+        runTest {
+            database.eventDao().upsertEvent(event().toGraph())
+            repository.agenda(eventId)
+            reply = NetworkResult.Success(listOf(session("ses_1", "Opening talk"), session("ses_2", "Tea break")))
+
+            repository.addBreak(eventId, BreakFormDomain("Tea break", minutes = 15), SessionId("ses_1"), "key-1")
+
+            assertEquals(listOf("Opening talk", "Tea break"), cachedTitles())
         }
 
     @Test
@@ -165,6 +180,27 @@ class AgendaRepositoryImplTest : RobolectricTests() {
         id: String,
         name: String,
     ) = SpeakerDto(id = id, name = name, headline = null, company = null, avatarUrl = null, bio = null, memberId = null)
+
+    private class ReplyingToBreaks(
+        private val reply: () -> NetworkResult<List<SessionDto>>,
+    ) : ChangeBreaks {
+        override suspend fun add(
+            eventId: String,
+            body: BreakFormDto,
+            idempotencyKey: String,
+        ) = reply()
+
+        override suspend fun update(
+            eventId: String,
+            breakId: String,
+            body: BreakFormDto,
+        ) = reply()
+
+        override suspend fun remove(
+            eventId: String,
+            breakId: String,
+        ) = reply()
+    }
 
     private class Replying(
         private val reply: () -> NetworkResult<List<SessionDto>>,
