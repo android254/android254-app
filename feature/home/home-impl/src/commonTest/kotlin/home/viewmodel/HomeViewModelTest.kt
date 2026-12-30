@@ -85,6 +85,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private val MORNING_IN_NAIROBI = Instant.parse("2026-12-01T05:00:00Z")
@@ -590,6 +591,58 @@ class HomeViewModelTest {
                     ?.title,
             )
         }
+
+    @Test
+    fun `a scan shows on Home while it is open`() =
+        runTest {
+            assertEquals(eat(23, 9, 41), checkInTimeAfterAScan { onEvent(HomeEvent.Resumed) })
+        }
+
+    @Test
+    fun `a scan shows on Home after a refresh that failed`() =
+        runTest {
+            assertEquals(eat(23, 9, 41), checkInTimeAfterAScan(failures = 1) { onEvent(HomeEvent.Resumed) })
+        }
+
+    @Test
+    fun `Home does not look for a scan while it is closed or offline`() =
+        runTest {
+            assertNull(
+                checkInTimeAfterAScan {
+                    onEvent(HomeEvent.Resumed)
+                    onEvent(HomeEvent.Paused)
+                },
+            )
+            assertNull(checkInTimeAfterAScan(connectivity = FakeConnectivityMonitor(initial = false)) { onEvent(HomeEvent.Resumed) })
+        }
+
+    private fun TestScope.checkInTimeAfterAScan(
+        connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
+        failures: Int = 0,
+        open: HomeViewModel.() -> Unit,
+    ): Instant? {
+        val ticket = MutableStateFlow<DomainResult<Ticket>>(DomainResult.Success(Fixtures.meTicket))
+        val scanned = DomainResult.Success(Fixtures.meTicket.copy(checkedInAt = eat(23, 9, 41)))
+        var scannedYet = false
+        var failuresLeft = failures
+        val rsvps =
+            StubRsvpRepository(FakeRsvpRepository(FakeSession()), ticket) {
+                when {
+                    !scannedYet -> ticket.value
+                    failuresLeft-- > 0 -> DomainResult.Failure(DomainError.Network)
+                    else -> scanned.also { ticket.value = it }
+                }
+            }
+        val viewModel = eventDayViewModel(eat(23, 9, 41), connectivity = connectivity, rsvps = rsvps)
+        runCurrent()
+        viewModel.open()
+        runCurrent()
+        scannedYet = true
+        advanceTimeBy(11.seconds)
+        viewModel.onEvent(HomeEvent.Paused)
+        val day = assertNotNull(viewModel.state.value.eventDay)
+        return assertNotNull(day.ticket).checkedInAt
+    }
 
     @Test
     fun `a failed ticket read keeps the ticket shown and a missing ticket clears it`() =
@@ -1255,8 +1308,11 @@ class HomeViewModelTest {
     private class StubRsvpRepository(
         private val delegate: RsvpRepository,
         private val ticket: Flow<DomainResult<Ticket>>,
+        private val onRefresh: () -> DomainResult<Ticket> = { DomainResult.Failure(DomainError.Network) },
     ) : RsvpRepository by delegate {
         override fun observeTicket(eventId: EventId): Flow<DomainResult<Ticket>> = ticket
+
+        override suspend fun refreshTicket(eventId: EventId): DomainResult<Ticket> = onRefresh()
     }
 
     private class StubEventRepository(
