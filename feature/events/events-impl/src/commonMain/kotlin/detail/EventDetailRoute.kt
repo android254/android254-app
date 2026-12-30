@@ -23,6 +23,9 @@ import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEffect
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsEffect
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsEvent
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsViewModel
 import ke.kotlinke.android254.feature.organise.api.ManageMeetupKey
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -33,6 +36,8 @@ internal fun EventDetailRoute(eventId: String) {
     val id = EventId(eventId)
     val viewModel: EventDetailViewModel = koinViewModel(key = id.value) { parametersOf(id) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val savedSessionsViewModel: SavedSessionsViewModel = koinViewModel()
+    val savedSessions by savedSessionsViewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
     val notificationPermission = rememberNotificationPermission()
@@ -41,6 +46,7 @@ internal fun EventDetailRoute(eventId: String) {
     val calendarFailedMessage = stringResource(Android254Strings.EventDetailCalendarFailed)
     val waitlistPromotedMessage = stringResource(Android254Strings.EventDetailWaitlistPromoted)
     val viewTicketLabel = stringResource(Android254Strings.EventDetailViewTicket)
+    val saveFailedMessage = stringResource(Android254Strings.SessionDetailToastSaveFailed)
 
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
     LifecycleResumeEffect(viewModel) {
@@ -89,6 +95,12 @@ internal fun EventDetailRoute(eventId: String) {
         }
     }
 
+    CollectEffects(savedSessionsViewModel.effects) { effect ->
+        when (effect) {
+            SavedSessionsEffect.SaveFailed -> toasts.show(ToastMessage(saveFailedMessage, tone = ToastTone.Error))
+        }
+    }
+
     EventDetailContent(
         state = state,
         onBack = { navigator.goBack() },
@@ -96,6 +108,8 @@ internal fun EventDetailRoute(eventId: String) {
         onEvent = viewModel::onEvent,
         onSessionClick = { navigator.push(SessionDetailKey(it.value)) },
         onShowTicket = { navigator.push(TicketKey(id.value)) },
+        savedSessionIds = savedSessions.savedIds,
+        onSaveSession = { savedSessionsViewModel.onEvent(SavedSessionsEvent.SaveToggled(it)) },
         celebrationActionId = celebrationActionId.takeIf { it > 0L },
     )
 }

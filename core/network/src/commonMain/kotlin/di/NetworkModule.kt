@@ -22,7 +22,11 @@ import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionReque
 import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequestsImpl
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequestImpl
+import ke.kotlinke.android254.core.network.events.ChangeSavedSession
+import ke.kotlinke.android254.core.network.events.ChangeSavedSessionImpl
 import ke.kotlinke.android254.core.network.events.EventsApi
+import ke.kotlinke.android254.core.network.events.GetSavedSessions
+import ke.kotlinke.android254.core.network.events.GetSavedSessionsImpl
 import ke.kotlinke.android254.core.network.events.KtorEventsApi
 import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTarget
 import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTargetImpl
@@ -102,6 +106,8 @@ val networkModule: Module =
         singleOf(::RemoveDeviceImpl) { bind<RemoveDevice>() }
         singleOf(::GetNotificationSettingsImpl) { bind<GetNotificationSettings>() }
         singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
+        singleOf(::GetSavedSessionsImpl) { bind<GetSavedSessions>() }
+        singleOf(::ChangeSavedSessionImpl) { bind<ChangeSavedSession>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }
         singleOf(::GetMyActivityImpl) { bind<GetMyActivity>() }
         singleOf(::GetConnectionRequestsImpl) { bind<GetConnectionRequests>() }

@@ -386,6 +386,21 @@ expect "DELETE /me/saved-jobs with an unknown job is not found" 404 '.code == "N
 call GET /me/saved-jobs "$TOKEN"
 expect "GET /me/saved-jobs is empty after unsaving" 200 '.items == []'
 
+call GET /me/saved-sessions "$GUEST_TOKEN"
+expect "GET saved sessions as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call PUT /me/saved-sessions/ses_next_opening "$TOKEN"
+expect "PUT /me/saved-sessions saves a session" 204 '. == null'
+call PUT /me/saved-sessions/ses_next_opening "$TOKEN"
+expect "PUT /me/saved-sessions twice is fine" 204 '. == null'
+call PUT /me/saved-sessions/ses_nope "$TOKEN"
+expect "PUT /me/saved-sessions with an unknown session is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/saved-sessions "$TOKEN"
+expect "GET /me/saved-sessions lists the saved session IDs" 200 '.items == ["ses_next_opening"]'
+call DELETE /me/saved-sessions/ses_next_opening "$TOKEN"
+expect "DELETE /me/saved-sessions unsaves the session" 204 '. == null'
+call GET /me/saved-sessions "$TOKEN"
+expect "GET /me/saved-sessions is empty after unsaving" 200 '.items == []'
+
 KEY="smoke-$SUFFIX"
 idempotent_call() {
   local method="$1" path="$2"

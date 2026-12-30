@@ -83,12 +83,43 @@ class AppPreferences(
                 } else {
                     current - id
                 }
+            preferences[UNSENT_SESSION_IDS_KEY] = preferences[UNSENT_SESSION_IDS_KEY].orEmpty() + id
+        }
+    }
+
+    val unsentSessionIds: Flow<Set<String>> = dataStore.data.map { preferences -> preferences[UNSENT_SESSION_IDS_KEY].orEmpty() }
+
+    suspend fun setSessionSent(
+        id: String,
+        saved: Boolean,
+    ) {
+        dataStore.edit { preferences ->
+            if ((id in preferences[SAVED_SESSION_IDS_KEY].orEmpty()) == saved) {
+                preferences[UNSENT_SESSION_IDS_KEY] = preferences[UNSENT_SESSION_IDS_KEY].orEmpty() - id
+            }
+        }
+    }
+
+    suspend fun removeSession(id: String) {
+        dataStore.edit { preferences ->
+            preferences[SAVED_SESSION_IDS_KEY] = preferences[SAVED_SESSION_IDS_KEY].orEmpty() - id
+            preferences[UNSENT_SESSION_IDS_KEY] = preferences[UNSENT_SESSION_IDS_KEY].orEmpty() - id
+        }
+    }
+
+    suspend fun replaceSentSessions(ids: Set<String>) {
+        dataStore.edit { preferences ->
+            val unsent = preferences[UNSENT_SESSION_IDS_KEY].orEmpty()
+            preferences[SAVED_SESSION_IDS_KEY] = (ids - unsent) + preferences[SAVED_SESSION_IDS_KEY].orEmpty().intersect(unsent)
         }
     }
 
     /** Removes every saved session and leaves the other settings as they are. */
     suspend fun clearSavedSessions() {
-        dataStore.edit { preferences -> preferences.remove(SAVED_SESSION_IDS_KEY) }
+        dataStore.edit { preferences ->
+            preferences.remove(SAVED_SESSION_IDS_KEY)
+            preferences.remove(UNSENT_SESSION_IDS_KEY)
+        }
     }
 
     fun seenBadgeIds(memberId: String): Flow<Set<String>?> = dataStore.data.map { preferences -> preferences[seenBadgesKey(memberId)] }
@@ -108,6 +139,7 @@ class AppPreferences(
             preferences.remove(HOME_CHAPTER_ID_KEY)
             preferences.remove(ONBOARDED_MEMBER_ID_KEY)
             preferences.remove(SAVED_SESSION_IDS_KEY)
+            preferences.remove(UNSENT_SESSION_IDS_KEY)
             preferences.remove(SKIPPED_RATING_EVENT_ID_KEY)
             preferences.remove(seenBadgesKey(memberId))
         }
@@ -123,6 +155,7 @@ class AppPreferences(
         private val HOME_CHAPTER_ID_KEY = stringPreferencesKey("home_chapter_id")
         private val ONBOARDED_MEMBER_ID_KEY = stringPreferencesKey("onboarded_member_id")
         private val SAVED_SESSION_IDS_KEY = stringSetPreferencesKey("saved_session_ids")
+        private val UNSENT_SESSION_IDS_KEY = stringSetPreferencesKey("unsent_session_ids")
         private val NOTIFICATION_PROMPT_SHOWN_KEY = booleanPreferencesKey("notification_prompt_shown")
         private val SKIPPED_RATING_EVENT_ID_KEY = stringPreferencesKey("skipped_rating_event_id")
 
