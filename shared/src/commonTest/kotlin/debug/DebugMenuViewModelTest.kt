@@ -6,9 +6,13 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.conditions.ViewerRole
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInTimes
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class DebugMenuViewModelTest {
     private val defaults =
@@ -145,6 +149,29 @@ class DebugMenuViewModelTest {
 
         assertEquals(null, viewModel.state.value.eventDay)
         assertEquals(null, conditions.state.value.eventDay)
+    }
+
+    @Test
+    fun `check me in checks the member's ticket in and reset undoes it`() {
+        val now = Instant.parse("2027-01-23T06:41:00Z")
+        val checkInTimes = FakeCheckInTimes()
+        val viewModel =
+            DebugMenuViewModel(
+                conditions = FakeConditions(),
+                checkInTimes = checkInTimes,
+                clock =
+                    object : Clock {
+                        override fun now(): Instant = now
+                    },
+            )
+
+        viewModel.onEvent(DebugMenuEvent.CheckMeInClicked)
+
+        assertEquals(mapOf(Fixtures.meTicket.id to now), checkInTimes.state.value)
+
+        viewModel.onEvent(DebugMenuEvent.ResetClicked)
+
+        assertEquals(emptyMap(), checkInTimes.state.value)
     }
 
     @Test

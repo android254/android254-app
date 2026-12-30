@@ -28,4 +28,9 @@ sealed interface TicketEvent {
     data object Paused : TicketEvent
 }
 
-sealed interface TicketEffect
+sealed interface TicketEffect {
+    data class Welcome(
+        val firstName: String,
+        val eventTitle: String,
+    ) : TicketEffect
+}

@@ -23,6 +23,7 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.conditions.ViewerRole
 import ke.kotlinke.android254.core.testing.conditions.clockStart
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInTimes
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
@@ -37,6 +38,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import kotlin.time.Clock
 
 /**
  * The debug menu's Route. It reads the one [FakeConditions] that every fake shares, so a change here reaches the fakes
@@ -45,14 +47,16 @@ import org.koin.compose.koinInject
 @Composable
 fun DebugMenuRoute() {
     val conditions = koinInject<FakeConditions>()
-    val viewModel: DebugMenuViewModel = viewModel { DebugMenuViewModel(conditions) }
+    val checkInTimes = koinInject<FakeCheckInTimes>()
+    val clock = koinInject<Clock>()
+    val viewModel: DebugMenuViewModel = viewModel { DebugMenuViewModel(conditions, checkInTimes, clock) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     DebugMenuContent(state = state, onEvent = viewModel::onEvent)
 }
 
 /**
  * The stateless debug menu: a title, then who to view the app as, then the latency and failure choices, then the Offline and Small pages switches,
- * then Reset. Each control sends a [DebugMenuEvent] through [onEvent] and shows [state], so it holds no state of its own.
+ * then the event day and "Check me in", then Reset. Each control sends a [DebugMenuEvent] through [onEvent] and shows [state], so it holds no state of its own.
  */
 @Composable
 fun DebugMenuContent(
@@ -181,6 +185,19 @@ fun DebugMenuContent(
                         )
                     }
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.space8)) {
+                SectionHeader(title = stringResource(Android254Strings.DebugMenuCheckIn))
+                Text(
+                    text = stringResource(Android254Strings.DebugMenuCheckInDescription),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    text = stringResource(Android254Strings.DebugMenuCheckInAction),
+                    onClick = { onEvent(DebugMenuEvent.CheckMeInClicked) },
+                    style = ButtonStyle.Tonal,
+                )
             }
             Button(
                 text = stringResource(Android254Strings.DebugMenuReset),

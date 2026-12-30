@@ -10,6 +10,7 @@ kotlin {
             implementation(project(":feature:ratings:ratings-api"))
             implementation(project(":feature:people:people-api"))
             implementation(project(":feature:checkin:checkin-api"))
+            implementation(project(":feature:home:home-api"))
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.datetime)
         }

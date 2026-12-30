@@ -6,7 +6,10 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.conditions.RsvpScenario
 import ke.kotlinke.android254.core.testing.conditions.ViewerRole
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInTimes
+import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -76,6 +79,8 @@ sealed interface DebugMenuEvent {
         val role: ViewerRole,
     ) : DebugMenuEvent
 
+    data object CheckMeInClicked : DebugMenuEvent
+
     data object ResetClicked : DebugMenuEvent
 }
 
@@ -93,9 +98,13 @@ private fun pageSizeFor(smallPages: Boolean): Int =
  * is read back from them, so the menu always shows what the fakes do.
  *
  * @param conditions the switchboard the menu changes.
+ * @param checkInTimes where "Check me in" records the member's check-in, shared with the fake ticket.
+ * @param clock the time a check-in is recorded at.
  */
 class DebugMenuViewModel(
     private val conditions: FakeConditions,
+    private val checkInTimes: FakeCheckInTimes = FakeCheckInTimes(),
+    private val clock: Clock = Clock.System,
 ) : Android254ViewModel<DebugMenuUiState, DebugMenuEvent, Nothing>(conditions.state.value.toMenuState()) {
     override fun onEvent(event: DebugMenuEvent) {
         when (event) {
@@ -131,7 +140,12 @@ class DebugMenuViewModel(
                 change { copy(viewerRole = event.role) }
             }
 
+            DebugMenuEvent.CheckMeInClicked -> {
+                checkInTimes.record(Fixtures.meTicket.id, clock.now())
+            }
+
             DebugMenuEvent.ResetClicked -> {
+                checkInTimes.remove(Fixtures.meTicket.id)
                 change { FakeConditionsState() }
             }
         }

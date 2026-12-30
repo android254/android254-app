@@ -3,15 +3,19 @@ package ke.kotlinke.android254.feature.events.impl.ticket.viewmodel
 import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.firstName
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.platform.vibration.VibrationPattern
+import ke.kotlinke.android254.core.platform.vibration.VibrationService
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.connectivity.FakeConnectivityMonitor
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRsvpRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeVibrationService
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +25,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -296,7 +302,93 @@ class TicketViewModelTest {
             assertEquals(null, checkInTimeAfterAScan(connectivity = offline) { onEvent(TicketEvent.Resumed) })
         }
 
+    @Test
+    fun `a check-in while the ticket is open welcomes the attendee once`() =
+        runTest {
+            val vibrations = FakeVibrationService()
+            val ticket = MutableStateFlow(unchecked)
+            val viewModel = viewModel(now = "2027-01-23T06:41:30Z", ticketFlow = ticket, vibrationService = vibrations)
+            val effects = effectsOf(viewModel)
+            viewModel.onEvent(TicketEvent.Resumed)
+            runCurrent()
+
+            ticket.value = checkedIn
+            runCurrent()
+            viewModel.onEvent(TicketEvent.Paused)
+            viewModel.onEvent(TicketEvent.Resumed)
+            runCurrent()
+
+            assertEquals(listOf<TicketEffect>(welcome), effects)
+            assertEquals(listOf(VibrationPattern.Accepted), vibrations.played)
+        }
+
+    @Test
+    fun `a check-in while the ticket is off screen welcomes the attendee when they come back`() =
+        runTest {
+            val vibrations = FakeVibrationService()
+            val ticket = MutableStateFlow(unchecked)
+            val viewModel = viewModel(now = "2027-01-23T06:42:00Z", ticketFlow = ticket, vibrationService = vibrations)
+            val effects = effectsOf(viewModel)
+            viewModel.onEvent(TicketEvent.Resumed)
+            runCurrent()
+            viewModel.onEvent(TicketEvent.Paused)
+
+            ticket.value = checkedIn
+            runCurrent()
+            assertEquals(emptyList(), effects)
+            assertEquals(emptyList(), vibrations.played)
+
+            viewModel.onEvent(TicketEvent.Resumed)
+            runCurrent()
+
+            assertEquals(listOf<TicketEffect>(welcome), effects)
+            assertEquals(listOf(VibrationPattern.Accepted), vibrations.played)
+        }
+
+    @Test
+    fun `a check-in found out about late gives no welcome`() =
+        runTest {
+            val vibrations = FakeVibrationService()
+            val ticket = MutableStateFlow(unchecked)
+            val viewModel = viewModel(now = "2027-01-23T06:43:01Z", ticketFlow = ticket, vibrationService = vibrations)
+            val effects = effectsOf(viewModel)
+            viewModel.onEvent(TicketEvent.Resumed)
+            runCurrent()
+
+            ticket.value = checkedIn
+            runCurrent()
+
+            assertEquals(checkInTime, assertIs<TicketUiState.Content>(viewModel.state.value).ticket.checkedInAt)
+            assertEquals(emptyList(), effects)
+            assertEquals(emptyList(), vibrations.played)
+        }
+
+    @Test
+    fun `opening a ticket that is already checked in gives no welcome`() =
+        runTest {
+            val viewModel = viewModel(now = "2027-01-23T06:41:30Z", ticketFlow = flowOf(checkedIn))
+            val effects = effectsOf(viewModel)
+
+            viewModel.onEvent(TicketEvent.Resumed)
+            runCurrent()
+
+            assertEquals(emptyList(), effects)
+        }
+
     private val checkInTime = Instant.parse("2027-01-23T06:41:00Z")
+    private val unchecked: DomainResult<Ticket> = DomainResult.Success(Fixtures.meTicket)
+    private val checkedIn: DomainResult<Ticket> = DomainResult.Success(Fixtures.meTicket.copy(checkedInAt = checkInTime))
+    private val welcome =
+        TicketEffect.Welcome(
+            firstName = Fixtures.me.firstName,
+            eventTitle = Fixtures.meetup.title,
+        )
+
+    private fun TestScope.effectsOf(viewModel: TicketViewModel): List<TicketEffect> {
+        val effects = mutableListOf<TicketEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+        return effects
+    }
 
     private fun TestScope.checkInTimeAfterAScan(
         now: String = "2027-01-23T06:00:00Z",
@@ -333,6 +425,7 @@ class TicketViewModelTest {
         connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         ticketFlow: Flow<DomainResult<Ticket>>? = null,
         eventFlow: Flow<DomainResult<Event>>? = null,
+        vibrationService: VibrationService = FakeVibrationService(),
         onRefresh: () -> DomainResult<Ticket> = { DomainResult.Failure(DomainError.Network) },
     ): TicketViewModel {
         val clock =
@@ -348,6 +441,7 @@ class TicketViewModelTest {
             eventRepository = eventRepository,
             clock = clock,
             connectivityMonitor = connectivity,
+            vibrationService = vibrationService,
             eventId = eventId,
         )
     }
