@@ -4,6 +4,8 @@ import ke.kotlinke.android254.core.domain.attendance.CheckInSummary
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
+import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.people.Member
@@ -347,6 +349,32 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.Going, content.rsvp)
             assertEquals(true, content.confirmationSheet)
+        }
+
+    @Test
+    fun `the wifi shows once the member is going`() =
+        runTest {
+            val hidden = Fixtures.openEvent.copy(location = EventLocation.InPerson(Fixtures.techHub.copy(wifi = null)))
+            val shown = Fixtures.openEvent.copy(location = EventLocation.InPerson(Fixtures.techHub))
+            val stored = MutableStateFlow(hidden)
+            val events =
+                object : EventRepository by FakeEventRepository(events = listOf(hidden)) {
+                    override fun observeEvent(id: EventId): Flow<DomainResult<Event>> = stored.map { DomainResult.Success(it) }
+
+                    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> {
+                        stored.value = shown
+                        return DomainResult.Success(true)
+                    }
+                }
+            val rsvps = FakeRsvpRepository(FakeSession(), events = listOf(hidden), rsvps = emptyMap(), tickets = emptyMap())
+            val viewModel = viewModel(events, hidden.id, rsvps)
+            runCurrent()
+            assertEquals(hidden, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(shown, assertIs<EventDetailUiState.Content>(viewModel.state.value).event)
         }
 
     @Test

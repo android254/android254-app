@@ -27,6 +27,12 @@ export function serviceClient(): SupabaseClient {
   });
 }
 
+// The caller's own client on a public endpoint, or null when they aren't signed in.
+export function callerClient(req: Request): SupabaseClient | null {
+  const token = bearerToken(req);
+  return token && token !== publicKey ? clientWith(token) : null;
+}
+
 export type MemberContext = { client: SupabaseClient; memberId: string };
 
 export async function requireMember(req: Request): Promise<MemberContext> {

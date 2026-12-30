@@ -321,7 +321,7 @@ call GET "/chapters/chp_nairobi/events?limit=1&cursor=$(jq -r '.nextCursor' <<<"
 expect "GET chapter events follows the cursor" 200 '(.items | length) == 1'
 call GET /events/evt_nairobi_next ""
 expect "GET /events/{id} returns the event" 200 \
-  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi.network == "Android254" and .sessionCount == 3 and .sponsors[0].role == "HOST"'
+  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi == null and .sessionCount == 3 and .sponsors[0].role == "HOST"'
 GOING_BEFORE="$(jq -r '.goingCount' <<<"$BODY")"
 call GET /events/evt_online_next ""
 expect "GET an online event has a join link" 200 '.location.type == "ONLINE" and (.location.joinUrl | startswith("https://")) and .capacity == null'
@@ -958,7 +958,18 @@ expect "The venue keeps its own Wi-Fi" 200 '.items[] | select(.id == "ven_westla
 call POST "/organiser/events/$MEETUP_ID/publish" "$TOKEN"
 expect "POST …/publish publishes it" 200 '.status == "SCHEDULED"'
 call GET "/events/$MEETUP_ID" ""
-expect "GET the published meetup has its own Wi-Fi" 200 '.location.venue.wifi.network == "Smoke guest"'
+expect "GET the published meetup hides its Wi-Fi from visitors" 200 '.location.venue | has("wifi") and .wifi == null'
+call GET "/events/$MEETUP_ID" "$BOLA_TOKEN"
+expect "GET the published meetup hides its Wi-Fi from a member who isn't going" 200 '.location.venue.wifi == null'
+call GET "/events/$MEETUP_ID" "$GUEST_TOKEN"
+expect "GET the published meetup hides its Wi-Fi from a guest" 200 '.location.venue.wifi == null'
+call GET "/events/$MEETUP_ID" "$TOKEN"
+expect "GET the published meetup shows its Wi-Fi to an organiser" 200 '.location.venue.wifi.network == "Smoke guest"'
+call GET "/events/$MEETUP_ID" "not-a-token"
+expect "GET an event with a bad token is unauthorised, so the app refreshes it" 401 '.code == "UNAUTHORIZED"'
+STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' -H "apikey: $ANON_KEY" "$API_URL/rest/v1/venues?select=wifi_password")"
+BODY="$(cat /tmp/android254-smoke-body)"
+expect "The venues table doesn't give the password away" 401 '.code == "42501"'
 call GET "/events/$MEETUP_ID" ""
 expect "GET the published meetup shows its topics and organisers" 200 \
   "([.topics[].id] == [\"top_compose\"]) and (.organisers[0].id == \"$MEMBER_ID\")"
@@ -985,6 +996,11 @@ expect_photo "The original's poster stays" "$POSTER?again" 200
 
 call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
 expect "POST an RSVP to the new meetup" 200 '.status.type == "GOING"'
+call GET "/events/$MEETUP_ID" "$BOLA_TOKEN"
+expect "GET the meetup shows its Wi-Fi to someone going" 200 '.location.venue.wifi == {network: "Smoke guest", password: "today"}'
+call GET "/chapters/chp_nairobi/events?limit=100" "$BOLA_TOKEN"
+expect "GET chapter events shows the Wi-Fi only for the ones they're going to" 200 \
+  "[.items[] | select(.location.venue.wifi != null) | .id] == [\"$MEETUP_ID\"]"
 
 call GET "/events/$MEETUP_ID/ticket" ""
 expect "GET a ticket without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'

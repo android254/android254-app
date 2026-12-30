@@ -1,12 +1,17 @@
 package ke.kotlinke.android254.core.data.auth
 
 import ke.kotlinke.android254.core.data.connectionrequests.ConnectionRequestRepositoryImpl
+import ke.kotlinke.android254.core.data.events.toDomain
+import ke.kotlinke.android254.core.data.events.toGraph
+import ke.kotlinke.android254.core.data.fixtures.IN_PERSON_EVENT_JSON
 import ke.kotlinke.android254.core.data.safety.BlockRepositoryImpl
 import ke.kotlinke.android254.core.data.support.DirectTransactionRunner
 import ke.kotlinke.android254.core.data.support.RobolectricTests
 import ke.kotlinke.android254.core.data.support.awaitUntil
 import ke.kotlinke.android254.core.data.support.inMemoryDatabase
 import ke.kotlinke.android254.core.domain.connectionrequests.models.ConnectionRequestsDomain
+import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.WifiInfo
 import ke.kotlinke.android254.core.domain.ids.MemberId
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.database.Android254Database
@@ -19,6 +24,8 @@ import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionReque
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.models.ConnectionRequestDto
 import ke.kotlinke.android254.core.network.connectionrequests.models.ConnectionRequestsDto
+import ke.kotlinke.android254.core.network.events.EventDto
+import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.people.MemberDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
@@ -27,11 +34,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
 import okio.FileSystem
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
@@ -79,6 +88,8 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             notificationDao = database.notificationDao(),
             talkSubmissionDao = database.talkSubmissionDao(),
             memberActivityDao = database.memberActivityDao(),
+            eventDao = database.eventDao(),
+            venueDao = database.venueDao(),
             appPreferences = preferences,
             connectionRequests = requests,
             blocks = blocks,
@@ -168,6 +179,25 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             assertNull(preferences.onboardedMemberId.first())
             assertEquals(ThemePreference.Dark, preferences.theme.first())
         }
+
+    @Test
+    fun clearingForgetsTheWifiAndKeepsTheEvent() =
+        runTest {
+            val event = Json { ignoreUnknownKeys = true }.decodeFromString<EventDto>(IN_PERSON_EVENT_JSON)
+            database.eventDao().upsertEvent(event.toGraph())
+            assertNotNull(savedWifi(event.id))
+
+            cleaner.clear()
+
+            assertNull(savedWifi(event.id))
+            val venueId = assertIs<EventLocationDto.InPerson>(event.location).venue.id
+            assertNull(assertNotNull(database.venueDao().observe(venueId).first()).wifiPassword)
+        }
+
+    private suspend fun savedWifi(eventId: String): WifiInfo? {
+        val event = assertNotNull(database.eventDao().observeEvent(eventId).first()).toDomain()
+        return assertIs<EventLocation.InPerson>(event.location).venue.wifi
+    }
 
     @Test
     fun clearingEmptiesTheSavedSessionsAndKeepsTheTheme() =

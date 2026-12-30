@@ -1,4 +1,4 @@
-import { eventColumns, type EventRow, eventsJson, venueColumns, venueJson, type VenueRow } from "../_shared/events.ts";
+import { eventColumns, type EventRow, eventsJson, venueJson } from "../_shared/events.ts";
 import { ApiError, invalid, json, notFound, readJson } from "../_shared/http.ts";
 import { idempotent } from "../_shared/idempotency.ts";
 import { copyPoster, deletePosters, removePoster, savePoster } from "../_shared/posters.ts";
@@ -62,7 +62,7 @@ async function requireManager(req: Request, eventId: string): Promise<MemberCont
 }
 
 async function managedJson({ client, memberId }: MemberContext, rows: ManagedRow[]) {
-  const events = await eventsJson(client, rows);
+  const events = await eventsJson(client, rows, client);
   return events.map((event, index) => ({
     ...event,
     createdByMe: rows[index].created_by === memberId,
@@ -106,9 +106,22 @@ async function listTeam(req: Request) {
 
 async function listVenues(req: Request) {
   const { client } = await requireOrganiser(req);
-  const { data, error } = await client.from("venues").select(venueColumns).order("name").order("id");
+  const { data, error } = await client.rpc("organiser_venues");
   failOn(error);
-  return json({ items: ((data ?? []) as unknown as VenueRow[]).map(venueJson) });
+  const rows = (data ?? []) as {
+    id: string;
+    name: string;
+    address: string;
+    directions: string | null;
+    wifi_network: string | null;
+    wifi_password: string | null;
+    map_url: string | null;
+  }[];
+  return json({
+    items: rows.map(({ wifi_network: network, wifi_password: password, ...venue }) =>
+      venueJson(venue, network && password ? { network, password } : null)
+    ),
+  });
 }
 
 async function listManagedEvents(req: Request) {

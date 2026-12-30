@@ -5,7 +5,7 @@ import { readPage } from "../_shared/paging.ts";
 import { loadMe } from "../_shared/people.ts";
 import { loadFeedback, loadMyRatings, saveRatings } from "../_shared/ratings.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
-import { type MemberContext, publicClient, requireMember } from "../_shared/supabase.ts";
+import { callerClient, type MemberContext, publicClient, requireMember } from "../_shared/supabase.ts";
 import { checkIn, loadCheckInSummary, loadMyTicket, loadRecentCheckIns, undoLastCheckIn } from "../_shared/tickets.ts";
 
 const maxCheckInsPage = 100;
@@ -32,8 +32,8 @@ async function signedInMember(req: Request): Promise<MemberContext> {
   return context;
 }
 
-async function getEvent(_req: Request, { eventId }: Params) {
-  return json(await loadEvent(publicClient(), eventId));
+async function getEvent(req: Request, { eventId }: Params) {
+  return json(await loadEvent(publicClient(), eventId, callerClient(req)));
 }
 
 async function listEventSessions(_req: Request, { eventId }: Params) {

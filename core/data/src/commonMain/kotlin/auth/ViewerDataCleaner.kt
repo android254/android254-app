@@ -7,6 +7,8 @@ import ke.kotlinke.android254.core.local.attendance.MyAttendanceDao
 import ke.kotlinke.android254.core.local.community.ConnectionDao
 import ke.kotlinke.android254.core.local.community.JobDao
 import ke.kotlinke.android254.core.local.database.DatabaseTransactionRunner
+import ke.kotlinke.android254.core.local.events.EventDao
+import ke.kotlinke.android254.core.local.events.VenueDao
 import ke.kotlinke.android254.core.local.notifications.NotificationDao
 import ke.kotlinke.android254.core.local.people.ChapterTopicDao
 import ke.kotlinke.android254.core.local.people.MemberDao
@@ -29,6 +31,8 @@ internal class ViewerDataCleanerImpl(
     private val notificationDao: NotificationDao,
     private val talkSubmissionDao: TalkSubmissionDao,
     private val memberActivityDao: MemberActivityDao,
+    private val eventDao: EventDao,
+    private val venueDao: VenueDao,
     private val appPreferences: AppPreferences,
     private val connectionRequests: ConnectionRequestRepositoryImpl,
     private val blocks: BlockRepositoryImpl,
@@ -43,6 +47,8 @@ internal class ViewerDataCleanerImpl(
             notificationDao.clearMine()
             talkSubmissionDao.clearMine()
             memberActivityDao.clearMine()
+            eventDao.clearWifi()
+            venueDao.clearWifi()
         }
         connectionRequests.clearHeldRequests()
         blocks.clearKnownBlocks()
