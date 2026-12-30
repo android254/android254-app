@@ -1071,6 +1071,24 @@ expect "POST the same break again with the same key adds no second one" 201 '(.i
 call PUT "/organiser/events/$MEETUP_ID/breaks/$BREAK_ID" "$TOKEN" '{"title": "Smoke lunch", "minutes": 15}'
 expect "PUT a break changes its name and length" 200 \
   '.items[1] | .title == "Smoke lunch" and (.endsAt | sub("\\.[0-9]+"; "") | sub("\\+00:00"; "Z") | fromdate) - (.startsAt | sub("\\.[0-9]+"; "") | sub("\\+00:00"; "Z") | fromdate) == 900'
+times_change() {
+  jq -c --arg id "$OPENING_ID" --argjson preview "$1" '.items[] | select(.id == $id) | {
+    startsAt, endsAt: ((.endsAt | fromdate) + 600 | todate), previousStartsAt: .startsAt, previousEndsAt: .endsAt, preview: $preview
+  }' <<<"$AGENDA"
+}
+AGENDA="$BODY"
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$BOLA_TOKEN" "$(times_change false)"
+expect "PUT new times as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" '{"startsAt": "soon"}'
+expect "PUT new times needs real times" 422 '.code == "VALIDATION_FAILED"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" "$(times_change true)"
+expect "PUT new times as a preview shows them" 200 ".items[0].endsAt == .items[1].startsAt and .items[0].endsAt != ($AGENDA | .items[0].endsAt)"
+call GET "/organiser/events/$MEETUP_ID/sessions" "$TOKEN"
+expect "A preview changes nothing" 200 ". == $AGENDA"
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" "$(times_change false)"
+expect "PUT new times moves what comes later" 200 ".items[1].startsAt == .items[0].endsAt and .items[0].endsAt != ($AGENDA | .items[0].endsAt)"
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" "$(times_change false)"
+expect "PUT new times again from old ones is a conflict" 409 '.code == "CONFLICT"'
 call DELETE "/organiser/events/$MEETUP_ID/breaks/$BREAK_ID" "$TOKEN"
 expect "DELETE a break removes it" 200 '[.items[].title] == ["Smoke keynote"]'
 call DELETE "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN"
@@ -1177,6 +1195,8 @@ call PUT "/organiser/events/$MEETUP_ID/on-now" "$BOLA_TOKEN" "{\"sessionId\": \"
 expect "PUT what's on now as a member is forbidden" 403 '.code == "FORBIDDEN"'
 call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" '{}'
 expect "PUT what's on now needs a session" 422 '.field == "sessionId"'
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\", \"moveTimes\": true, \"preview\": true}"
+expect "PUT what's on now as a preview shows the new times" 200 ".items[0].id == \"$RATED_SESSION\" and (now - (.items[0].startsAt | fromdate) | . >= 0 and . < 120)"
 call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
 expect "PUT what's on now starts it" 200 '[.items[] | select(.stage == "LIVE") | .title] == ["Smoke talk"]'
 call GET "/sessions/$RATED_SESSION" ""

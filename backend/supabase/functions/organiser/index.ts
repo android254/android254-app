@@ -1,4 +1,4 @@
-import { eventColumns, type EventRow, eventsJson, loadSessions, venueJson } from "../_shared/events.ts";
+import { eventColumns, type EventRow, eventsJson, instant, loadSessions, venueJson } from "../_shared/events.ts";
 import { ApiError, invalid, json, notFound, readJson } from "../_shared/http.ts";
 import { idempotencyKey, idempotent } from "../_shared/idempotency.ts";
 import { copyPoster, deletePosters, removePoster, savePoster } from "../_shared/posters.ts";
@@ -27,6 +27,7 @@ serveEndpoints("organiser", [
   { method: "POST", path: "/organiser/events/:eventId/breaks", handler: addBreak },
   { method: "PUT", path: "/organiser/events/:eventId/breaks/:breakId", handler: updateBreak },
   { method: "DELETE", path: "/organiser/events/:eventId/breaks/:breakId", handler: removeBreak },
+  { method: "PUT", path: "/organiser/events/:eventId/sessions/:sessionId/times", handler: changeTimes },
   { method: "PUT", path: "/organiser/events/:eventId/on-now", handler: startSession },
   { method: "DELETE", path: "/organiser/events/:eventId/on-now", handler: followPlannedTimes },
   { method: "PUT", path: "/organiser/events/:eventId/poster", handler: setPoster },
@@ -331,15 +332,53 @@ async function removeBreak(req: Request, { eventId, breakId }: Params) {
   return programmeJson(context, eventId);
 }
 
+type Times = { endsAt: string; items: { id: string; startsAt: string; endsAt: string }[] };
+
+function timesJson({ endsAt, items }: Times) {
+  return json({
+    endsAt: instant(endsAt),
+    items: items.map((it) => ({ id: it.id, startsAt: instant(it.startsAt), endsAt: instant(it.endsAt) })),
+  });
+}
+
 async function startSession(req: Request, { eventId }: Params) {
   const context = await requireManager(req, eventId);
-  const { sessionId } = await readJson(req);
+  const { sessionId, moveTimes, preview } = await readJson(req);
   if (typeof sessionId !== "string") {
     throw invalid("sessionId", "Say which session is on now.");
   }
-  const { error } = await context.client.rpc("start_session", { p_event_id: eventId, p_session_id: sessionId });
+  const { data, error } = await context.client.rpc("start_session", {
+    p_event_id: eventId,
+    p_session_id: sessionId,
+    p_move: moveTimes === true,
+    p_preview: preview === true,
+  });
   failOnOrganiser(error);
-  return programmeJson(context, eventId);
+  return preview === true ? timesJson(data as Times) : programmeJson(context, eventId);
+}
+
+function readTime(value: unknown, field: string): string {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
+    throw invalid(field, "Use a valid time.");
+  }
+  return new Date(value).toISOString();
+}
+
+async function changeTimes(req: Request, { eventId, sessionId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { startsAt, endsAt, previousStartsAt, previousEndsAt, moveLater, preview } = await readJson(req);
+  const { data, error } = await context.client.rpc("change_session_times", {
+    p_event_id: eventId,
+    p_session_id: sessionId,
+    p_was_starts: readTime(previousStartsAt, "previousStartsAt"),
+    p_was_ends: readTime(previousEndsAt, "previousEndsAt"),
+    p_starts: readTime(startsAt, "startsAt"),
+    p_ends: readTime(endsAt, "endsAt"),
+    p_move_later: moveLater !== false,
+    p_preview: preview === true,
+  });
+  failOnOrganiser(error);
+  return preview === true ? timesJson(data as Times) : programmeJson(context, eventId);
 }
 
 async function followPlannedTimes(req: Request, { eventId }: Params) {

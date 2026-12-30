@@ -29,6 +29,7 @@ internal fun AgendaRoute(eventId: EventId) {
     val toasts = rememberToastController()
     val scope = rememberCoroutineScope()
     val breakSavedMessage = stringResource(Android254Strings.OrganiseBreakSaved)
+    val timesSavedMessage = stringResource(Android254Strings.OrganiseTimesSaved)
     val removedMessage = stringResource(Android254Strings.OrganiseAgendaRemoved)
     val refusedMessage = stringResource(Android254Strings.OrganiseAgendaChanged)
     val failedMessage = stringResource(Android254Strings.OrganiseActionFailed)
@@ -49,6 +50,10 @@ internal fun AgendaRoute(eventId: EventId) {
 
             is AgendaEffect.Started -> {
                 scope.launch { toasts.show(ToastMessage(getString(Android254Strings.OrganiseOnNowStarted, effect.title), ToastTone.Success)) }
+            }
+
+            AgendaEffect.TimesSaved -> {
+                toasts.show(ToastMessage(timesSavedMessage, ToastTone.Success))
             }
 
             AgendaEffect.Removed -> {

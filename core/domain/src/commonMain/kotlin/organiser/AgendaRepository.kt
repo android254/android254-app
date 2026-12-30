@@ -3,9 +3,11 @@ package ke.kotlinke.android254.core.domain.organiser
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.organiser.models.AgendaTimesDomain
 import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
+import ke.kotlinke.android254.core.domain.organiser.models.TimesFormDomain
 import ke.kotlinke.android254.core.domain.result.DomainResult
 
 interface AgendaRepository {
@@ -55,7 +57,26 @@ interface AgendaRepository {
     suspend fun start(
         eventId: EventId,
         sessionId: SessionId,
+        moveTimes: Boolean,
     ): DomainResult<List<Session>>
+
+    suspend fun previewStart(
+        eventId: EventId,
+        sessionId: SessionId,
+        moveTimes: Boolean,
+    ): DomainResult<AgendaTimesDomain>
+
+    suspend fun changeTimes(
+        eventId: EventId,
+        sessionId: SessionId,
+        form: TimesFormDomain,
+    ): DomainResult<List<Session>>
+
+    suspend fun previewTimes(
+        eventId: EventId,
+        sessionId: SessionId,
+        form: TimesFormDomain,
+    ): DomainResult<AgendaTimesDomain>
 
     suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>>
 }

@@ -5,4 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class OnNowDto(
     val sessionId: String,
+    val moveTimes: Boolean = false,
+    val preview: Boolean = false,
 )

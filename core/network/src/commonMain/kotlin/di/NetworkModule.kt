@@ -50,6 +50,8 @@ import ke.kotlinke.android254.core.network.organiser.ChangeEventPoster
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPosterImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatus
 import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatusImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeSessionTimes
+import ke.kotlinke.android254.core.network.organiser.ChangeSessionTimesImpl
 import ke.kotlinke.android254.core.network.organiser.GetManagedEvents
 import ke.kotlinke.android254.core.network.organiser.GetManagedEventsImpl
 import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoices
@@ -121,6 +123,7 @@ val networkModule: Module =
         singleOf(::ChangeAgendaImpl) { bind<ChangeAgenda>() }
         singleOf(::ChangeBreaksImpl) { bind<ChangeBreaks>() }
         singleOf(::PickOnNowImpl) { bind<PickOnNow>() }
+        singleOf(::ChangeSessionTimesImpl) { bind<ChangeSessionTimes>() }
         singleOf(::GetSavedSessionsImpl) { bind<GetSavedSessions>() }
         singleOf(::ChangeSavedSessionImpl) { bind<ChangeSavedSession>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }

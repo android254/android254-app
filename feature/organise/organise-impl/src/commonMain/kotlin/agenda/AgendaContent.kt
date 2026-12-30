@@ -107,6 +107,7 @@ internal fun AgendaContent(
         )
     }
     state.breakForm?.let { BreakSheet(form = it, onEvent = onEvent) }
+    state.timesForm?.let { TimesSheet(form = it, onEvent = onEvent) }
 }
 
 @Composable
@@ -181,6 +182,15 @@ private fun RunningTheDay(
                 enabled = state.changingId == null,
             )
         }
+        state.live?.let { live ->
+            Text(stringResource(Android254Strings.OrganiseOnNowLive, live.title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Button(
+                text = stringResource(Android254Strings.OrganiseOnNowChangeTimes),
+                onClick = { onEvent(AgendaEvent.TimesClicked(live.id)) },
+                style = ButtonStyle.Outlined,
+                enabled = state.changingId == null,
+            )
+        }
         if (state.picked) {
             Button(
                 text = changing.takeIf { state.changingId == PLANNED_TIMES } ?: stringResource(Android254Strings.OrganiseOnNowFollowPlan),
@@ -216,7 +226,7 @@ private fun AgendaRow(
             status = status.takeIf { changing || item.live },
             onClick = openItem.takeIf { open && enabled && item.canOpen },
         )
-        if (open && enabled && (item.canOpen || item.canStart)) {
+        if (open && enabled && (item.canOpen || item.canStart || item.canChangeTimes)) {
             OverflowMenuButton(items = item.menu(onEvent))
         }
     }
@@ -226,6 +236,7 @@ private fun AgendaRow(
 private fun AgendaItem.menu(onEvent: (AgendaEvent) -> Unit): List<MenuItem> =
     listOfNotNull(
         MenuItem(label = stringResource(Android254Strings.OrganiseOnNowStart), onClick = { onEvent(AgendaEvent.StartClicked(id)) }).takeIf { canStart },
+        MenuItem(label = stringResource(Android254Strings.OrganiseTimesChange), onClick = { onEvent(AgendaEvent.TimesClicked(id)) }).takeIf { canChangeTimes },
         MenuItem(label = stringResource(Android254Strings.OrganiseAgendaMoveUp), onClick = { onEvent(AgendaEvent.MoveUpClicked(id)) }).takeIf { canMoveUp },
         MenuItem(label = stringResource(Android254Strings.OrganiseAgendaMoveDown), onClick = { onEvent(AgendaEvent.MoveDownClicked(id)) }).takeIf { canMoveDown },
         MenuItem(label = stringResource(Android254Strings.OrganiseAgendaRemove), onClick = { onEvent(AgendaEvent.RemoveClicked(id)) }, destructive = true).takeIf { canOpen },
