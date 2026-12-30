@@ -1,7 +1,9 @@
 package ke.kotlinke.android254.feature.organise.impl.meetup.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventDomain
@@ -21,6 +23,8 @@ import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.organise.api.MeetupAgendaKey
 import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
 import ke.kotlinke.android254.feature.organise.api.MeetupUpdatesKey
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.isRunning
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.toAgendaItems
 import ke.kotlinke.android254.feature.organise.impl.dateLabel
 import ke.kotlinke.android254.feature.organise.impl.shortDateLabel
 import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
@@ -34,9 +38,13 @@ import kotlin.time.Instant
 internal class ManageMeetupViewModel(
     private val eventId: EventId,
     private val repository: ManagedEventRepository,
+    private val agenda: AgendaRepository,
     private val clock: Clock,
 ) : Android254ViewModel<ManageMeetupUiState, ManageMeetupEvent, ManageMeetupEffect>(ManageMeetupUiState()) {
     private var loading: Job? = null
+    private var loadingAgenda: Job? = null
+    private var event: ManagedEventDomain? = null
+    private var sessions: List<Session>? = null
 
     override fun onEvent(event: ManageMeetupEvent) {
         when (event) {
@@ -59,6 +67,7 @@ internal class ManageMeetupViewModel(
             return
         }
         setState { copy(loading = meetup == null, failed = false) }
+        loadAgenda()
         loading =
             viewModelScope.launch {
                 repository
@@ -75,8 +84,30 @@ internal class ManageMeetupViewModel(
             }
     }
 
+    private fun loadAgenda() {
+        loadingAgenda?.cancel()
+        loadingAgenda =
+            viewModelScope.launch {
+                agenda
+                    .agenda(eventId)
+                    .onSuccess { latest ->
+                        sessions = latest
+                        showAgenda()
+                    }.onFailure { setState { copy(agendaFailed = agenda == null) } }
+            }
+    }
+
     private fun show(event: ManagedEventDomain) {
+        this.event = event
         setState { copy(loading = false, failed = false, meetup = event.toDetails(clock.now())) }
+        showAgenda()
+    }
+
+    private fun showAgenda() {
+        val now = clock.now()
+        val running = event?.isRunning(now) ?: return
+        val items = sessions?.toAgendaItems(now, running) ?: return
+        setState { copy(agenda = items, agendaFailed = false) }
     }
 
     private fun confirm(action: MeetupAction) {

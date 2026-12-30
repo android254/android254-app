@@ -174,7 +174,7 @@ internal class AgendaViewModel(
         val now = clock.now()
         val stage = meetup?.stageAt(now) ?: EventStageDomain.Upcoming
         val open = stage == EventStageDomain.Draft || stage == EventStageDomain.Upcoming
-        val running = stage == EventStageDomain.Upcoming && meetup?.let { it.startsAt <= now || it.startsAt.toEatDate() == now.toEatDate() } == true
+        val running = meetup?.isRunning(now) == true
         val items = sessions.toAgendaItems(now.takeIf { stage == EventStageDomain.Upcoming } ?: Instant.DISTANT_PAST, running)
         setState {
             copy(
@@ -366,7 +366,9 @@ internal class AgendaViewModel(
 
 private fun DomainError.isOutOfDate(): Boolean = this is DomainError.Conflict || this == DomainError.NotFound || this == DomainError.Forbidden
 
-private fun List<Session>.toAgendaItems(
+internal fun ManagedEventDomain.isRunning(now: Instant): Boolean = stageAt(now) == EventStageDomain.Upcoming && (startsAt <= now || startsAt.toEatDate() == now.toEatDate())
+
+internal fun List<Session>.toAgendaItems(
     now: Instant,
     running: Boolean,
 ): List<AgendaItem> =

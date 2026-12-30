@@ -31,21 +31,16 @@ appId: ${APP_ID}
     timeout: 20000
 - takeScreenshot: 02-draft
 
-# 03 and 04: publish it, after a confirmation.
-- scrollUntilVisible:
-    element: "Publish"
-    direction: DOWN
-    timeout: 60000
+# 03 and 04: publish it with the button at the bottom, after a confirmation.
 - tapOn: "Publish"
 - extendedWaitUntil:
     visible: "Publish this meetup\\?"
     timeout: 20000
 - takeScreenshot: 03-publish-confirm
 - tapOn: "Publish"
-- scrollUntilVisible:
-    element: "Announce it"
-    direction: DOWN
-    timeout: 60000
+- extendedWaitUntil:
+    visible: "Announce it"
+    timeout: 20000
 - takeScreenshot: 04-published
 
 # 05: announce it once.
@@ -60,10 +55,7 @@ appId: ${APP_ID}
 - takeScreenshot: 05-announced
 
 # 06 to 08: copy it. Everything but the date is filled in, so saving asks for one.
-- scrollUntilVisible:
-    element: "Copy"
-    direction: UP
-    timeout: 60000
+- tapOn: "More options"
 - tapOn: "Copy"
 - extendedWaitUntil:
     visible: "Copy meetup"

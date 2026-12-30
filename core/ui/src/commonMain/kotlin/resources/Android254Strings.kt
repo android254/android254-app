@@ -1137,7 +1137,6 @@ object Android254Strings {
     val OrganiseCopy: StringResource get() = Res.string.organise_copy
     val OrganiseViewPage: StringResource get() = Res.string.organise_view_page
     val OrganiseAgenda: StringResource get() = Res.string.organise_agenda
-    val OrganiseAgendaNote: StringResource get() = Res.string.organise_agenda_note
     val OrganiseAgendaOpen: StringResource get() = Res.string.organise_agenda_open
     val OrganiseAgendaNotYours: StringResource get() = Res.string.organise_agenda_not_yours
     val OrganiseAgendaAdd: StringResource get() = Res.string.organise_agenda_add
@@ -1225,9 +1224,7 @@ object Android254Strings {
     val UpdatesTitle: StringResource get() = Res.string.updates_title
     val UpdatesAll: StringResource get() = Res.string.updates_all
     val UpdateSentAt: StringResource get() = Res.string.update_sent_at
-    val OrganiseUpdatesNote: StringResource get() = Res.string.organise_updates_note
     val OrganiseUpdatesOpen: StringResource get() = Res.string.organise_updates_open
-    val OrganiseUpdatesNotYours: StringResource get() = Res.string.organise_updates_not_yours
     val OrganiseUpdatesLabel: StringResource get() = Res.string.organise_updates_label
     val OrganiseUpdatesPlaceholder: StringResource get() = Res.string.organise_updates_placeholder
     val OrganiseUpdatesNotePeople: StringResource get() = Res.string.organise_updates_note_people
@@ -1242,11 +1239,8 @@ object Android254Strings {
     val OrganiseUpdatesEarlier: StringResource get() = Res.string.organise_updates_earlier
     val OrganiseUpdatesNone: StringResource get() = Res.string.organise_updates_none
     val OrganiseUpdatesError: StringResource get() = Res.string.organise_updates_error
-    val OrganisePublishSection: StringResource get() = Res.string.organise_publish_section
     val OrganisePublishNote: StringResource get() = Res.string.organise_publish_note
-    val OrganiseAnnouncement: StringResource get() = Res.string.organise_announcement
     val OrganiseAnnouncementSent: StringResource get() = Res.string.organise_announcement_sent
-    val OrganiseAnnouncementNotSent: StringResource get() = Res.string.organise_announcement_not_sent
     val OrganiseAnnouncementAtVenue: StringResource get() = Res.string.organise_announcement_at_venue
     val OrganiseAnnouncementOnline: StringResource get() = Res.string.organise_announcement_online
     val OrganiseAbout: StringResource get() = Res.string.organise_about
