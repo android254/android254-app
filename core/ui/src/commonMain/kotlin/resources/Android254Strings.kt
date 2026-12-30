@@ -183,6 +183,9 @@ object Android254Strings {
     val DebugMenuOffline: StringResource get() = Res.string.debug_menu_offline
     val DebugMenuSmallPages: StringResource get() = Res.string.debug_menu_small_pages
     val DebugMenuReset: StringResource get() = Res.string.debug_menu_reset
+    val DebugMenuCheckIn: StringResource get() = Res.string.debug_menu_check_in
+    val DebugMenuCheckInDescription: StringResource get() = Res.string.debug_menu_check_in_description
+    val DebugMenuCheckInAction: StringResource get() = Res.string.debug_menu_check_in_action
     val DebugMenuOpen: StringResource get() = Res.string.debug_menu_open
     val TopBarBack: StringResource get() = Res.string.top_bar_back
     val TopBarStaging: StringResource get() = Res.string.top_bar_staging
@@ -733,6 +736,8 @@ object Android254Strings {
     val TicketOverlineDay: StringResource get() = Res.string.ticket_overline_day
     val TicketFooter: StringResource get() = Res.string.ticket_footer
     val TicketCheckedIn: StringResource get() = Res.string.ticket_checked_in
+    val TicketWelcome: StringResource get() = Res.string.ticket_welcome
+    val TicketWelcomeAction: StringResource get() = Res.string.ticket_welcome_action
     val TicketQrDescription: StringResource get() = Res.string.ticket_qr_description
     val TicketNote: StringResource get() = Res.string.ticket_note
     val TicketOfflineTitle: StringResource get() = Res.string.ticket_offline_title

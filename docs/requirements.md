@@ -476,7 +476,8 @@ What the app does today. This file describes current behaviour and is updated as
   - **Error:** with nothing cached, "Couldn’t load your ticket", "Check your connection, or try again in a little while." and Try again.
   - A ticket on screen stays when a refresh fails, and goes only when the server says there is none.
 - Offline, the ticket's note becomes "You’re offline, and that’s fine" with "This ticket was saved when you RSVP’d. The door scanner checks it without your phone needing a connection." and a check icon. It goes back when the connection returns, and the ticket stays on screen.
-- `GET /v1/events/{eventId}/ticket` is still pending on the backend, so real members see "Your ticket isn’t ready yet" until it's served. The full ticket works on fakes.
+- When the attendee is checked in, the ticket shows "Checked in · <time>". If the ticket was seen not checked in before, it also shows one Celebrate toast, "Welcome to <event title>, <first name>!", with one long vibration. "Agenda" opens Home. There is no welcome when the check-in is more than 2 minutes old, or when the ticket was already checked in the first time it was read.
+- In demo mode, "Check me in" in the debug menu checks in the January meetup's ticket, and Reset undoes it.
 - Session detail's badge reads "Starts <time>", "Live now" or "Ended", plus the room when known, and changes while the screen is open. A cancelled event always shows "Event cancelled".
 - Session detail's meta line shows the session's number (breaks aren't counted), EAT time range and length. Topic chips aren't tappable.
 - Session detail shows speakers, the description, takeaways and resources, and hides empty sections. A speaker who is a member opens their profile. A ready resource opens in the browser; one that isn't ready can't be tapped.

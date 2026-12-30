@@ -10,6 +10,8 @@ import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.isEventDay
+import ke.kotlinke.android254.core.platform.vibration.VibrationPattern
+import ke.kotlinke.android254.core.platform.vibration.VibrationService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -23,6 +25,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,12 +34,14 @@ class TicketViewModel(
     private val eventRepository: EventRepository,
     private val clock: Clock,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val vibrationService: VibrationService,
     private val eventId: EventId,
 ) : Android254ViewModel<TicketUiState, TicketEvent, TicketEffect>(TicketUiState.Loading) {
     private val attempt = MutableStateFlow(0)
     private var offline = false
     private var openedBefore = false
     private val onScreen = MutableStateFlow(false)
+    private var awaitingWelcome = false
 
     init {
         viewModelScope.launch {
@@ -84,6 +89,7 @@ class TicketViewModel(
                 }
                 openedBefore = true
                 onScreen.value = true
+                welcomeIfJustCheckedIn()
             }
 
             TicketEvent.Paused -> {
@@ -115,6 +121,10 @@ class TicketViewModel(
                 val ticket = ticketResult.value
                 val event = eventResult.value
                 setState { TicketUiState.Content(ticket, event, isEventDay(event, clock.now()), offline) }
+                if (ticket.checkedInAt == null) {
+                    awaitingWelcome = true
+                }
+                welcomeIfJustCheckedIn()
             }
 
             current is TicketUiState.Content || current is TicketUiState.NoTicket -> {
@@ -127,9 +137,30 @@ class TicketViewModel(
         }
     }
 
+    private fun welcomeIfJustCheckedIn() {
+        val content = state.value as? TicketUiState.Content ?: return
+        val checkedInAt = content.ticket.checkedInAt ?: return
+        if (awaitingWelcome && onScreen.value) {
+            awaitingWelcome = false
+            if ((clock.now() - checkedInAt).absoluteValue <= WELCOME_WINDOW) {
+                vibrationService.vibrate(VibrationPattern.Accepted)
+                sendEffect(
+                    TicketEffect.Welcome(
+                        firstName =
+                            content.ticket.attendeeName
+                                .trim()
+                                .substringBefore(' '),
+                        eventTitle = content.event.title,
+                    ),
+                )
+            }
+        }
+    }
+
     private fun DomainResult<*>?.isOffline(): Boolean = this is DomainResult.Failure && error == DomainError.Network
 
     private companion object {
         val CHECK_IN_REFRESH = 3.seconds
+        val WELCOME_WINDOW = 2.minutes
     }
 }

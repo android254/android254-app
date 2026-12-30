@@ -176,6 +176,9 @@
     <string name="debug_menu_offline">Offline</string>
     <string name="debug_menu_small_pages">Small pages</string>
     <string name="debug_menu_reset">Reset</string>
+    <string name="debug_menu_check_in">Check-in</string>
+    <string name="debug_menu_check_in_description">Turn on Event day and open the January meetup’s ticket. Then tap this and go back to the ticket within 2 minutes to see the welcome.</string>
+    <string name="debug_menu_check_in_action">Check me in</string>
     <string name="debug_menu_open">Debug menu</string>
     <string name="top_bar_back">Back</string>
     <string name="top_bar_staging">Staging</string>
@@ -750,6 +753,8 @@
     <string name="ticket_overline_day">YOUR TICKET · %1$s</string>
     <string name="ticket_footer">FREE ENTRY · %1$s · #%2$s</string>
     <string name="ticket_checked_in">Checked in · %1$s</string>
+    <string name="ticket_welcome">Welcome to %1$s, %2$s!</string>
+    <string name="ticket_welcome_action">Agenda</string>
     <string name="ticket_qr_description">Your ticket’s QR code</string>
     <string name="ticket_note">Screen brightness is turned up while this is open. Works offline.</string>
     <string name="ticket_offline_title">You’re offline, and that’s fine</string>
