@@ -10,6 +10,11 @@ kotlin {
             implementation(project(":feature:ratings:ratings-api"))
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.androidx.paging.common)
+            implementation(libs.androidx.paging.compose)
+        }
+        commonTest.dependencies {
+            implementation(libs.androidx.paging.testing)
         }
     }
 }

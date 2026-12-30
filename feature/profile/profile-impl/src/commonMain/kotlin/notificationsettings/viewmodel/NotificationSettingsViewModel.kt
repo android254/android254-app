@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.profile.impl.notificationsettings.viewmod
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.notifications.models.NotificationSettingsDomain
+import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
@@ -12,12 +13,16 @@ import kotlinx.coroutines.launch
 
 class NotificationSettingsViewModel(
     private val notificationSettingsRepository: NotificationSettingsRepository,
+    private val memberRepository: MemberRepository,
 ) : Android254ViewModel<NotificationSettingsUiState, NotificationSettingsEvent, NotificationSettingsEffect>(
         NotificationSettingsUiState(),
     ) {
     private var loadJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            memberRepository.observeMe().collect { me -> me.onSuccess { setState { copy(isOrganiser = it.isOrganiser) } } }
+        }
         load()
     }
 
@@ -25,6 +30,7 @@ class NotificationSettingsViewModel(
         when (event) {
             is NotificationSettingsEvent.MeetupRemindersChanged -> save { copy(meetupReminders = event.on) }
             is NotificationSettingsEvent.EventsChanged -> save { copy(events = event.on) }
+            is NotificationSettingsEvent.RsvpsChanged -> save { copy(rsvps = event.on) }
             NotificationSettingsEvent.RetryClicked -> load()
         }
     }

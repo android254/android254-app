@@ -8,6 +8,8 @@ import ke.kotlinke.android254.feature.events.api.TicketKey
 import ke.kotlinke.android254.feature.events.api.eventsKeyRegistration
 import ke.kotlinke.android254.feature.events.impl.detail.EventDetailRoute
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventUpdatesViewModel
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsViewModel
 import ke.kotlinke.android254.feature.events.impl.list.viewmodel.EventsViewModel
 import ke.kotlinke.android254.feature.events.impl.session.SessionDetailRoute
 import ke.kotlinke.android254.feature.events.impl.session.viewmodel.SessionDetailViewModel
@@ -21,7 +23,9 @@ val eventsModule =
     module {
         navigation<EventDetailKey> { key -> EventDetailRoute(key.eventId) }
         // The event ID arrives as a parameter, so a constructor reference cannot resolve it.
-        viewModel { params -> EventDetailViewModel(get(), get(), get(), get(), get(), get(), get(), get(), params.get(), get()) }
+        viewModel { params -> EventDetailViewModel(get(), get(), get(), get(), get(), get(), get(), params.get(), get()) }
+        viewModel { params -> EventUpdatesViewModel(params.get(), get()) }
+        viewModelOf(::SavedSessionsViewModel)
         navigation<SessionDetailKey> { key -> SessionDetailRoute(key.sessionId) }
         viewModel { params -> SessionDetailViewModel(get(), get(), get(), get(), params.get()) }
         navigation<TicketKey> { key -> TicketRoute(key.eventId) }

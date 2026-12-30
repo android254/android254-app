@@ -247,11 +247,13 @@ expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true
 call GET /me/notification-settings "$GUEST_TOKEN"
 expect "GET notification settings as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call GET /me/notification-settings "$TOKEN"
-expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true}'
+expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true, "rsvps": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true, "rsvps": false}'
+expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
 call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true}'
-expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true}'
+expect "PUT notification settings from an older app keeps the RSVP switch" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
 call GET /me/notification-settings "$TOKEN"
-expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true}'
+expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
 call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": true}'
 expect "PUT notification settings needs every field" 422 '.field == "events"'
 
@@ -321,7 +323,7 @@ call GET "/chapters/chp_nairobi/events?limit=1&cursor=$(jq -r '.nextCursor' <<<"
 expect "GET chapter events follows the cursor" 200 '(.items | length) == 1'
 call GET /events/evt_nairobi_next ""
 expect "GET /events/{id} returns the event" 200 \
-  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi.network == "Android254" and .sessionCount == 3 and .sponsors[0].role == "HOST"'
+  '.chapterId == "chp_nairobi" and .location.type == "IN_PERSON" and .location.venue.wifi == null and .sessionCount == 3 and .sponsors[0].role == "HOST"'
 GOING_BEFORE="$(jq -r '.goingCount' <<<"$BODY")"
 call GET /events/evt_online_next ""
 expect "GET an online event has a join link" 200 '.location.type == "ONLINE" and (.location.joinUrl | startswith("https://")) and .capacity == null'
@@ -383,6 +385,21 @@ call DELETE /me/saved-jobs/job_nope "$TOKEN"
 expect "DELETE /me/saved-jobs with an unknown job is not found" 404 '.code == "NOT_FOUND"'
 call GET /me/saved-jobs "$TOKEN"
 expect "GET /me/saved-jobs is empty after unsaving" 200 '.items == []'
+
+call GET /me/saved-sessions "$GUEST_TOKEN"
+expect "GET saved sessions as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call PUT /me/saved-sessions/ses_next_opening "$TOKEN"
+expect "PUT /me/saved-sessions saves a session" 204 '. == null'
+call PUT /me/saved-sessions/ses_next_opening "$TOKEN"
+expect "PUT /me/saved-sessions twice is fine" 204 '. == null'
+call PUT /me/saved-sessions/ses_nope "$TOKEN"
+expect "PUT /me/saved-sessions with an unknown session is not found" 404 '.code == "NOT_FOUND"'
+call GET /me/saved-sessions "$TOKEN"
+expect "GET /me/saved-sessions lists the saved session IDs" 200 '.items == ["ses_next_opening"]'
+call DELETE /me/saved-sessions/ses_next_opening "$TOKEN"
+expect "DELETE /me/saved-sessions unsaves the session" 204 '. == null'
+call GET /me/saved-sessions "$TOKEN"
+expect "GET /me/saved-sessions is empty after unsaving" 200 '.items == []'
 
 KEY="smoke-$SUFFIX"
 idempotent_call() {
@@ -958,7 +975,18 @@ expect "The venue keeps its own Wi-Fi" 200 '.items[] | select(.id == "ven_westla
 call POST "/organiser/events/$MEETUP_ID/publish" "$TOKEN"
 expect "POST …/publish publishes it" 200 '.status == "SCHEDULED"'
 call GET "/events/$MEETUP_ID" ""
-expect "GET the published meetup has its own Wi-Fi" 200 '.location.venue.wifi.network == "Smoke guest"'
+expect "GET the published meetup hides its Wi-Fi from visitors" 200 '.location.venue | has("wifi") and .wifi == null'
+call GET "/events/$MEETUP_ID" "$BOLA_TOKEN"
+expect "GET the published meetup hides its Wi-Fi from a member who isn't going" 200 '.location.venue.wifi == null'
+call GET "/events/$MEETUP_ID" "$GUEST_TOKEN"
+expect "GET the published meetup hides its Wi-Fi from a guest" 200 '.location.venue.wifi == null'
+call GET "/events/$MEETUP_ID" "$TOKEN"
+expect "GET the published meetup shows its Wi-Fi to an organiser" 200 '.location.venue.wifi.network == "Smoke guest"'
+call GET "/events/$MEETUP_ID" "not-a-token"
+expect "GET an event with a bad token is unauthorised, so the app refreshes it" 401 '.code == "UNAUTHORIZED"'
+STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' -H "apikey: $ANON_KEY" "$API_URL/rest/v1/venues?select=wifi_password")"
+BODY="$(cat /tmp/android254-smoke-body)"
+expect "The venues table doesn't give the password away" 401 '.code == "42501"'
 call GET "/events/$MEETUP_ID" ""
 expect "GET the published meetup shows its topics and organisers" 200 \
   "([.topics[].id] == [\"top_compose\"]) and (.organisers[0].id == \"$MEMBER_ID\")"
@@ -971,6 +999,100 @@ expect "A member of the chapter gets the announcement" 200 \
   "any(.items[]; .type == \"EVENT_ANNOUNCED\" and .target.id == \"$MEETUP_ID\")"
 call POST "/organiser/events/$MEETUP_ID/announce" "$TOKEN"
 expect "POST …/announce again is a conflict" 409 '.code == "CONFLICT"'
+
+UPDATE_BODY='{"text": "We moved to Hall B"}'
+call POST "/organiser/events/$MEETUP_ID/updates" "$BOLA_TOKEN" "$UPDATE_BODY"
+expect "POST an update as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call GET "/events/$MEETUP_ID/updates" "$GUEST_TOKEN"
+expect "GET a meetup's updates as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
+expect "A member RSVPs before the update" 200 '.status.type == "GOING"'
+call GET "/organiser/events/$MEETUP_ID/updates" "$TOKEN"
+expect "GET sent updates counts who the next one goes to" 200 '.items == [] and .audienceCount == 1'
+call POST "/organiser/events/$MEETUP_ID/updates" "$TOKEN" '{"text": " "}'
+expect "POST an empty update is refused" 422 '.field == "text"'
+call POST "/organiser/events/$MEETUP_ID/updates" "$TOKEN" "$UPDATE_BODY" "update-$SUFFIX"
+expect "POST an update tells everyone going" 201 '.update.text == "We moved to Hall B" and .notifiedCount == 1'
+UPDATE_ID="$(jq -r .update.id <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/updates" "$TOKEN" "$UPDATE_BODY" "update-$SUFFIX"
+expect "POST the same update again with the same key makes no second one" 201 ".update.id == \"$UPDATE_ID\""
+call GET "/events/$MEETUP_ID/updates" "$BOLA_TOKEN"
+expect "GET a meetup's updates as someone going lists it once" 200 ".items | length == 1 and .[0].id == \"$UPDATE_ID\""
+call GET /me/notifications "$BOLA_TOKEN"
+expect "Someone going is notified about the update" 200 \
+  "any(.items[]; .type == \"EVENT_UPDATE\" and .target.id == \"$MEETUP_ID\" and .body == \"We moved to Hall B\")"
+call DELETE "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
+expect "The member cancels their RSVP" 200 '.status.type == "CANCELLED"'
+call GET "/events/$MEETUP_ID/updates" "$BOLA_TOKEN"
+expect "GET a meetup's updates after cancelling is empty" 200 '.items == []'
+
+session() {
+  jq -nc --arg title "$1" --argjson from "$2" --argjson to "$3" --arg start "$MEETUP_START" '($start | fromdate) as $start | {
+    title: $title, description: "A session made by the smoke test.", format: "TALK", room: "Hall A",
+    startsAt: ($start + $from * 60 | todate), endsAt: ($start + $to * 60 | todate), speakers: [{name: "Smoke Speaker"}]
+  }'
+}
+call GET "/organiser/events/$MEETUP_ID" "$TOKEN"
+MEETUP_START="$(jq -r .startsAt <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/sessions" "$BOLA_TOKEN" "$(session "Not mine" 0 30)"
+expect "POST a session as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke opening" 0 30)" "session-$SUFFIX"
+expect "POST a session adds it with its speaker" 201 \
+  '(.items | length) == 1 and .items[0].title == "Smoke opening" and .items[0].speakers[0].name == "Smoke Speaker"'
+OPENING_ID="$(jq -r '.items[0].id' <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke opening" 0 30)" "session-$SUFFIX"
+expect "POST the same session again with the same key adds no second one" 201 '(.items | length) == 1'
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke clash" 20 50)"
+expect "POST an overlapping session is refused" 422 '.field == "overlap" and (.message | test("Smoke opening"))'
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke closing" 40 50)"
+expect "POST a second session lists both in order" 201 '[.items[].title] == ["Smoke opening", "Smoke closing"]'
+CLOSING_ID="$(jq -r '.items[1].id' <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID/place" "$TOKEN" "{\"before\": \"$OPENING_ID\"}"
+expect "POST …/place swaps two sessions" 200 '[.items[].title] == ["Smoke closing", "Smoke opening"]'
+call POST "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID/place" "$TOKEN" '{}'
+expect "POST …/place needs the other session" 422 '.field == "before"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN" "$(session "Smoke keynote" 60 90)"
+expect "PUT a session changes it" 200 'any(.items[]; .title == "Smoke keynote")'
+call GET "/events/$MEETUP_ID/sessions" ""
+expect "Everyone sees the programme" 200 '[.items[].title] == ["Smoke closing", "Smoke keynote"]'
+call DELETE "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID" "$TOKEN"
+expect "DELETE a session removes it" 200 '[.items[].title] == ["Smoke keynote"]'
+call GET "/organiser/events/$MEETUP_ID/sessions" "$TOKEN"
+expect "GET the programme as its organiser lists it" 200 '(.items | length) == 1'
+call POST "/organiser/events/$MEETUP_ID/breaks" "$TOKEN" '{"title": "Smoke tea", "minutes": 5.5}'
+expect "POST a break needs whole minutes" 422 '.field == "minutes"'
+call POST "/organiser/events/$MEETUP_ID/breaks" "$BOLA_TOKEN" '{"title": "Smoke tea", "minutes": 10}'
+expect "POST a break as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST "/organiser/events/$MEETUP_ID/breaks" "$TOKEN" "{\"title\": \"Smoke tea\", \"minutes\": 10, \"after\": \"$OPENING_ID\"}" "break-$SUFFIX"
+expect "POST a break adds it after a session" 201 '[.items[].format] == ["TALK", "BREAK"] and .items[1].startsAt == .items[0].endsAt'
+BREAK_ID="$(jq -r '.items[1].id' <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/breaks" "$TOKEN" "{\"title\": \"Smoke tea\", \"minutes\": 10, \"after\": \"$OPENING_ID\"}" "break-$SUFFIX"
+expect "POST the same break again with the same key adds no second one" 201 '(.items | length) == 2'
+call PUT "/organiser/events/$MEETUP_ID/breaks/$BREAK_ID" "$TOKEN" '{"title": "Smoke lunch", "minutes": 15}'
+expect "PUT a break changes its name and length" 200 \
+  '.items[1] | .title == "Smoke lunch" and (.endsAt | sub("\\.[0-9]+"; "") | sub("\\+00:00"; "Z") | fromdate) - (.startsAt | sub("\\.[0-9]+"; "") | sub("\\+00:00"; "Z") | fromdate) == 900'
+times_change() {
+  jq -c --arg id "$OPENING_ID" --argjson preview "$1" '.items[] | select(.id == $id) | {
+    startsAt, endsAt: ((.endsAt | fromdate) + 600 | todate), previousStartsAt: .startsAt, previousEndsAt: .endsAt, preview: $preview
+  }' <<<"$AGENDA"
+}
+AGENDA="$BODY"
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$BOLA_TOKEN" "$(times_change false)"
+expect "PUT new times as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" '{"startsAt": "soon"}'
+expect "PUT new times needs real times" 422 '.code == "VALIDATION_FAILED"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" "$(times_change true)"
+expect "PUT new times as a preview shows them" 200 ".items[0].endsAt == .items[1].startsAt and .items[0].endsAt != ($AGENDA | .items[0].endsAt)"
+call GET "/organiser/events/$MEETUP_ID/sessions" "$TOKEN"
+expect "A preview changes nothing" 200 ". == $AGENDA"
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" "$(times_change false)"
+expect "PUT new times moves what comes later" 200 ".items[1].startsAt == .items[0].endsAt and .items[0].endsAt != ($AGENDA | .items[0].endsAt)"
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID/times" "$TOKEN" "$(times_change false)"
+expect "PUT new times again from old ones is a conflict" 409 '.code == "CONFLICT"'
+call DELETE "/organiser/events/$MEETUP_ID/breaks/$BREAK_ID" "$TOKEN"
+expect "DELETE a break removes it" 200 '[.items[].title] == ["Smoke keynote"]'
+call DELETE "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN"
+expect "DELETE the last session leaves an empty programme" 200 '.items == []'
 
 COPY="$(jq -nc --arg id "$MEETUP_ID" '{title: "Smoke copy", copiedFromEventId: $id}')"
 call POST /organiser/events "$TOKEN" "$(meetup "$COPY")"
@@ -985,6 +1107,16 @@ expect_photo "The original's poster stays" "$POSTER?again" 200
 
 call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
 expect "POST an RSVP to the new meetup" 200 '.status.type == "GOING"'
+call GET "/events/$MEETUP_ID" "$BOLA_TOKEN"
+expect "GET the meetup shows its Wi-Fi to someone going" 200 '.location.venue.wifi == {network: "Smoke guest", password: "today"}'
+call GET "/me/notifications" "$TOKEN"
+expect "GET /me/notifications tells the organiser about the RSVP" 200 \
+  "[.items[] | select(.type == \"RSVP_RECEIVED\" and .target.id == \"$MEETUP_ID\")] | length == 1 and (.[0].body | startswith(\"1 person RSVP'd to\"))"
+call GET "/me/notifications" "$BOLA_TOKEN"
+expect "GET /me/notifications doesn't tell the member who RSVP'd" 200 '[.items[] | select(.type == "RSVP_RECEIVED")] == []'
+call GET "/chapters/chp_nairobi/events?limit=100" "$BOLA_TOKEN"
+expect "GET chapter events shows the Wi-Fi only for the ones they're going to" 200 \
+  "[.items[] | select(.location.venue.wifi != null) | .id] == [\"$MEETUP_ID\"]"
 
 call GET "/events/$MEETUP_ID/ticket" ""
 expect "GET a ticket without a token is unauthorised" 401 '.code == "UNAUTHORIZED"'
@@ -1053,6 +1185,25 @@ curl -sf -o /dev/null -X PATCH "$API_URL/rest/v1/events?id=eq.$MEETUP_ID" "${ADM
   -d '{"starts_at": "'"$(date -u -v-3H +%FT%TZ 2>/dev/null || date -u -d '3 hours ago' +%FT%TZ)"'", "doors_open_at": "'"$(date -u -v-3H +%FT%TZ 2>/dev/null || date -u -d '3 hours ago' +%FT%TZ)"'", "ends_at": "'"$(date -u -v-1H +%FT%TZ 2>/dev/null || date -u -d '1 hour ago' +%FT%TZ)"'"}'
 curl -sf -o /dev/null -X POST "$API_URL/rest/v1/sessions" "${ADMIN[@]}" \
   -d "{\"id\": \"$RATED_SESSION\", \"event_id\": \"$MEETUP_ID\", \"title\": \"Smoke talk\", \"description\": \"A talk.\", \"format\": \"TALK\", \"starts_at\": \"2026-01-01T10:00:00Z\", \"ends_at\": \"2026-01-01T10:30:00Z\"}"
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
+expect "PUT what's on now once the meetup has ended is a conflict" 409 '.code == "CONFLICT"'
+admin_event_times() {
+  curl -sf -o /dev/null -X PATCH "$API_URL/rest/v1/events?id=eq.$MEETUP_ID" "${ADMIN[@]}" -d "$(jq -nc --argjson hours "$1" '{ends_at: (now + $hours * 3600 | todate)}')"
+}
+admin_event_times 2
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$BOLA_TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
+expect "PUT what's on now as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" '{}'
+expect "PUT what's on now needs a session" 422 '.field == "sessionId"'
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\", \"moveTimes\": true, \"preview\": true}"
+expect "PUT what's on now as a preview shows the new times" 200 ".items[0].id == \"$RATED_SESSION\" and (now - (.items[0].startsAt | fromdate) | . >= 0 and . < 120)"
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
+expect "PUT what's on now starts it" 200 '[.items[] | select(.stage == "LIVE") | .title] == ["Smoke talk"]'
+call GET "/sessions/$RATED_SESSION" ""
+expect "Everyone sees the session on now" 200 '.stage == "LIVE"'
+call DELETE "/organiser/events/$MEETUP_ID/on-now" "$TOKEN"
+expect "DELETE what's on now goes back to the planned times" 200 'all(.items[]; .stage == null)'
+admin_event_times -1
 call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 6}'
 expect "PUT a rating of six stars is rejected" 422 '.field == "stars"'
 call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 4, "comment": " More chairs "}'

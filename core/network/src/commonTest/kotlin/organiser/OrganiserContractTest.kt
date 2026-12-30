@@ -13,11 +13,20 @@ import ke.kotlinke.android254.core.network.client.BackendClientImpl
 import ke.kotlinke.android254.core.network.client.HttpClientBuilderImpl
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.events.EventLocationDto
+import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.events.SessionFormat
 import ke.kotlinke.android254.core.network.events.VenueDto
+import ke.kotlinke.android254.core.network.organiser.models.AgendaTimesDto
+import ke.kotlinke.android254.core.network.organiser.models.BreakFormDto
 import ke.kotlinke.android254.core.network.organiser.models.EventFormDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventStatusDto
 import ke.kotlinke.android254.core.network.organiser.models.NewVenueDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionTimesDto
+import ke.kotlinke.android254.core.network.organiser.models.TimesFormDto
 import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.TopicDto
 import ke.kotlinke.android254.core.network.result.NetworkError
@@ -32,6 +41,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class OrganiserContractTest {
@@ -178,6 +188,107 @@ class OrganiserContractTest {
         }
 
     private fun HttpRequestData.line(): String = "${method.value} ${url.encodedPath}"
+
+    @Test
+    fun `each agenda call has its own address and gives the whole agenda`() =
+        runTest {
+            val agenda =
+                ChangeAgendaImpl(
+                    replying(
+                        """
+                        {"items":[{
+                          "id": "ses_1", "eventId": "evt_1", "title": "Opening talk", "description": "", "format": "TALK",
+                          "startsAt": "2027-03-20T06:15:00Z", "endsAt": "2027-03-20T06:45:00Z", "speakers": [], "room": null, "poll": null
+                        }]}
+                        """.trimIndent(),
+                    ),
+                )
+            val session =
+                SessionFormDto(
+                    title = "Opening talk",
+                    description = "",
+                    format = SessionFormat.TALK,
+                    startsAt = Instant.parse("2027-03-20T06:15:00Z"),
+                    endsAt = Instant.parse("2027-03-20T06:45:00Z"),
+                    room = null,
+                    speakers = listOf(SessionSpeakerDto(name = "Jane Doe")),
+                )
+
+            val replies =
+                listOf(
+                    agenda.all("evt_1"),
+                    agenda.add("evt_1", session, "key-1"),
+                    agenda.update("evt_1", "ses_1", session),
+                    agenda.remove("evt_1", "ses_1"),
+                    agenda.place("evt_1", "ses_1", SessionPlaceDto(before = "ses_2")),
+                )
+
+            assertEquals(List(5) { listOf("ses_1") }, replies.map { reply -> assertIs<NetworkResult.Success<List<SessionDto>>>(reply).value.map { it.id } })
+            assertEquals(
+                listOf(
+                    "GET /v1/organiser/events/evt_1/sessions",
+                    "POST /v1/organiser/events/evt_1/sessions",
+                    "PUT /v1/organiser/events/evt_1/sessions/ses_1",
+                    "DELETE /v1/organiser/events/evt_1/sessions/ses_1",
+                    "POST /v1/organiser/events/evt_1/sessions/ses_1/place",
+                ),
+                sent.map { it.line() },
+            )
+            assertEquals("key-1", sent[1].headers["Idempotency-Key"])
+            assertEquals("""{"before":"ses_2"}""", (sent[4].body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+        }
+
+    @Test
+    fun `breaks have their own addresses`() =
+        runTest {
+            val breaks = ChangeBreaksImpl(replying("""{"items":[]}"""))
+
+            val replies =
+                listOf(
+                    breaks.add("evt_1", BreakFormDto("Tea break", minutes = 15, after = "ses_1"), "key-1"),
+                    breaks.update("evt_1", "ses_9", BreakFormDto("Lunch", minutes = 45)),
+                    breaks.remove("evt_1", "ses_9"),
+                )
+
+            assertEquals(List(3) { NetworkResult.Success(emptyList<SessionDto>()) }, replies)
+            assertEquals(
+                listOf(
+                    "POST /v1/organiser/events/evt_1/breaks",
+                    "PUT /v1/organiser/events/evt_1/breaks/ses_9",
+                    "DELETE /v1/organiser/events/evt_1/breaks/ses_9",
+                ),
+                sent.map { it.line() },
+            )
+            assertEquals("key-1", sent.first().headers["Idempotency-Key"])
+            assertEquals("""{"title":"Tea break","minutes":15,"after":"ses_1"}""", (sent.first().body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+        }
+
+    @Test
+    fun `picking what's on now and going back to the planned times`() =
+        runTest {
+            val onNow = PickOnNowImpl(replying("""{"items":[]}"""))
+
+            onNow.start("evt_1", "ses_1", moveTimes = true)
+            onNow.followPlannedTimes("evt_1")
+
+            assertEquals(listOf("PUT /v1/organiser/events/evt_1/on-now", "DELETE /v1/organiser/events/evt_1/on-now"), sent.map { it.line() })
+            assertEquals("""{"sessionId":"ses_1","moveTimes":true}""", (sent.first().body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+        }
+
+    @Test
+    fun `a preview of new times is asked for as one`() =
+        runTest {
+            val client = replying("""{"endsAt":"2027-02-20T10:20:00Z","items":[{"id":"ses_1","startsAt":"2027-02-20T06:20:00Z","endsAt":"2027-02-20T06:50:00Z"}]}""")
+            val planned = Instant.parse("2027-02-20T06:00:00Z")
+            val form = TimesFormDto(startsAt = planned + 20.minutes, endsAt = planned + 50.minutes, previousStartsAt = planned, previousEndsAt = planned + 30.minutes)
+            val times = AgendaTimesDto(endsAt = planned + 260.minutes, items = listOf(SessionTimesDto("ses_1", planned + 20.minutes, planned + 50.minutes)))
+
+            assertEquals(NetworkResult.Success(times), PickOnNowImpl(client).preview("evt_1", "ses_1", moveTimes = true))
+            assertEquals(NetworkResult.Success(times), ChangeSessionTimesImpl(client).preview("evt_1", "ses_1", form))
+
+            assertEquals(listOf("PUT /v1/organiser/events/evt_1/on-now", "PUT /v1/organiser/events/evt_1/sessions/ses_1/times"), sent.map { it.line() })
+            assertEquals(listOf(true, true), sent.map { """"preview":true""" in (it.body as OutgoingContent.ByteArrayContent).bytes().decodeToString() })
+        }
 
     private fun replying(
         body: String,

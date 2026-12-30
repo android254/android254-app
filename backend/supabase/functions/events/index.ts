@@ -5,14 +5,16 @@ import { readPage } from "../_shared/paging.ts";
 import { loadMe } from "../_shared/people.ts";
 import { loadFeedback, loadMyRatings, saveRatings } from "../_shared/ratings.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
-import { type MemberContext, publicClient, requireMember } from "../_shared/supabase.ts";
+import { callerClient, type MemberContext, publicClient, requireMember } from "../_shared/supabase.ts";
 import { checkIn, loadCheckInSummary, loadMyTicket, loadRecentCheckIns, undoLastCheckIn } from "../_shared/tickets.ts";
+import { loadUpdates } from "../_shared/updates.ts";
 
 const maxCheckInsPage = 100;
 
 serveEndpoints("events", [
   { method: "GET", path: "/events/:eventId", handler: getEvent },
   { method: "GET", path: "/events/:eventId/sessions", handler: listEventSessions },
+  { method: "GET", path: "/events/:eventId/updates", handler: listUpdates },
   { method: "GET", path: "/events/:eventId/rsvp", handler: getMyRsvp },
   { method: "POST", path: "/events/:eventId/rsvp", handler: rsvpToEvent },
   { method: "DELETE", path: "/events/:eventId/rsvp", handler: cancelMyRsvp },
@@ -32,8 +34,8 @@ async function signedInMember(req: Request): Promise<MemberContext> {
   return context;
 }
 
-async function getEvent(_req: Request, { eventId }: Params) {
-  return json(await loadEvent(publicClient(), eventId));
+async function getEvent(req: Request, { eventId }: Params) {
+  return json(await loadEvent(publicClient(), eventId, callerClient(req)));
 }
 
 async function listEventSessions(_req: Request, { eventId }: Params) {
@@ -42,6 +44,14 @@ async function listEventSessions(_req: Request, { eventId }: Params) {
     throw notFound("No event with that ID.");
   }
   return json({ items: await loadSessions(client, eventId) });
+}
+
+async function listUpdates(req: Request, { eventId }: Params) {
+  const { client } = await signedInMember(req);
+  if (!(await eventExists(client, eventId))) {
+    throw notFound("No event with that ID.");
+  }
+  return json({ items: await loadUpdates(client, eventId) });
 }
 
 async function getMyRsvp(req: Request, { eventId }: Params) {

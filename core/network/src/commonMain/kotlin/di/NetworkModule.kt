@@ -22,7 +22,13 @@ import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionReque
 import ke.kotlinke.android254.core.network.connectionrequests.GetConnectionRequestsImpl
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequest
 import ke.kotlinke.android254.core.network.connectionrequests.SendConnectionRequestImpl
+import ke.kotlinke.android254.core.network.events.ChangeSavedSession
+import ke.kotlinke.android254.core.network.events.ChangeSavedSessionImpl
 import ke.kotlinke.android254.core.network.events.EventsApi
+import ke.kotlinke.android254.core.network.events.GetEventUpdates
+import ke.kotlinke.android254.core.network.events.GetEventUpdatesImpl
+import ke.kotlinke.android254.core.network.events.GetSavedSessions
+import ke.kotlinke.android254.core.network.events.GetSavedSessionsImpl
 import ke.kotlinke.android254.core.network.events.KtorEventsApi
 import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTarget
 import ke.kotlinke.android254.core.network.notifications.DecodeNotificationTargetImpl
@@ -36,16 +42,26 @@ import ke.kotlinke.android254.core.network.notifications.RemoveDevice
 import ke.kotlinke.android254.core.network.notifications.RemoveDeviceImpl
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettings
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettingsImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
+import ke.kotlinke.android254.core.network.organiser.ChangeAgendaImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.ChangeBreaksImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPoster
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPosterImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatus
 import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatusImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeSessionTimes
+import ke.kotlinke.android254.core.network.organiser.ChangeSessionTimesImpl
 import ke.kotlinke.android254.core.network.organiser.GetManagedEvents
 import ke.kotlinke.android254.core.network.organiser.GetManagedEventsImpl
 import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoices
 import ke.kotlinke.android254.core.network.organiser.GetOrganiserChoicesImpl
+import ke.kotlinke.android254.core.network.organiser.PickOnNow
+import ke.kotlinke.android254.core.network.organiser.PickOnNowImpl
 import ke.kotlinke.android254.core.network.organiser.SaveManagedEvent
 import ke.kotlinke.android254.core.network.organiser.SaveManagedEventImpl
+import ke.kotlinke.android254.core.network.organiser.SentEventUpdates
+import ke.kotlinke.android254.core.network.organiser.SentEventUpdatesImpl
 import ke.kotlinke.android254.core.network.people.ChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorChaptersApi
 import ke.kotlinke.android254.core.network.people.KtorMembersApi
@@ -102,6 +118,14 @@ val networkModule: Module =
         singleOf(::RemoveDeviceImpl) { bind<RemoveDevice>() }
         singleOf(::GetNotificationSettingsImpl) { bind<GetNotificationSettings>() }
         singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
+        singleOf(::GetEventUpdatesImpl) { bind<GetEventUpdates>() }
+        singleOf(::SentEventUpdatesImpl) { bind<SentEventUpdates>() }
+        singleOf(::ChangeAgendaImpl) { bind<ChangeAgenda>() }
+        singleOf(::ChangeBreaksImpl) { bind<ChangeBreaks>() }
+        singleOf(::PickOnNowImpl) { bind<PickOnNow>() }
+        singleOf(::ChangeSessionTimesImpl) { bind<ChangeSessionTimes>() }
+        singleOf(::GetSavedSessionsImpl) { bind<GetSavedSessions>() }
+        singleOf(::ChangeSavedSessionImpl) { bind<ChangeSavedSession>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }
         singleOf(::GetMyActivityImpl) { bind<GetMyActivity>() }
         singleOf(::GetConnectionRequestsImpl) { bind<GetConnectionRequests>() }

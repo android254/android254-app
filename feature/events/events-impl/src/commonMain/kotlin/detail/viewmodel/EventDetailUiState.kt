@@ -29,7 +29,7 @@ sealed interface EventDetailUiState {
         val hasEnded: Boolean = false,
         val roleKnown: Boolean = true,
         val canManage: Boolean = false,
-        val savedSessionIds: Set<SessionId> = emptySet(),
+        val liveSessionId: SessionId? = null,
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
@@ -71,13 +71,11 @@ sealed interface EventDetailEvent {
 
     data object ShareClicked : EventDetailEvent
 
-    data class SessionSaveToggled(
-        val sessionId: SessionId,
-    ) : EventDetailEvent
-
     data object NotificationPromptShown : EventDetailEvent
 
     data object Resumed : EventDetailEvent
+
+    data object Paused : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }
@@ -98,8 +96,6 @@ sealed interface EventDetailEffect {
     data object WaitlistPromoted : EventDetailEffect
 
     data object AddToCalendarFailed : EventDetailEffect
-
-    data object SessionSaveFailed : EventDetailEffect
 
     data object OpenCheckIn : EventDetailEffect
 

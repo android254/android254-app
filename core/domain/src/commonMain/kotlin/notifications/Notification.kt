@@ -54,6 +54,12 @@ enum class NotificationType {
 
     EventAnnounced,
 
+    EventUpdate,
+
+    RsvpReceived,
+
+    RateMeetup,
+
     ConnectionRequest,
 
     /** Anything else. */
@@ -116,6 +122,10 @@ sealed interface NotificationTarget {
      */
     data class Topic(
         val id: TopicId,
+    ) : NotificationTarget
+
+    data class Rating(
+        val eventId: EventId,
     ) : NotificationTarget
 
     /** The notification leads nowhere. */

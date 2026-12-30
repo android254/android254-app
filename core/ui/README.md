@@ -1545,6 +1545,14 @@ Five faces for rating something from 1 to 5, from angry to laughing (Figma: "How
 - `ratingLabel(stars)` gives the face's name, for a screen that shows the results in words.
 - **Previews:** `RatingFacesPreview` covers no answer, each end, and disabled. `RatingFacesInteractivePreview` holds its own answer.
 
+### UpdateCard
+
+One update an organiser sent about a meetup, in `components/UpdateCard.kt`. It is `UpdateCard(text, sentAt, modifier, actionLabel?, onAction?)`, a flat `Android254Card` with "Update · 23 Jan, 9:14 AM" above the text. It isn't in Figma yet.
+
+- **Use when** showing a meetup's updates: all of them on its page and in Manage meetup, or the newest on Home with an action that opens the rest.
+- **`sentAt`** is ready to show, from `formatEatShortDateTime()` in `core/domain`.
+- **Previews:** `UpdateCardPreview` shows it with and without an action.
+
 ### RatePromptCard
 
 The "How was the January meetup?" card that opens the rating form (Figma: Home and Events after a meetup), in `components/RatePromptCard.kt`. It is `RatePromptCard(month: Month, closesOn: DayOfWeek, onRate, modifier)`, a `PromoCard` with a star, "30 SECONDS" and an "Until Fri" badge.

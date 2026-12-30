@@ -10,6 +10,15 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Times move live. `PUT /v1/organiser/events/{id}/on-now` takes `moveTimes` and `preview`, and `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` was added.
+- **v0.1, draft (2026-12-30):** Organisers pick what's on now. Added `PUT` and `DELETE /v1/organiser/events/{id}/on-now`, and `Session` gains `stage`.
+- **v0.1, draft (2026-12-30):** Organisers add breaks to their meetup's agenda. Added the three `/v1/organiser/events/{id}/breaks` endpoints and `BreakForm`.
+- **v0.1, draft (2026-12-30):** Organisers manage their meetup's sessions. Added the five `/v1/organiser/events/{id}/sessions` endpoints and `SessionForm`.
+- **v0.1, draft (2026-12-30):** Organisers can send updates about their meetup. Added `GET /v1/events/{id}/updates` and `GET` and `POST /v1/organiser/events/{id}/updates`. `Notification.type` gains `EVENT_UPDATE`, and `ManagedEvent` gains `canRun`.
+- **v0.1, draft (2026-12-30):** Saved sessions are kept on the server. Added the three `/v1/me/saved-sessions` endpoints.
+- **v0.1, draft (2026-12-30):** `Notification.type` gains `RATE_MEETUP`, sent when a meetup ends, and `NotificationTarget` gains `RATING`.
+- **v0.1, draft (2026-12-30):** `Notification.type` gains `RSVP_RECEIVED`, sent to a meetup's organisers, and `NotificationSettings` gains `rsvps`.
+- **v0.1, draft (2026-12-30):** `Venue.wifi` inside an event is `null` unless the caller is going or is an organiser. No shapes changed.
 - **v0.1, draft (2026-12-30):** A meetup can have its own Wi-Fi. `EventForm` gains an optional `wifi`, and `Venue.wifi` inside an event is the meetup's own when it has one. No response shapes changed.
 - **v0.1, draft (2026-12-30):** `Ticket` gains `checkedInAt`, when its holder was checked in at the door, or `null`. The app shows it on the ticket, and on the day of the event asks for the ticket every 3 seconds while it's open and not yet checked in.
 - **v0.1, draft (2026-12-29):** Members rate a meetup and its talks, and organisers and speakers read the feedback without names. Added the endpoints in "Ratings and feedback", which leaves Planned areas (#138).
@@ -366,7 +375,11 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 | `GET /v1/events/{id}` | **Public.** none | `Event` | `NOT_FOUND` | `EventRepository.observeEvent(id)` |
 | `GET /v1/events/{eventId}/attendees?cursor=&limit=` | **Token.** none | Paginated `MemberSummary`; order not set yet (open, see below) | `NOT_FOUND` (event), `UNAUTHORIZED` | None yet. **Open:** no repository method reads an event's attendees; the app only stores `goingCount` from the `Event` payload. |
 | `GET /v1/events/{eventId}/sessions` | **Public.** none | `{ "items": [ Session ] }`; ordered by `startsAt`, earliest first | `NOT_FOUND` | `EventRepository.observeSessions(eventId)` |
+| `GET /v1/events/{id}/updates` | **Token.** none | `{ "items": [ { "id": "upd_1", "text": "We moved to Hall B", "sentAt": "2027-01-23T06:14:00Z" } ] }`; newest first, and empty for anyone who isn't going or managing it | `UNAUTHORIZED` | `EventUpdateRepository.observeUpdates(eventId)` |
 | `GET /v1/sessions/{id}` | **Public.** none | `Session` | `NOT_FOUND` | `EventRepository.observeSession(id)` |
+| `GET /v1/me/saved-sessions` | **Token.** none | `{ "items": [ "ses_01" ] }` (session IDs); unordered | `UNAUTHORIZED` | `SavedSessionRepository.savedSessionIds` |
+| `PUT /v1/me/saved-sessions/{id}` | **Token.** none | `204`, also when it's already saved | `NOT_FOUND` | `SavedSessionRepository.setSaved(id, true)` |
+| `DELETE /v1/me/saved-sessions/{id}` | **Token.** none | `204` | `NOT_FOUND` | `SavedSessionRepository.setSaved(id, false)` |
 
 **Open:** Whether the app needs `GET /v1/events/{eventId}/attendees` at all. No payload gives the app an event's attendees to store, so the `Event.attendees` preview has no source yet. The endpoint is a proposal for the backend to confirm or drop.
 
@@ -434,6 +447,8 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 `Event.sessionCount` leaves out breaks.
 
+`Session.stage` is `UPCOMING`, `LIVE` or `ENDED` once an organiser picks what's on now, and wins over the planned times. It's `null` when nobody picked anything today or the meetup is over, and then the planned times apply.
+
 `Event.capacity` is `null` when the event has no limit. The app shows "Unlimited" and never computes seats left for it.
 
 `Event.status`: `SCHEDULED`, `CANCELLED`, and `DRAFT` from the organiser endpoints only. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).
@@ -451,6 +466,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
   "format": "TALK",
   "startsAt": "2027-01-22T15:20:00Z",
   "endsAt": "2027-01-22T15:45:00Z",
+  "stage": null,
   "speakers": [
     {
       "id": "spk_01",
@@ -495,7 +511,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 **Open:** Vote counts for live polls are not in this contract. They belong to the planned area "live poll votes".
 
-`Venue.wifi` is `null` when there are no Wi-Fi details to share. Inside an event it is the meetup's own Wi-Fi when it has one, else the venue's, so the same venue can have different Wi-Fi in two events.
+`Venue.wifi` is `null` when there are no Wi-Fi details to share, and for anyone who isn't going. The backend only sends it to members whose RSVP is `GOING`, and to organisers, so send the token with the two event endpoints when there is one. An expired token gets `UNAUTHORIZED` there, so the app refreshes it. Inside an event it is the meetup's own Wi-Fi when it has one, else the venue's, so the same venue can have different Wi-Fi in two events.
 
 ### Managing meetups
 
@@ -513,10 +529,23 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 | `POST /v1/organiser/events/{id}/publish` | none | `ManagedEvent`, now `SCHEDULED` | `CONFLICT` (already published), `VALIDATION_FAILED` (`startsAt` has passed) |
 | `POST /v1/organiser/events/{id}/cancel` | none | `ManagedEvent`, now `CANCELLED`. Members who are going or waitlisted are told. | `CONFLICT` (a draft, already cancelled, or ended) |
 | `POST /v1/organiser/events/{id}/announce` | none | `{ "event": ManagedEvent, "notifiedCount": 42 }` | `CONFLICT` (not published, already started, or already announced) |
+| `GET /v1/organiser/events/{id}/updates` | none | `{ "items": [ Update ], "audienceCount": 42 }`, newest first, with how many people the next one goes to | `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/updates` | `{ "text": "We moved to Hall B" }`, up to 500 characters, with an `Idempotency-Key` header | `201` with `{ "update": Update, "notifiedCount": 42 }`. The same key again returns the same update and tells nobody twice. | `VALIDATION_FAILED` (`text`), `FORBIDDEN` (not one of the meetup's own organisers), `CONFLICT` (a draft, cancelled or ended) |
+| `GET /v1/organiser/events/{id}/sessions` | none | `{ "items": [ Session ] }`, the whole agenda in order, for a draft too | `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/sessions` | `SessionForm`, with an `Idempotency-Key` header | `201` with the whole agenda | `VALIDATION_FAILED`, `FORBIDDEN` (not one of the meetup's own organisers), `CONFLICT` (cancelled or ended) |
+| `PUT /v1/organiser/events/{id}/sessions/{sessionId}` | `SessionForm` | The whole agenda | The same, and `NOT_FOUND` |
+| `DELETE /v1/organiser/events/{id}/sessions/{sessionId}` | none | The whole agenda | `FORBIDDEN`, `CONFLICT`, `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/sessions/{sessionId}/place` | `{ "before": "ses_1" }` or `{ "after": "ses_1" }`, naming the session next to it | The whole agenda, with the two swapped. Sending it again changes nothing. | `FORBIDDEN`, `CONFLICT` (not next to each other any more, or the earlier one has started), `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/breaks` | `BreakForm`, with an `Idempotency-Key` header | `201` with the whole agenda | `VALIDATION_FAILED` (`title`, `minutes`), `FORBIDDEN`, `CONFLICT` (cancelled or ended, or what follows has started), `NOT_FOUND` |
+| `PUT /v1/organiser/events/{id}/breaks/{breakId}` | `BreakForm`; `after` is ignored | The whole agenda | The same; `CONFLICT` also once the break is over |
+| `DELETE /v1/organiser/events/{id}/breaks/{breakId}` | none | The whole agenda | `FORBIDDEN`, `CONFLICT`, `NOT_FOUND` |
+| `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` | `{ "startsAt", "endsAt", "previousStartsAt", "previousEndsAt", "moveLater", "preview" }`, for a session or a break. The previous times are the ones the organiser was looking at. `moveLater` defaults to `true` and moves everything after it by as much as its end moves | The whole agenda. With `"preview": true` nothing is saved, and it returns `{ "endsAt", "items": [{ "id", "startsAt", "endsAt" }] }` | `VALIDATION_FAILED` (`startsAt`, `endsAt`, `overlap`), `FORBIDDEN`, `CONFLICT` (the previous times are no longer the saved ones, it's over, or the meetup is), `NOT_FOUND` |
+| `PUT /v1/organiser/events/{id}/on-now` | `{ "sessionId": "ses_01", "moveTimes": true, "preview": false }`, a session or a break. With `moveTimes` it starts now and everything after it moves along; both default to `false` | The whole agenda, with each item's `stage`. With `"preview": true`, the new times as above | `VALIDATION_FAILED` (`sessionId`), `FORBIDDEN`, `CONFLICT` (a draft, not the day yet, cancelled or ended), `NOT_FOUND` |
+| `DELETE /v1/organiser/events/{id}/on-now` | none | The whole agenda, back on its planned times | The same |
 | `PUT /v1/organiser/events/{id}/poster` | The image itself, JPEG, PNG or WebP, up to 2 MB | `ManagedEvent` with its new `coverImageUrl` | `VALIDATION_FAILED` (`poster`) |
 | `DELETE /v1/organiser/events/{id}/poster` | none | `ManagedEvent` with no poster | |
 
-`ManagedEvent` is an `Event` with two more fields: `createdByMe`, and `announcedAt` (`null` until it's announced).
+`ManagedEvent` is an `Event` with three more fields: `createdByMe`, `announcedAt` (`null` until it's announced), and `canRun`. `canRun` is `true` when the caller is listed as one of the meetup's organisers, and only they can send updates or change the agenda. An organiser managing a meetup that lists none gets `false` until they save it, which adds them.
 
 `EventForm`:
 
@@ -548,6 +577,31 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 - **Organisers:** members of the team. The creator and the member saving are always kept.
 - **Copying:** the app fills the form from another meetup and sends `copiedFromEventId`. The backend copies that meetup's poster. RSVPs and sessions aren't copied.
 - `field` in `VALIDATION_FAILED` names the bad field. For a new venue it is `venueName`, `venueAddress` or `venueMapUrl`. For the Wi-Fi it is `wifiNetwork` or `wifiPassword`.
+- **Moving a meetup:** when `startsAt` changes, its sessions move by the same amount.
+
+`SessionForm`:
+
+```json
+{
+  "title": "Testing shared Kotlin code",
+  "description": "What breaks, and how to catch it.",
+  "format": "PANEL",
+  "startsAt": "2027-02-20T07:00:00Z",
+  "endsAt": "2027-02-20T07:45:00Z",
+  "room": "Hall A",
+  "speakers": [{ "speakerId": "spk_1" }, { "memberId": "mem_07" }, { "name": "Jane Doe" }]
+}
+```
+
+- `format` is `TALK`, `PANEL`, `WORKSHOP` or `LIGHTNING`. `description` may be empty and `room` may be `null`.
+- **Times:** a session starts once doors are open and ends by the meetup's `endsAt`. Two can't be on at once: that is `VALIDATION_FAILED` with the field `overlap`, and the message names the other one.
+- **Speakers:** up to 10, in order. Each is a speaker already listed (`speakerId`), a member (`memberId`), or anyone else by `name`, up to 80 characters, with an optional `headline`.
+
+`BreakForm` is `{ "title": "Tea break", "minutes": 15, "after": "ses_1" }`. A break is a `Session` whose `format` is `BREAK`, and `sessionCount` leaves it out.
+
+- `minutes` is 5 to 180. `after` is what the break follows. Without it, the break comes first.
+- **What comes later:** adding or lengthening a break uses up the gap after it, then moves everything later by the rest. Shortening or removing one moves everything later forward, never to before now. When the last item no longer fits, the meetup's `endsAt` moves to its end.
+- A break is moved with the same `place` endpoint as a session.
 
 ### Calendar feed
 
@@ -916,7 +970,7 @@ All three are Live.
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
 
-Five types are sent today. The first four have an `EVENT` target, and `CONNECTION_REQUEST` has a `MEMBER` target. Each other type starts with the feature it belongs to.
+These types are sent today. They have an `EVENT` target unless the table says otherwise. Each other type starts with the feature it belongs to.
 
 | Type | Sent | To |
 | --- | --- | --- |
@@ -924,6 +978,9 @@ Five types are sent today. The first four have an `EVENT` target, and `CONNECTIO
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
 | `EVENT_ANNOUNCED` | When an organiser announces a published meetup, once per meetup | Members whose home chapter is the meetup's, or who follow it, except the organiser announcing it |
+| `RSVP_RECEIVED` | When someone gets a spot by RSVPing. One a day per meetup, whose number grows and which becomes unread again. The first push waits 5 minutes and later ones an hour, to group them. Cancelling or joining the waitlist sends nothing. | The meetup's organisers, or every organiser when it lists none, except whoever RSVP'd |
+| `EVENT_UPDATE` | When an organiser sends an update about their meetup. The body is the update. | Members who are going, except the organiser sending it |
+| `RATE_MEETUP` | Within 5 minutes of a meetup ending, once. Its target is `RATING`, which opens the rating form. | Members who were checked in and haven't rated it, except its organisers |
 | `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings
@@ -1079,20 +1136,21 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE`, `RSVP_RECEIVED`, `RATE_MEETUP`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
-`NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
+`NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "RATING", "id": "evt_2701" }` (the event to rate), `{ "type": "NONE" }`.
 
 `NotificationSettings`, all `true` until the member changes them:
 
 ```json
 {
   "meetupReminders": true,
-  "events": true
+  "events": true,
+  "rsvps": true
 }
 ```
 
-`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED` and `EVENT_CANCELLED`.
+`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE` and `RATE_MEETUP`. `rsvps` controls `RSVP_RECEIVED`, and the app only shows it to organisers. A `PUT` can leave `rsvps` out, which keeps what was saved.
 
 ### Call for Speakers rules
 

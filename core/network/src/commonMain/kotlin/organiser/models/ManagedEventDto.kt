@@ -23,6 +23,7 @@ data class ManagedEventDto(
     val topics: List<TopicDto> = emptyList(),
     val organisers: List<MemberSummaryDto> = emptyList(),
     val announcedAt: Instant? = null,
+    val canRun: Boolean = false,
 )
 
 @Serializable

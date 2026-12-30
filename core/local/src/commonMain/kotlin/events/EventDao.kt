@@ -67,6 +67,9 @@ abstract class EventDao {
         toExclusive: Instant,
     ): Flow<List<EventWithDetails>>
 
+    @Query("UPDATE events SET wifiNetwork = NULL, wifiPassword = NULL")
+    abstract suspend fun clearWifi()
+
     /** Deletes the event with [id]. Its sponsor, attendee and chapter list links are removed with it. */
     @Query("DELETE FROM events WHERE id = :id")
     abstract suspend fun deleteEvent(id: String)

@@ -158,6 +158,17 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
 | `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
 | `events` | `GET /v1/events/{id}/ticket` | `getMyTicket` | The member's ticket for an in-person event they're going to or organising, made the first time it's opened |
+| `events` | `GET /v1/events/{id}/updates` | `listUpdates` | The updates its organisers sent, newest first; empty for anyone who isn't going or organising it |
+| `organiser` | `GET /v1/organiser/events/{id}/updates` | `listSentUpdates` | The same updates, with how many people the next one goes to |
+| `organiser` | `POST /v1/organiser/events/{id}/updates` | `sendUpdate` | Tells everyone going (`201`); the meetup's own organisers only; needs `Idempotency-Key` |
+| `organiser` | `GET /v1/organiser/events/{id}/sessions` | `listProgramme` | The meetup's whole agenda, for a draft too |
+| `organiser` | `POST /v1/organiser/events/{id}/sessions` | `addSession` | Adds a session (`201`); the meetup's own organisers only; needs `Idempotency-Key` |
+| `organiser` | `PUT`, `DELETE /v1/organiser/events/{id}/sessions/{sessionId}` | `updateSession`, `removeSession` | Changes or removes one |
+| `organiser` | `POST /v1/organiser/events/{id}/sessions/{sessionId}/place` | `placeSession` | Swaps it with the one before or after it |
+| `organiser` | `POST /v1/organiser/events/{id}/breaks` | `addBreak` | Adds a break and moves what comes later (`201`); needs `Idempotency-Key` |
+| `organiser` | `PUT`, `DELETE /v1/organiser/events/{id}/breaks/{breakId}` | `updateBreak`, `removeBreak` | Changes or removes one, and moves what comes later |
+| `organiser` | `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` | `changeTimes` | Changes when one item starts or ends and moves what comes after it, or previews that |
+| `organiser` | `PUT`, `DELETE /v1/organiser/events/{id}/on-now` | `startSession`, `followPlannedTimes` | Picks what's on now, or goes back to the planned times |
 | `events` | `POST /v1/events/{id}/check-ins` | `checkInAttendee` | Checks someone in from their QR code or typed code; organisers only |
 | `events` | `POST /v1/events/{id}/check-ins/undo` | `undoCheckIn` | Takes back the latest check-in; organisers only |
 | `events` | `GET /v1/events/{id}/check-ins/recent` | `listRecentCheckIns` | Who arrived, newest first, paged; organisers only |
@@ -171,6 +182,8 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
 | `jobs` | `GET /v1/jobs/{id}` | `getJob` | One job, with its sponsor, responsibilities and topics |
 | `me` | `GET /v1/me/saved-jobs` | `listMySavedJobs` | The IDs of the member's saved jobs |
+| `me` | `GET /v1/me/saved-sessions` | `listMySavedSessions` | The IDs of the sessions the member saved |
+| `me` | `PUT` and `DELETE /v1/me/saved-sessions/{id}` | `saveSession`, `unsaveSession` | Saves or unsaves a session (`204`; saving twice is fine; an unknown session is `NOT_FOUND`) |
 | `me` | `PUT` and `DELETE /v1/me/saved-jobs/{id}` | `saveJob`, `unsaveJob` | Saves or unsaves a job (`204`; saving twice is fine; an unknown job is `NOT_FOUND`) |
 | `me` | `GET /v1/me/connections` | `listMyConnections` | The member's connections, newest first, paged; each nests the full `Member` |
 | `me` | `GET /v1/me/connections/{memberId}` | `getConnectionState` | `NOT_CONNECTED`, `CONNECTED` with `since`, `REQUEST_SENT` with `sentAt`, or `REQUEST_RECEIVED` with the `request`; an unknown or blocked member is `NOT_FOUND` |
@@ -253,6 +266,20 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261217130000_event_reminders.sql` sends reminders 1 week, 3 days, 1 day and 1 hour before an event:
   - `create_meetup_reminders(day)` now covers the first three. A second job, `meetup-hour-reminders`, runs `create_hour_reminders()` every 5 minutes for events 50 to 60 minutes away.
   - Each reminder has a `push_expires_at`, so a late push never says "Meetup in 1 hour" after the event began. Day reminders expire at midnight in Nairobi, and the hour reminder expires when the event starts. After that, the reminder is only in the inbox.
+- `migrations/20261230150000_rsvp_notifications.sql` tells organisers about RSVPs:
+  - A trigger on `rsvps` keeps one notification per organiser, meetup and day, and updates its number. `event_team(event_id)` decides who is told.
+  - `push_after` holds a push back until then, which is how several RSVPs become one push.
+- `migrations/20261230160000_meetup_thank_you.sql` thanks people when a meetup ends. The `meetup-thank-yous` job runs `create_meetup_thank_yous()` every 5 minutes, for meetups that ended in the last day.
+- `migrations/20261230180000_event_updates.sql` lets a meetup's organisers send updates:
+  - Nobody reads or writes `event_updates` directly. `send_event_update` saves one and tells everyone going, and `my_event_updates` returns them to people who are going and to whoever can manage the meetup.
+  - `running_event_for_update(event_id)` locks the meetup and refuses anyone who isn't listed as its organiser. Use it for anything only they can do on the day.
+- `migrations/20261230190000_manage_sessions.sql` lets a meetup's organisers manage its sessions:
+  - Nobody writes `sessions`, `speakers` or `session_speakers` directly. `save_session`, `remove_session` and `place_session` do, after `programme_event_for_update(event_id)` locks the meetup and checks that the caller is its own organiser.
+  - A member who speaks has one `speakers` row, used by every session. A speaker added this way is removed when their last session goes.
+  - `move_sessions_with_event` moves the sessions when a meetup's start changes.
+- `migrations/20261230200000_meetup_breaks.sql` adds breaks with `add_break`, `update_break` and `remove_break`. `move_later_sessions(event_id, from, by)` moves everything from a time on, and lets the meetup end later when it no longer fits. Use it for anything that shifts the agenda.
+- `migrations/20261230210000_session_on_now.sql` lets a meetup's organisers pick what's on now. `events.live_session_id` and `live_started_at` hold the pick, which counts only on the EAT day it was made. `stage(sessions)` turns it into each session's `stage`, read as a column of `sessions`. Neither column is granted, so `start_session` and `follow_planned_times` are the only way to change them.
+- `migrations/20261230220000_live_times.sql` moves the times when a meetup runs late or early. `start_session` can move them (`p_move`), and `change_session_times` changes one item and, by default, what comes after it. Both work out a preview by doing the change and rolling it back (`AN200`), so the preview and the saved times can't differ. `events.live_undo` holds the times from before the last start, for undoing a wrong tap, and isn't granted.
 - `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
   - It is separate from `members` because members can update their own profile. They can't change `organisers`, and since `migrations/20261219183703_organisers_own_row.sql` an organiser can read only their own row. So `isOrganiser` is always `false` on someone else's profile.
   - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.
@@ -320,6 +347,7 @@ scripts/smoke.sh             # calls every endpoint as a guest and as a member
 1. `supabase migration new <what>` and write the SQL, including RLS policies for any new table (RLS is on by default, so a table with no policies blocks all API access).
    - **RLS:** the `ensure_rls` event trigger turns it on for every new `public` table, whether it's made with `CREATE TABLE`, `CREATE TABLE AS` or `SELECT INTO`, locally and in production. `supabase/tests/rls_auto_enable_test.sql` checks this.
    - **Grants:** the local stack grants `anon` and `authenticated` access to new tables automatically, but production doesn't. Grant what each role needs explicitly (`grant select on public.x to anon, authenticated;`), and `revoke` what it mustn't have. Without the grant, production returns 500 (`42501`) while every local test passes.
+   - **`events` and `venues` are granted column by column**, to keep the Wi-Fi private. Grant a new column there too, or reading it fails.
 2. `supabase db reset`, then test it: in Studio, and from the app pointed at the local API.
 3. Open a PR with the migration. Another developer reviews it.
 4. The merge deploys it to staging. Check that the "Backend (staging)" run passes, and try the change from a debug build. Staging has production's strict grants, so it catches a missing one. If a migration fails there, fix it with a new migration.

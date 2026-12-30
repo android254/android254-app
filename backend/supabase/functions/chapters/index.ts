@@ -3,7 +3,7 @@ import { json, notFound } from "../_shared/http.ts";
 import { nextCursor, readPage } from "../_shared/paging.ts";
 import { chapterExists, topicColumns, topicJson } from "../_shared/people.ts";
 import { type Params, serveEndpoints } from "../_shared/router.ts";
-import { failOn, publicClient } from "../_shared/supabase.ts";
+import { callerClient, failOn, publicClient } from "../_shared/supabase.ts";
 
 serveEndpoints("chapters", [
   { method: "GET", path: "/chapters", handler: listChaptersWithMemberCounts },
@@ -27,7 +27,7 @@ async function listChapterEvents(req: Request, { chapterId }: Params) {
   failOn(error);
   const rows = (data ?? []) as unknown as EventRow[];
   return json({
-    items: await eventsJson(client, rows.slice(0, page.limit)),
+    items: await eventsJson(client, rows.slice(0, page.limit), callerClient(req)),
     nextCursor: nextCursor(page, rows.length),
   });
 }

@@ -23,6 +23,8 @@ import ke.kotlinke.android254.core.local.events.EventDao
 import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventRemoteKeyEntity
 import ke.kotlinke.android254.core.local.events.EventSponsorCrossRef
+import ke.kotlinke.android254.core.local.events.EventUpdateDao
+import ke.kotlinke.android254.core.local.events.EventUpdateEntity
 import ke.kotlinke.android254.core.local.events.MemberSummaryEntity
 import ke.kotlinke.android254.core.local.events.MemberSummaryTagsConverter
 import ke.kotlinke.android254.core.local.events.SessionContentConverter
@@ -97,8 +99,9 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         TalkTopicCrossRef::class,
         PanelistEntity::class,
         MemberActivityEntity::class,
+        EventUpdateEntity::class,
     ],
-    version = 11,
+    version = 13,
     exportSchema = false,
 )
 @TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class, SessionContentConverter::class)
@@ -138,6 +141,8 @@ abstract class Android254Database : RoomDatabase() {
     abstract fun talkSubmissionDao(): TalkSubmissionDao
 
     abstract fun memberActivityDao(): MemberActivityDao
+
+    abstract fun eventUpdateDao(): EventUpdateDao
 }
 
 /**

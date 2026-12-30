@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.home.impl.home.viewmodel
 
 import androidx.navigation3.runtime.NavKey
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
+import ke.kotlinke.android254.core.domain.events.models.EventUpdateDomain
 import ke.kotlinke.android254.core.domain.ratings.models.RatingPromptDomain
 import ke.kotlinke.android254.core.navigation.TopLevelDestination
 import kotlin.time.Instant
@@ -22,6 +23,7 @@ data class HomeUiState(
     val isOrganiser: Boolean = false,
     val roleKnown: Boolean = true,
     val ratePrompt: RatingPromptDomain? = null,
+    val updates: List<EventUpdateDomain> = emptyList(),
 )
 
 data class HomeChapterSheet(

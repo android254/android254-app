@@ -90,6 +90,7 @@ internal fun HomeContent(
             if (eventDay != null) {
                 HomeEventDayBody(
                     eventDay = eventDay,
+                    updates = state.updates,
                     ratePrompt = ratePrompt,
                     firstName = state.greeting.firstName,
                     offline = state.offline,

@@ -4,8 +4,10 @@ import ke.kotlinke.android254.core.domain.account.AccountRepository
 import ke.kotlinke.android254.core.domain.activity.MemberActivityRepository
 import ke.kotlinke.android254.core.domain.auth.AuthRepository
 import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRepository
+import ke.kotlinke.android254.core.domain.events.EventUpdateRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.OrganiserChoicesRepository
 import ke.kotlinke.android254.core.domain.ratings.RatingRepository
@@ -15,9 +17,11 @@ import ke.kotlinke.android254.core.testing.conditions.DebugClock
 import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeAgendaRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeEventUpdateRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeManagedEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberActivityRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeNotificationSettingsRepository
@@ -44,7 +48,7 @@ class DemoModeSwitch {
     }
 }
 
-// Only auth, account, onboarding, activity, notification settings, connection requests, blocks, reports, managed meetups and ratings are overridden here: their real classes are internal to core/data.
+// Only auth, account, onboarding, activity, notification settings, connection requests, blocks, reports, managed meetups, meetup updates and ratings are overridden here: their real classes are internal to core/data.
 // Members, chapters and topics read DemoModeSwitch in repositoryModule, since a second Koin definition of them in shared clashes on iOS.
 internal val demoModule =
     module {
@@ -57,6 +61,8 @@ internal val demoModule =
         single<BlockRepository> { FakeBlockRepository(get(), conditions = get()) }
         single<ReportRepository> { FakeReportRepository(get(), conditions = get()) }
         single<ManagedEventRepository> { FakeManagedEventRepository(conditions = get(), clock = get()) }
+        single<EventUpdateRepository> { FakeEventUpdateRepository(conditions = get(), clock = get()) }
+        single<AgendaRepository> { FakeAgendaRepository(conditions = get(), clock = get()) }
         single<OrganiserChoicesRepository> { FakeOrganiserChoicesRepository(conditions = get()) }
         single<RatingRepository> { FakeRatingRepository(conditions = get()) }
         // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.

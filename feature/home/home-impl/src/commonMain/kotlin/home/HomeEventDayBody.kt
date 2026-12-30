@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import ke.kotlinke.android254.core.domain.events.models.EventUpdateDomain
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.time.formatEatClockTime
+import ke.kotlinke.android254.core.domain.time.formatEatShortDateTime
 import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCardState
+import ke.kotlinke.android254.core.ui.components.UpdateCard
 import ke.kotlinke.android254.core.ui.layout.WideLayout
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
 import ke.kotlinke.android254.core.ui.preview.Android254WidePreviews
@@ -28,6 +31,7 @@ import kotlin.time.Instant
 @Composable
 internal fun HomeEventDayBody(
     eventDay: HomeEventDay,
+    updates: List<EventUpdateDomain>,
     ratePrompt: @Composable () -> Unit,
     firstName: String?,
     offline: Boolean,
@@ -40,6 +44,7 @@ internal fun HomeEventDayBody(
             EventDayOfflineNote(offline, eventDay.ended)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName, ended = eventDay.ended)
             ratePrompt()
+            EventDayUpdate(updates, onEvent)
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.space24)) {
                 Column(
                     Modifier.weight(EXPANDED_MAIN_WEIGHT),
@@ -57,6 +62,7 @@ internal fun HomeEventDayBody(
             EventDayOfflineNote(offline, eventDay.ended)
             EventDayHeader(doorsOpenAt = eventDay.doorsOpenAt, firstName = firstName, ended = eventDay.ended)
             ratePrompt()
+            EventDayUpdate(updates, onEvent)
             EventDayTicketAndAgenda(eventDay, onEvent)
             EventDayVenueAndHost(eventDay, onEvent)
         }
@@ -78,6 +84,21 @@ private fun EventDayOfflineNote(
                 },
             tone = InlineNoteTone.Neutral,
             icon = Android254Icons.Warning,
+        )
+    }
+}
+
+@Composable
+private fun EventDayUpdate(
+    updates: List<EventUpdateDomain>,
+    onEvent: (HomeEvent) -> Unit,
+) {
+    updates.firstOrNull()?.let { newest ->
+        UpdateCard(
+            text = newest.text,
+            sentAt = newest.sentAt.formatEatShortDateTime(),
+            actionLabel = stringResource(Android254Strings.UpdatesAll).takeIf { updates.size > 1 },
+            onAction = { onEvent(HomeEvent.AgendaSeeAllClicked) },
         )
     }
 }
@@ -140,6 +161,19 @@ private val eventDayState =
 private fun HomeEventDayFullPreview() {
     ScreenPreviewWrapper {
         HomeContent(state = eventDayState, onEvent = {})
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
+private fun HomeEventDayUpdatesPreview() {
+    val updates =
+        listOf(
+            EventUpdateDomain("upd_2", "Tea is ready next to reception.", Instant.parse("2027-01-24T07:40:00Z")),
+            EventUpdateDomain("upd_1", "We’ve moved to Hall B, on the second floor.", Instant.parse("2027-01-24T06:14:00Z")),
+        )
+    ScreenPreviewWrapper {
+        HomeContent(state = eventDayState.copy(updates = updates), onEvent = {})
     }
 }
 

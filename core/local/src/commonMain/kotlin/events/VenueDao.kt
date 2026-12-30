@@ -15,4 +15,7 @@ interface VenueDao {
     /** Emits the venue with [id] and re-emits on change, or `null` while no such venue is cached. */
     @Query("SELECT * FROM venues WHERE id = :id")
     fun observe(id: String): Flow<VenueEntity?>
+
+    @Query("UPDATE venues SET wifiNetwork = NULL, wifiPassword = NULL")
+    suspend fun clearWifi()
 }

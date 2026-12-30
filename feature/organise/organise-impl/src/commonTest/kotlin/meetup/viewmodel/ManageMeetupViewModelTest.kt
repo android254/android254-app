@@ -7,7 +7,9 @@ import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeManagedEventRepository
 import ke.kotlinke.android254.core.testing.fixtures.OrganiserFixtures
+import ke.kotlinke.android254.feature.organise.api.MeetupAgendaKey
 import ke.kotlinke.android254.feature.organise.api.MeetupFormKey
+import ke.kotlinke.android254.feature.organise.api.MeetupUpdatesKey
 import ke.kotlinke.android254.feature.ratings.api.FeedbackKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -78,6 +80,26 @@ class ManageMeetupViewModelTest {
             viewModel.onEvent(ManageMeetupEvent.FeedbackClicked)
 
             assertEquals(ManageMeetupEffect.Navigate(FeedbackKey(OrganiserFixtures.past.id.value)), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a meetup's updates open on their own page`() =
+        runTest {
+            val viewModel = opened(OrganiserFixtures.past.id)
+
+            viewModel.onEvent(ManageMeetupEvent.UpdatesClicked)
+
+            assertEquals(ManageMeetupEffect.Navigate(MeetupUpdatesKey(OrganiserFixtures.past.id.value)), viewModel.effects.flow.first())
+        }
+
+    @Test
+    fun `a meetup's agenda opens on its own page`() =
+        runTest {
+            val viewModel = opened(OrganiserFixtures.draft.id)
+
+            viewModel.onEvent(ManageMeetupEvent.AgendaClicked)
+
+            assertEquals(ManageMeetupEffect.Navigate(MeetupAgendaKey(OrganiserFixtures.draft.id.value)), viewModel.effects.flow.first())
         }
 
     @Test

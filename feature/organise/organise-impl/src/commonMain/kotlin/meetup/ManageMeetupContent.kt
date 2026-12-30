@@ -129,8 +129,36 @@ private fun MeetupSections(
             ActionButton(action = MeetupAction.Publish, running = running, style = ButtonStyle.Filled, onEvent = onEvent)
         }
     }
+    if (meetup.stage == EventStageDomain.Draft || meetup.stage == EventStageDomain.Upcoming) {
+        MeetupSection(title = stringResource(Android254Strings.OrganiseAgenda)) {
+            if (meetup.canRun) {
+                QuietText(stringResource(Android254Strings.OrganiseAgendaNote))
+                Button(
+                    text = stringResource(Android254Strings.OrganiseAgendaOpen),
+                    onClick = { onEvent(ManageMeetupEvent.AgendaClicked) },
+                    style = ButtonStyle.Tonal,
+                )
+            } else {
+                QuietText(stringResource(Android254Strings.OrganiseAgendaNotYours))
+            }
+        }
+    }
     if (meetup.announcement != null) {
         AnnouncementSection(title = meetup.title, venue = meetup.venue, announcement = meetup.announcement, running = running, onEvent = onEvent)
+    }
+    if (meetup.stage == EventStageDomain.Upcoming) {
+        MeetupSection(title = stringResource(Android254Strings.UpdatesTitle)) {
+            if (meetup.canRun) {
+                QuietText(stringResource(Android254Strings.OrganiseUpdatesNote))
+                Button(
+                    text = stringResource(Android254Strings.OrganiseUpdatesOpen),
+                    onClick = { onEvent(ManageMeetupEvent.UpdatesClicked) },
+                    style = ButtonStyle.Tonal,
+                )
+            } else {
+                QuietText(stringResource(Android254Strings.OrganiseUpdatesNotYours))
+            }
+        }
     }
     if (meetup.stage == EventStageDomain.Past) {
         MeetupSection(title = stringResource(Android254Strings.FeedbackManageTitle)) {
@@ -420,7 +448,7 @@ private class ManageMeetupPreviewProvider : PreviewParameterProvider<ManageMeetu
             ManageMeetupUiState(loading = false, meetup = previewMeetup),
             ManageMeetupUiState(
                 loading = false,
-                meetup = previewMeetup.copy(announcement = previewMeetup.announcement?.copy(sent = true, canSend = false)),
+                meetup = previewMeetup.copy(announcement = previewMeetup.announcement?.copy(sent = true, canSend = false), canRun = false),
                 running = MeetupAction.Cancel,
             ),
             ManageMeetupUiState(

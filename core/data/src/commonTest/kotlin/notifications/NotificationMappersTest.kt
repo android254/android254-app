@@ -33,6 +33,7 @@ class NotificationMappersTest {
                 NotificationTargetDto.Job("job_12") to NotificationTarget.Job(JobId("job_12")),
                 NotificationTargetDto.Member("mem_07") to NotificationTarget.Member(MemberId("mem_07")),
                 NotificationTargetDto.Topic("top_compose") to NotificationTarget.Topic(TopicId("top_compose")),
+                NotificationTargetDto.Rating("evt_2701") to NotificationTarget.Rating(EventId("evt_2701")),
                 NotificationTargetDto.None to NotificationTarget.None,
             )
 
@@ -72,6 +73,10 @@ class NotificationMappersTest {
                 NotificationTypeDto.TRENDING_TOPIC to NotificationType.TrendingTopic,
                 NotificationTypeDto.WAITLIST_PROMOTED to NotificationType.WaitlistPromoted,
                 NotificationTypeDto.EVENT_CANCELLED to NotificationType.EventCancelled,
+                NotificationTypeDto.EVENT_ANNOUNCED to NotificationType.EventAnnounced,
+                NotificationTypeDto.RSVP_RECEIVED to NotificationType.RsvpReceived,
+                NotificationTypeDto.EVENT_UPDATE to NotificationType.EventUpdate,
+                NotificationTypeDto.RATE_MEETUP to NotificationType.RateMeetup,
                 NotificationTypeDto.CONNECTION_REQUEST to NotificationType.ConnectionRequest,
                 NotificationTypeDto.GENERAL to NotificationType.General,
             )

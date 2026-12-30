@@ -27,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -80,6 +81,18 @@ class SessionDetailViewModelTest {
 
             advanceTimeBy(30.minutes)
             assertEquals(Phase.Ended, phaseOf(viewModel))
+        }
+
+    @Test
+    fun `a session an organiser started is live before its planned time and past its planned end`() =
+        runTest {
+            val events = FakeEventRepository(sessions = listOf(Fixtures.openingTalk.copy(pickedPhase = Phase.Live)))
+            val viewModel = viewModel(Fixtures.openingTalk.id, events = events)
+            runCurrent()
+            assertEquals(Phase.Live, phaseOf(viewModel))
+
+            advanceTimeBy(2.hours)
+            assertEquals(Phase.Live, phaseOf(viewModel))
         }
 
     @Test

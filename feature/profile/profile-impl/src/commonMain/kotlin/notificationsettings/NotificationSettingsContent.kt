@@ -89,6 +89,17 @@ internal fun NotificationSettingsContent(
                     enabled = !blocked,
                     onCheckedChange = { onEvent(NotificationSettingsEvent.EventsChanged(it)) },
                 )
+                if (state.isOrganiser) {
+                    SwitchSection(
+                        overline = stringResource(Android254Strings.NotificationSettingsOrganising),
+                        title = stringResource(Android254Strings.NotificationSettingsYourMeetups),
+                        rowTitle = stringResource(Android254Strings.NotificationSettingsRsvps),
+                        rowBody = stringResource(Android254Strings.NotificationSettingsRsvpsBody),
+                        checked = state.settings?.rsvps,
+                        enabled = !blocked,
+                        onCheckedChange = { onEvent(NotificationSettingsEvent.RsvpsChanged(it)) },
+                    )
+                }
             }
         }
     }
@@ -151,6 +162,7 @@ private class NotificationSettingsSampleProvider : PreviewParameterProvider<Noti
     override val values: Sequence<NotificationSettingsSample> =
         sequenceOf(
             NotificationSettingsSample(loaded),
+            NotificationSettingsSample(loaded.copy(isOrganiser = true)),
             NotificationSettingsSample(loaded, blocked = true),
             NotificationSettingsSample(NotificationSettingsUiState()),
             NotificationSettingsSample(NotificationSettingsUiState(failed = true)),

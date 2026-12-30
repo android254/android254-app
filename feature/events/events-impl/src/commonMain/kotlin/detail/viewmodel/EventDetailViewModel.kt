@@ -6,7 +6,6 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
-import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.MemberId
@@ -16,13 +15,18 @@ import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
+import ke.kotlinke.android254.core.domain.repository.keepRefreshing
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.rules.checkInPhase
+import ke.kotlinke.android254.core.domain.rules.eventPhase
 import ke.kotlinke.android254.core.domain.rules.hasEnded
+import ke.kotlinke.android254.core.domain.rules.isEventDay
+import ke.kotlinke.android254.core.domain.rules.sessionPhase
 import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
@@ -30,6 +34,7 @@ import ke.kotlinke.android254.feature.events.impl.detail.eventShareText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
@@ -45,6 +50,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
+private val LIVE_CHECK = 10.seconds
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventDetailViewModel(
     private val eventRepository: EventRepository,
@@ -53,7 +60,6 @@ class EventDetailViewModel(
     private val memberRepository: MemberRepository,
     private val notificationPromptRepository: NotificationPromptRepository,
     private val checkInRepository: CheckInRepository,
-    private val savedSessionRepository: SavedSessionRepository,
     private val shareService: ShareService,
     eventId: EventId,
     private val clock: Clock,
@@ -67,7 +73,7 @@ class EventDetailViewModel(
     private val visibleEvent = MutableStateFlow<Event?>(null)
     private val visibleRsvp = MutableStateFlow<Rsvp?>(null)
     private val visibleSessions = MutableStateFlow(emptyList<ke.kotlinke.android254.core.domain.events.Session>())
-    private val savedSessionIds = MutableStateFlow(emptySet<SessionId>())
+    private val onScreen = MutableStateFlow(false)
     private val isOrganiser = MutableStateFlow<Boolean?>(null)
     private val checkedIn = MutableStateFlow<Int?>(null)
     private val roleAttempts = MutableStateFlow(0)
@@ -203,15 +209,25 @@ class EventDetailViewModel(
                     visibleSessions.value = sorted
                     val content = state.value as? EventDetailUiState.Content
                     if (content != null && content.event.id == current) {
-                        setState { content.copy(sessions = sorted) }
+                        setState { content.copy(sessions = sorted, liveSessionId = liveSessionId(content.event)) }
                     }
                 }
         }
         viewModelScope.launch {
-            savedSessionRepository.savedSessionIds.collect { ids ->
-                savedSessionIds.value = ids
-                updateContent { copy(savedSessionIds = ids) }
-            }
+            combine(onScreen, state) { visible, current ->
+                (current as? EventDetailUiState.Content)?.event?.takeIf { visible && it.status == EventStatus.Scheduled && isEventDay(it, clock.now()) }?.id
+            }.distinctUntilChanged()
+                .collectLatest { eventId ->
+                    if (eventId != null) {
+                        coroutineScope {
+                            launch { eventRepository.keepRefreshing(eventId) }
+                            while (true) {
+                                updateContent { copy(liveSessionId = liveSessionId(event)) }
+                                delay(LIVE_CHECK)
+                            }
+                        }
+                    }
+                }
         }
     }
 
@@ -251,7 +267,12 @@ class EventDetailViewModel(
                 }
             }
 
+            EventDetailEvent.Paused -> {
+                onScreen.value = false
+            }
+
             EventDetailEvent.Resumed -> {
+                onScreen.value = true
                 retryFailed()
                 updateContent { rechecked() }
             }
@@ -288,14 +309,6 @@ class EventDetailViewModel(
             EventDetailEvent.ShareClicked -> {
                 val current = state.value as? EventDetailUiState.Content ?: return
                 shareService.shareText(eventShareText(current.event))
-            }
-
-            is EventDetailEvent.SessionSaveToggled -> {
-                viewModelScope.launch {
-                    savedSessionRepository
-                        .setSaved(event.sessionId, event.sessionId !in savedSessionIds.value)
-                        .onFailure { sendEffect(EventDetailEffect.SessionSaveFailed) }
-                }
             }
 
             EventDetailEvent.AddToCalendarClicked -> {
@@ -344,7 +357,7 @@ class EventDetailViewModel(
                     hasEnded = ended,
                     roleKnown = isOrganiser.value != null,
                     canManage = canManage(event),
-                    savedSessionIds = savedSessionIds.value,
+                    liveSessionId = liveSessionId(event),
                 )
             }
 
@@ -354,6 +367,14 @@ class EventDetailViewModel(
         }
 
     private fun canManage(event: Event): Boolean = organiserId != null && (event.organisers.isEmpty() || event.organisers.any { it.id == organiserId })
+
+    private fun liveSessionId(event: Event): SessionId? {
+        val now = clock.now()
+        return visibleSessions.value
+            .firstOrNull { sessionPhase(it, now) == Phase.Live }
+            ?.id
+            ?.takeIf { eventPhase(event, now) == Phase.Live || eventPhase(event, now) == Phase.Upcoming }
+    }
 
     private fun hasEndedNow(event: Event): Boolean = hasEnded(event, clock.now())
 
@@ -488,6 +509,7 @@ class EventDetailViewModel(
         if (status is RsvpStatus.Waitlisted && newRsvp) {
             askForNotifications()
         }
+        viewModelScope.launch { eventRepository.refreshEvent(rsvp.eventId) }
     }
 
     private fun askForNotifications() {

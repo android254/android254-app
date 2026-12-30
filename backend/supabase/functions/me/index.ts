@@ -29,6 +29,7 @@ const linkTypes = new Set(["GITHUB", "LINKEDIN", "X", "WEBSITE", "OTHER"]);
 const maxTopics = 50;
 const maxNewTopics = 10;
 const maxNotifications = 100;
+const notificationSettingsColumns = "meetup_reminders, events, rsvps";
 const maxConnections = 100;
 const maxTalkSubmissions = 100;
 const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -52,6 +53,9 @@ serveEndpoints("me", [
   { method: "GET", path: "/me/saved-jobs", handler: listMySavedJobs },
   { method: "PUT", path: "/me/saved-jobs/:id", handler: saveJob },
   { method: "DELETE", path: "/me/saved-jobs/:id", handler: unsaveJob },
+  { method: "GET", path: "/me/saved-sessions", handler: listMySavedSessions },
+  { method: "PUT", path: "/me/saved-sessions/:id", handler: saveSession },
+  { method: "DELETE", path: "/me/saved-sessions/:id", handler: unsaveSession },
   { method: "GET", path: "/me/connections", handler: listMyConnections },
   { method: "POST", path: "/me/connections", handler: connectByCode },
   { method: "GET", path: "/me/connections/:memberId", handler: getConnectionState },
@@ -225,6 +229,39 @@ async function unsaveJob(req: Request, { id }: Params) {
   const { error } = await client.from("saved_jobs").delete().eq("member_id", memberId).eq("job_id", id);
   failOn(error);
   return new Response(null, { status: 204 });
+}
+
+async function listMySavedSessions(req: Request) {
+  const { client, memberId } = await signedInMember(req);
+  const { data, error } = await client.from("saved_sessions").select("session_id").eq("member_id", memberId);
+  failOn(error);
+  return json({ items: (data ?? []).map((row: { session_id: string }) => row.session_id) });
+}
+
+async function saveSession(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  await requireSession(client, id);
+  const { error } = await client
+    .from("saved_sessions")
+    .upsert({ member_id: memberId, session_id: id }, { onConflict: "member_id,session_id", ignoreDuplicates: true });
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function unsaveSession(req: Request, { id }: Params) {
+  const { client, memberId } = await signedInMember(req);
+  await requireSession(client, id);
+  const { error } = await client.from("saved_sessions").delete().eq("member_id", memberId).eq("session_id", id);
+  failOn(error);
+  return new Response(null, { status: 204 });
+}
+
+async function requireSession(client: MemberContext["client"], id: string) {
+  const { data, error } = await client.from("sessions").select("id").eq("id", id).maybeSingle();
+  failOn(error);
+  if (!data) {
+    throw notFound("No session with that ID.");
+  }
 }
 
 async function replaceMyTopics(req: Request) {
@@ -721,27 +758,41 @@ async function getMyNotificationSettings(req: Request) {
   const { client, memberId } = await signedInMember(req);
   const { data, error } = await client
     .from("notification_settings")
-    .select("meetup_reminders, events")
+    .select(notificationSettingsColumns)
     .eq("member_id", memberId)
     .maybeSingle();
   failOn(error);
-  return json({ meetupReminders: data?.meetup_reminders ?? true, events: data?.events ?? true });
+  return json(notificationSettingsJson(data));
+}
+
+function notificationSettingsJson(row: { meetup_reminders: boolean; events: boolean; rsvps: boolean } | null) {
+  return { meetupReminders: row?.meetup_reminders ?? true, events: row?.events ?? true, rsvps: row?.rsvps ?? true };
 }
 
 async function updateMyNotificationSettings(req: Request) {
   const { client, memberId } = await signedInMember(req);
-  const { meetupReminders, events } = await readJson(req);
+  const body = await readJson(req);
+  const { meetupReminders, events } = body;
   if (typeof meetupReminders !== "boolean") {
     throw invalid("meetupReminders", "meetupReminders must be true or false.");
   }
   if (typeof events !== "boolean") {
     throw invalid("events", "events must be true or false.");
   }
-  const { error } = await client
+  // Versions from before a switch existed leave it out, which keeps what was saved.
+  const { data, error } = await client
     .from("notification_settings")
-    .upsert({ member_id: memberId, meetup_reminders: meetupReminders, events, updated_at: new Date().toISOString() });
+    .upsert({
+      member_id: memberId,
+      meetup_reminders: meetupReminders,
+      events,
+      ...optionalFlag(body, "rsvps", "rsvps"),
+      updated_at: new Date().toISOString(),
+    })
+    .select(notificationSettingsColumns)
+    .single();
   failOn(error);
-  return json({ meetupReminders, events });
+  return json(notificationSettingsJson(data));
 }
 
 async function requireChapter(client: MemberContext["client"], chapterId: string) {

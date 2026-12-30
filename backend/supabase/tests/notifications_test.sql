@@ -118,7 +118,7 @@ select lives_ok($$select public.cancel_rsvp('evt_over')$$, 'a member cancels at 
 reset role;
 
 select results_eq(
-  $$select member_id, type from public.notifications where target ->> 'id' = 'evt_full'$$,
+  $$select member_id, type from public.notifications where target ->> 'id' = 'evt_full' and type <> 'RSVP_RECEIVED'$$,
   $$values ('cccccccc-0000-0000-0000-000000000002'::uuid, 'WAITLIST_PROMOTED'::text)$$,
   'only the first member on the waitlist is told'
 );

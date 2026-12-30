@@ -49,6 +49,7 @@ private fun NotificationTargetDto.toColumns(): Triple<String, String?, String?> 
         is NotificationTargetDto.Job -> Triple("Job", id, null)
         is NotificationTargetDto.Member -> Triple("Member", id, null)
         is NotificationTargetDto.Topic -> Triple("Topic", id, null)
+        is NotificationTargetDto.Rating -> Triple("Rating", id, null)
         NotificationTargetDto.None -> Triple("None", null, null)
     }
 
@@ -60,12 +61,13 @@ internal fun NotificationTargetDto.toDomain(): NotificationTarget =
         is NotificationTargetDto.Job -> NotificationTarget.Job(JobId(id))
         is NotificationTargetDto.Member -> NotificationTarget.Member(MemberId(id))
         is NotificationTargetDto.Topic -> NotificationTarget.Topic(TopicId(id))
+        is NotificationTargetDto.Rating -> NotificationTarget.Rating(EventId(id))
         NotificationTargetDto.None -> NotificationTarget.None
     }
 
-internal fun NotificationSettingsDto.toDomain(): NotificationSettingsDomain = NotificationSettingsDomain(meetupReminders = meetupReminders, events = events)
+internal fun NotificationSettingsDto.toDomain(): NotificationSettingsDomain = NotificationSettingsDomain(meetupReminders = meetupReminders, events = events, rsvps = rsvps)
 
-internal fun NotificationSettingsDomain.toDto(): NotificationSettingsDto = NotificationSettingsDto(meetupReminders = meetupReminders, events = events)
+internal fun NotificationSettingsDomain.toDto(): NotificationSettingsDto = NotificationSettingsDto(meetupReminders = meetupReminders, events = events, rsvps = rsvps)
 
 internal fun NotificationTypeDto.toDomain(): NotificationType =
     when (this) {
@@ -77,6 +79,9 @@ internal fun NotificationTypeDto.toDomain(): NotificationType =
         NotificationTypeDto.WAITLIST_PROMOTED -> NotificationType.WaitlistPromoted
         NotificationTypeDto.EVENT_CANCELLED -> NotificationType.EventCancelled
         NotificationTypeDto.EVENT_ANNOUNCED -> NotificationType.EventAnnounced
+        NotificationTypeDto.EVENT_UPDATE -> NotificationType.EventUpdate
+        NotificationTypeDto.RSVP_RECEIVED -> NotificationType.RsvpReceived
+        NotificationTypeDto.RATE_MEETUP -> NotificationType.RateMeetup
         NotificationTypeDto.CONNECTION_REQUEST -> NotificationType.ConnectionRequest
         NotificationTypeDto.GENERAL -> NotificationType.General
     }
@@ -110,6 +115,7 @@ private fun NotificationEntity.toTarget(): NotificationTarget =
         "Job" -> NotificationTarget.Job(JobId(requireNotNull(targetId)))
         "Member" -> NotificationTarget.Member(MemberId(requireNotNull(targetId)))
         "Topic" -> NotificationTarget.Topic(TopicId(requireNotNull(targetId)))
+        "Rating" -> NotificationTarget.Rating(EventId(requireNotNull(targetId)))
         "None" -> NotificationTarget.None
         else -> error("Unknown notification target type: $targetType")
     }

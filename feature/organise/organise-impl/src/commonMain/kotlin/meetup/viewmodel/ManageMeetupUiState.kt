@@ -28,6 +28,7 @@ internal data class MeetupDetails(
     val canEdit: Boolean,
     val canCancel: Boolean,
     val canRemove: Boolean,
+    val canRun: Boolean = true,
 )
 
 internal data class MeetupOrganiser(
@@ -56,6 +57,10 @@ internal sealed interface ManageMeetupEvent {
     data object ViewPageClicked : ManageMeetupEvent
 
     data object FeedbackClicked : ManageMeetupEvent
+
+    data object UpdatesClicked : ManageMeetupEvent
+
+    data object AgendaClicked : ManageMeetupEvent
 
     data class ActionClicked(
         val action: MeetupAction,

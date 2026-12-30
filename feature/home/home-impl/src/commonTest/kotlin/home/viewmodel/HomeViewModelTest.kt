@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventUpdateRepository
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -33,6 +34,7 @@ import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeClipboardService
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeEventUpdateRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeRatingRepository
@@ -843,6 +845,25 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun `an update shows on the event day while Home is on screen`() =
+        runTest {
+            val updates = FakeEventUpdateRepository()
+            val viewModel = eventDayViewModel(eat(23, 8, 30), updates = updates)
+            viewModel.onEvent(HomeEvent.Resumed)
+            runCurrent()
+
+            updates.send(Fixtures.meetup.id, "We moved to Hall B", "key-1")
+            runCurrent()
+            viewModel.onEvent(HomeEvent.Paused)
+
+            assertEquals(
+                listOf("We moved to Hall B"),
+                viewModel.state.value.updates
+                    .map { it.text },
+            )
+        }
+
+    @Test
     fun `copying the wifi password records it and says so`() =
         runTest {
             val clipboard = FakeClipboardService()
@@ -1239,6 +1260,7 @@ class HomeViewModelTest {
         organiser: Boolean = false,
         checkIns: CheckInRepository = FakeCheckInRepository(session),
         ratings: RatingRepository = FakeRatingRepository(),
+        updates: EventUpdateRepository = FakeEventUpdateRepository(),
         members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser)), conditions = conditions),
     ): HomeViewModel =
         HomeViewModel(
@@ -1253,6 +1275,7 @@ class HomeViewModelTest {
             connectivityMonitor = connectivity,
             checkInRepository = checkIns,
             ratingRepository = ratings,
+            eventUpdateRepository = updates,
             clock = clock,
             timeZone = Eat,
         )
@@ -1269,7 +1292,8 @@ class HomeViewModelTest {
         connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
         rsvps: RsvpRepository? = null,
         eventRepository: EventRepository? = null,
-    ) = viewModel(clock = movingClock(at), clipboard = clipboard, connectivity = connectivity, rsvps = rsvps, eventRepository = eventRepository)
+        updates: EventUpdateRepository = FakeEventUpdateRepository(),
+    ) = viewModel(clock = movingClock(at), clipboard = clipboard, connectivity = connectivity, rsvps = rsvps, eventRepository = eventRepository, updates = updates)
 
     private fun waitlistedRsvps() =
         FakeRsvpRepository(
