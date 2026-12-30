@@ -1,8 +1,9 @@
 package ke.kotlinke.android254.feature.organise.impl.agenda
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
@@ -14,6 +15,8 @@ import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaEffect
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaEvent
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaViewModel
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -24,12 +27,16 @@ internal fun AgendaRoute(eventId: EventId) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val toasts = rememberToastController()
+    val scope = rememberCoroutineScope()
     val breakSavedMessage = stringResource(Android254Strings.OrganiseBreakSaved)
     val removedMessage = stringResource(Android254Strings.OrganiseAgendaRemoved)
     val refusedMessage = stringResource(Android254Strings.OrganiseAgendaChanged)
     val failedMessage = stringResource(Android254Strings.OrganiseActionFailed)
     val serverErrorMessage = stringResource(Android254Strings.ServerError)
-    LaunchedEffect(viewModel) { viewModel.onEvent(AgendaEvent.Opened) }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(AgendaEvent.Opened)
+        onPauseOrDispose { viewModel.onEvent(AgendaEvent.Paused) }
+    }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is AgendaEffect.Navigate -> {
@@ -38,6 +45,10 @@ internal fun AgendaRoute(eventId: EventId) {
 
             AgendaEffect.BreakSaved -> {
                 toasts.show(ToastMessage(breakSavedMessage, ToastTone.Success))
+            }
+
+            is AgendaEffect.Started -> {
+                scope.launch { toasts.show(ToastMessage(getString(Android254Strings.OrganiseOnNowStarted, effect.title), ToastTone.Success)) }
             }
 
             AgendaEffect.Removed -> {

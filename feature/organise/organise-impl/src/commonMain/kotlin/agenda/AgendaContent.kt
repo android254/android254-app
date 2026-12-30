@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,10 +25,12 @@ import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.MenuItem
 import ke.kotlinke.android254.core.ui.components.OverflowMenuButton
+import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
 import ke.kotlinke.android254.core.ui.components.StatusBadge
+import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.layout.rememberWideLayout
 import ke.kotlinke.android254.core.ui.layout.sideMargin
@@ -37,6 +41,8 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaEvent
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaItem
 import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.AgendaUiState
+import ke.kotlinke.android254.feature.organise.impl.agenda.viewmodel.PLANNED_TIMES
+import ke.kotlinke.android254.feature.organise.impl.form.HelpText
 import ke.kotlinke.android254.feature.organise.impl.formatLabel
 import ke.kotlinke.android254.feature.organise.impl.loadFailedBody
 import org.jetbrains.compose.resources.stringResource
@@ -119,6 +125,9 @@ private fun AgendaList(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    if (state.running && state.items.isNotEmpty()) {
+        RunningTheDay(state = state, onEvent = onEvent)
+    }
     Column(Modifier.fillMaxWidth()) {
         state.items.forEach { item ->
             AgendaRow(item = item, open = state.open, enabled = state.changingId == null, changing = item.id == state.changingId, onEvent = onEvent)
@@ -148,6 +157,42 @@ private fun AgendaList(
 }
 
 @Composable
+private fun RunningTheDay(
+    state: AgendaUiState,
+    onEvent: (AgendaEvent) -> Unit,
+) {
+    val next = state.nextUp
+    val changing = stringResource(Android254Strings.OrganiseAgendaChanging)
+    Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+        SectionHeader(title = stringResource(Android254Strings.OrganiseOnNowTitle))
+        HelpText(
+            stringResource(
+                when {
+                    state.picked -> Android254Strings.OrganiseOnNowNote
+                    else -> Android254Strings.OrganiseOnNowPlannedNote
+                },
+            ),
+        )
+        if (next != null) {
+            Text(stringResource(Android254Strings.OrganiseOnNowNext, next.title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Button(
+                text = changing.takeIf { state.changingId == next.id } ?: stringResource(Android254Strings.OrganiseOnNowStartNext),
+                onClick = { onEvent(AgendaEvent.StartClicked(next.id)) },
+                enabled = state.changingId == null,
+            )
+        }
+        if (state.picked) {
+            Button(
+                text = changing.takeIf { state.changingId == PLANNED_TIMES } ?: stringResource(Android254Strings.OrganiseOnNowFollowPlan),
+                onClick = { onEvent(AgendaEvent.PlannedTimesClicked) },
+                style = ButtonStyle.Text,
+                enabled = state.changingId == null,
+            )
+        }
+    }
+}
+
+@Composable
 private fun AgendaRow(
     item: AgendaItem,
     open: Boolean,
@@ -155,7 +200,12 @@ private fun AgendaRow(
     changing: Boolean,
     onEvent: (AgendaEvent) -> Unit,
 ) {
-    val status: @Composable () -> Unit = { StatusBadge(stringResource(Android254Strings.OrganiseAgendaChanging)) }
+    val status: @Composable () -> Unit = {
+        when {
+            changing -> StatusBadge(stringResource(Android254Strings.OrganiseAgendaChanging))
+            else -> StatusBadge(stringResource(Android254Strings.SessionDetailBadgeLive), tone = StatusBadgeTone.Success, showIcon = true)
+        }
+    }
     val openItem = { onEvent(AgendaEvent.ItemClicked(item.id)) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         ListItem(
@@ -163,10 +213,10 @@ private fun AgendaRow(
             modifier = Modifier.weight(1f),
             overline = item.time,
             supporting = (listOfNotNull(stringResource(formatLabel(item.format)), item.room) + item.speakers).joinToString(" · "),
-            status = status.takeIf { changing },
+            status = status.takeIf { changing || item.live },
             onClick = openItem.takeIf { open && enabled && item.canOpen },
         )
-        if (open && enabled && item.canOpen) {
+        if (open && enabled && (item.canOpen || item.canStart)) {
             OverflowMenuButton(items = item.menu(onEvent))
         }
     }
@@ -175,9 +225,10 @@ private fun AgendaRow(
 @Composable
 private fun AgendaItem.menu(onEvent: (AgendaEvent) -> Unit): List<MenuItem> =
     listOfNotNull(
+        MenuItem(label = stringResource(Android254Strings.OrganiseOnNowStart), onClick = { onEvent(AgendaEvent.StartClicked(id)) }).takeIf { canStart },
         MenuItem(label = stringResource(Android254Strings.OrganiseAgendaMoveUp), onClick = { onEvent(AgendaEvent.MoveUpClicked(id)) }).takeIf { canMoveUp },
         MenuItem(label = stringResource(Android254Strings.OrganiseAgendaMoveDown), onClick = { onEvent(AgendaEvent.MoveDownClicked(id)) }).takeIf { canMoveDown },
-        MenuItem(label = stringResource(Android254Strings.OrganiseAgendaRemove), onClick = { onEvent(AgendaEvent.RemoveClicked(id)) }, destructive = true),
+        MenuItem(label = stringResource(Android254Strings.OrganiseAgendaRemove), onClick = { onEvent(AgendaEvent.RemoveClicked(id)) }, destructive = true).takeIf { canOpen },
     )
 
 private class AgendaPreviewProvider : PreviewParameterProvider<AgendaUiState> {
@@ -191,7 +242,9 @@ private class AgendaPreviewProvider : PreviewParameterProvider<AgendaUiState> {
     override val values =
         sequenceOf(
             ready,
-            ready.copy(changingId = "ses_2"),
+            ready.copy(changingId = items.last().id),
+            ready.copy(running = true, nextUpId = items.first().id),
+            ready.copy(running = true, picked = true, nextUpId = items.last().id, items = listOf(items.first().copy(live = true), items.last().copy(canStart = true))),
             ready.copy(removing = items.first()),
             ready.copy(open = false),
             ready.copy(items = emptyList()),

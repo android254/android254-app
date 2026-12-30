@@ -6,12 +6,13 @@ import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.repository.EventRepository
+import ke.kotlinke.android254.core.domain.repository.keepRefreshing
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
-import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.rules.sessionPhase
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.impl.session.sessionNumber
@@ -21,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -41,6 +43,7 @@ class SessionDetailViewModel(
     private val eventSessions = MutableStateFlow(emptyList<Session>())
     private val eventCancelled = MutableStateFlow(false)
     private val saved = MutableStateFlow(false)
+    private val onScreen = MutableStateFlow(false)
 
     init {
         viewModelScope.launch {
@@ -106,16 +109,20 @@ class SessionDetailViewModel(
             session.filterNotNull().distinctUntilChanged().collectLatest { current ->
                 while (true) {
                     val now = clock.now()
-                    val wait =
-                        when (sessionPhase(current, now)) {
-                            Phase.Upcoming -> current.startsAt - now
-                            Phase.Live -> current.endsAt - now
-                            else -> null
-                        } ?: break
-                    delay(wait)
+                    val next = listOf(current.startsAt, current.endsAt).firstOrNull { it > now } ?: break
+                    delay(next - now)
                     publish()
                 }
             }
+        }
+        viewModelScope.launch {
+            combine(onScreen, session) { visible, current -> current?.takeIf { visible && it.startsAt.toEatDate() == clock.now().toEatDate() }?.eventId }
+                .distinctUntilChanged()
+                .collectLatest { eventId ->
+                    if (eventId != null) {
+                        eventRepository.keepRefreshing(eventId)
+                    }
+                }
         }
     }
 
@@ -126,6 +133,14 @@ class SessionDetailViewModel(
                     setState { SessionDetailUiState.Loading }
                 }
                 attempt.value += 1
+            }
+
+            SessionDetailEvent.Shown -> {
+                onScreen.value = true
+            }
+
+            SessionDetailEvent.Hidden -> {
+                onScreen.value = false
             }
 
             SessionDetailEvent.SaveToggled -> {

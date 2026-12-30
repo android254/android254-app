@@ -56,7 +56,7 @@ internal fun EventDetailRoute(eventId: String) {
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
     LifecycleResumeEffect(viewModel) {
         viewModel.onEvent(EventDetailEvent.Resumed)
-        onPauseOrDispose { }
+        onPauseOrDispose { viewModel.onEvent(EventDetailEvent.Paused) }
     }
     LifecycleResumeEffect(updatesViewModel, (state as? EventDetailUiState.Content)?.rsvp) {
         updatesViewModel.onEvent(EventUpdatesEvent.Shown)

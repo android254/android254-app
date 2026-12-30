@@ -15,12 +15,15 @@ import ke.kotlinke.android254.core.local.events.SessionDao
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
 import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.PickOnNow
+import ke.kotlinke.android254.core.network.organiser.models.OnNowDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.flow.first
 
 internal class AgendaRepositoryImpl(
     private val changeAgenda: ChangeAgenda,
     private val changeBreaks: ChangeBreaks,
+    private val pickOnNow: PickOnNow,
     private val eventDao: EventDao,
     private val sessionDao: SessionDao,
 ) : AgendaRepository {
@@ -66,6 +69,13 @@ internal class AgendaRepositoryImpl(
         eventId: EventId,
         breakId: SessionId,
     ): DomainResult<List<Session>> = store(eventId, changeBreaks.remove(eventId.value, breakId.value))
+
+    override suspend fun start(
+        eventId: EventId,
+        sessionId: SessionId,
+    ): DomainResult<List<Session>> = store(eventId, pickOnNow.start(eventId.value, OnNowDto(sessionId.value)))
+
+    override suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>> = store(eventId, pickOnNow.followPlannedTimes(eventId.value))
 
     private suspend fun store(
         eventId: EventId,

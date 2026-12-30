@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.testing.fixtures.OrganiserFixtures
 import ke.kotlinke.android254.feature.organise.api.SessionFormKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -34,6 +35,7 @@ class AgendaViewModelTest {
     private val closing = Fixtures.onDeviceTalk
     private val conditions = FakeConditions()
     private val agenda = FakeAgendaRepository(conditions = conditions)
+    private val viewModels = mutableListOf<AgendaViewModel>()
     private var now = Instant.parse("2027-01-20T09:00:00Z")
     private val clock =
         object : Clock {
@@ -52,7 +54,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `the agenda is listed in order`() =
-        runTest {
+        agendaTest {
             val state = opened().state.value
 
             assertEquals(listOf(opening, tea, panel, closing).map { it.title }, state.items.map { it.title })
@@ -62,7 +64,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `the first can't move up and the last can't move down`() =
-        runTest {
+        agendaTest {
             val items = opened().state.value.items
 
             assertFalse(items.first().canMoveUp)
@@ -73,7 +75,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `what already started stays where it is`() =
-        runTest {
+        agendaTest {
             now = panel.startsAt
             val items = opened().state.value.items
 
@@ -83,7 +85,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a session moves up`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
 
             viewModel.onEvent(AgendaEvent.MoveUpClicked(closing.id.value))
@@ -94,7 +96,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a session moves down`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
 
             viewModel.onEvent(AgendaEvent.MoveDownClicked(opening.id.value))
@@ -104,7 +106,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `removing asks first`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
 
             viewModel.onEvent(AgendaEvent.RemoveClicked(panel.id.value))
@@ -117,7 +119,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a session opens its form`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
 
             viewModel.onEvent(AgendaEvent.ItemClicked(panel.id.value))
@@ -127,7 +129,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a break is added after what was picked and the rest moves`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
             viewModel.onEvent(AgendaEvent.AddBreakClicked("Lunch"))
             viewModel.editBreak { copy(minutes = 30, after = panel.id.value) }
@@ -142,7 +144,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a break can go anywhere before the meetup and only later during it`() =
-        runTest {
+        agendaTest {
             assertEquals(listOf(null, opening.title, tea.title, panel.title, closing.title), places())
             now = panel.startsAt
 
@@ -151,7 +153,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `changing a break moves what comes after it`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
             viewModel.onEvent(AgendaEvent.ItemClicked(tea.id.value))
             assertEquals(
@@ -168,7 +170,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `removing a break closes its gap`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
 
             viewModel.onEvent(AgendaEvent.RemoveClicked(tea.id.value))
@@ -179,7 +181,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a break that is over can't be changed`() =
-        runTest {
+        agendaTest {
             now = panel.startsAt
             val viewModel = opened()
 
@@ -190,7 +192,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a break that couldn't be saved stays open`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
             viewModel.onEvent(AgendaEvent.AddBreakClicked("Lunch"))
             conditions.set(FakeConditionsState(offline = true))
@@ -201,6 +203,57 @@ class AgendaViewModelTest {
             assertEquals(BreakProblem.Offline, form?.problem)
             assertEquals("Lunch", form?.title)
             assertEquals(true, form?.canSave)
+        }
+
+    @Test
+    fun `nothing can be started before the day`() =
+        agendaTest {
+            val state = opened().state.value
+
+            assertFalse(state.running)
+            assertNull(state.nextUp)
+            assertFalse(state.items.any { it.canStart })
+        }
+
+    @Test
+    fun `on the day the next one to start is offered`() =
+        agendaTest {
+            now = opening.startsAt
+            val state = opened().state.value
+
+            assertTrue(state.running)
+            assertFalse(state.picked)
+            assertEquals(tea.title, state.nextUp?.title)
+            assertEquals(listOf(opening.title), state.items.filter { it.live }.map { it.title })
+        }
+
+    @Test
+    fun `what is started is live until the next one starts`() =
+        agendaTest {
+            now = opening.startsAt
+            val viewModel = opened()
+
+            viewModel.onEvent(AgendaEvent.StartClicked(panel.id.value))
+
+            assertEquals(AgendaEffect.Started(panel.title), viewModel.effects.flow.first())
+            val state = viewModel.state.value
+            assertEquals(listOf(panel.title), state.items.filter { it.live }.map { it.title })
+            assertEquals(closing.title, state.nextUp?.title)
+            assertFalse(state.items.first { it.live }.canStart)
+        }
+
+    @Test
+    fun `the planned times can be followed again`() =
+        agendaTest {
+            now = opening.startsAt
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.StartClicked(panel.id.value))
+
+            viewModel.onEvent(AgendaEvent.PlannedTimesClicked)
+
+            val state = viewModel.state.value
+            assertFalse(state.picked)
+            assertEquals(listOf(opening.title), state.items.filter { it.live }.map { it.title })
         }
 
     private fun places(): List<String?> =
@@ -217,7 +270,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `an ended meetup's agenda can't be changed`() =
-        runTest {
+        agendaTest {
             now = OrganiserFixtures.upcoming.endsAt
 
             assertFalse(opened().state.value.open)
@@ -225,7 +278,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a draft starts empty`() =
-        runTest {
+        agendaTest {
             val state = opened(OrganiserFixtures.draft.id).state.value
 
             assertTrue(state.open)
@@ -234,7 +287,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `offline says so and keeps the order`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
             conditions.set(FakeConditionsState(offline = true))
 
@@ -247,7 +300,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `a refused change shows the latest agenda`() =
-        runTest {
+        agendaTest {
             val viewModel = opened()
             conditions.set(FakeConditionsState(writeFailure = DomainError.Conflict("started")))
 
@@ -258,7 +311,7 @@ class AgendaViewModelTest {
 
     @Test
     fun `it can be loaded again after a failure`() =
-        runTest {
+        agendaTest {
             conditions.set(FakeConditionsState(offline = true))
             val viewModel = opened()
             assertTrue(viewModel.state.value.failed)
@@ -270,7 +323,20 @@ class AgendaViewModelTest {
             assertEquals(4, viewModel.titles().size)
         }
 
-    private fun opened(id: EventId = eventId): AgendaViewModel = AgendaViewModel(id, agenda, FakeManagedEventRepository(conditions = conditions, clock = clock), clock).apply { onEvent(AgendaEvent.Opened) }
+    private fun agendaTest(body: suspend TestScope.() -> Unit) =
+        runTest {
+            try {
+                body()
+            } finally {
+                viewModels.forEach { it.onEvent(AgendaEvent.Paused) }
+            }
+        }
+
+    private fun opened(id: EventId = eventId): AgendaViewModel =
+        AgendaViewModel(id, agenda, FakeManagedEventRepository(conditions = conditions, clock = clock), clock).apply {
+            viewModels += this
+            onEvent(AgendaEvent.Opened)
+        }
 
     private fun AgendaViewModel.titles(): List<String> = state.value.items.map { it.title }
 }

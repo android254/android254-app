@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.domain.repository.JobRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.repository.TopicRepository
+import ke.kotlinke.android254.core.domain.repository.keepRefreshing
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
@@ -132,7 +133,10 @@ class HomeViewModel(
                 .distinctUntilChanged()
                 .collectLatest { eventId ->
                     if (eventId != null) {
-                        eventUpdateRepository.observeUpdates(EventId(eventId)).collect { updates -> setState { copy(updates = updates) } }
+                        coroutineScope {
+                            launch { eventRepository.keepRefreshing(EventId(eventId)) }
+                            eventUpdateRepository.observeUpdates(EventId(eventId)).collect { updates -> setState { copy(updates = updates) } }
+                        }
                     }
                 }
         }

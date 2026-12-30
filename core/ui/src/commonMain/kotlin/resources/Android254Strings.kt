@@ -1153,6 +1153,14 @@ object Android254Strings {
     val OrganiseBreakNote: StringResource get() = Res.string.organise_break_note
     val OrganiseBreakRemoveBody: StringResource get() = Res.string.organise_break_remove_body
     val OrganiseBreakSaved: StringResource get() = Res.string.organise_break_saved
+    val OrganiseOnNowTitle: StringResource get() = Res.string.organise_on_now_title
+    val OrganiseOnNowNote: StringResource get() = Res.string.organise_on_now_note
+    val OrganiseOnNowPlannedNote: StringResource get() = Res.string.organise_on_now_planned_note
+    val OrganiseOnNowNext: StringResource get() = Res.string.organise_on_now_next
+    val OrganiseOnNowStartNext: StringResource get() = Res.string.organise_on_now_start_next
+    val OrganiseOnNowStart: StringResource get() = Res.string.organise_on_now_start
+    val OrganiseOnNowFollowPlan: StringResource get() = Res.string.organise_on_now_follow_plan
+    val OrganiseOnNowStarted: StringResource get() = Res.string.organise_on_now_started
     val OrganiseSessionNew: StringResource get() = Res.string.organise_session_new
     val OrganiseSessionEdit: StringResource get() = Res.string.organise_session_edit
     val OrganiseSessionDescription: StringResource get() = Res.string.organise_session_description

@@ -21,6 +21,7 @@ import ke.kotlinke.android254.core.network.organiser.models.EventFormDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventStatusDto
 import ke.kotlinke.android254.core.network.organiser.models.NewVenueDto
+import ke.kotlinke.android254.core.network.organiser.models.OnNowDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
@@ -257,6 +258,18 @@ class OrganiserContractTest {
             )
             assertEquals("key-1", sent.first().headers["Idempotency-Key"])
             assertEquals("""{"title":"Tea break","minutes":15,"after":"ses_1"}""", (sent.first().body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+        }
+
+    @Test
+    fun `picking what's on now and going back to the planned times`() =
+        runTest {
+            val onNow = PickOnNowImpl(replying("""{"items":[]}"""))
+
+            onNow.start("evt_1", OnNowDto("ses_1"))
+            onNow.followPlannedTimes("evt_1")
+
+            assertEquals(listOf("PUT /v1/organiser/events/evt_1/on-now", "DELETE /v1/organiser/events/evt_1/on-now"), sent.map { it.line() })
+            assertEquals("""{"sessionId":"ses_1"}""", (sent.first().body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
         }
 
     private fun replying(

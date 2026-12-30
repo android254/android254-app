@@ -307,6 +307,7 @@ private fun EventDetailBody(
                     state.sessions.sortedBy { it.startsAt }.forEach { session ->
                         EventAgendaCard(
                             session = session,
+                            live = session.id == state.liveSessionId,
                             saved = session.id in savedSessionIds,
                             onSave = { onSaveSession(session.id) },
                             onClick = { onSessionClick(session.id) },
@@ -655,6 +656,7 @@ private fun EventAgendaCard(
     saved: Boolean,
     onSave: () -> Unit,
     onClick: () -> Unit,
+    live: Boolean = false,
 ) {
     val duration = (session.endsAt - session.startsAt).inWholeMinutes
     val isBreak = session.format == SessionFormat.Break
@@ -672,6 +674,9 @@ private fun EventAgendaCard(
             .padding(Android254Theme.spacing.cardPadding),
         verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16),
     ) {
+        if (live) {
+            StatusBadge(stringResource(Android254Strings.SessionDetailBadgeLive), tone = StatusBadgeTone.Success, showIcon = true)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "${session.startsAt.formatEatClockTime()} – ${session.endsAt.formatEatClockTime()} EAT",
@@ -918,7 +923,7 @@ private fun EventAgendaCardPreview() =
     ComponentPreviewWrapper {
         Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
             EventAgendaCard(session = sampleSessions.first(), saved = true, onSave = {}, onClick = {})
-            EventAgendaCard(session = sampleSessions.last(), saved = false, onSave = {}, onClick = {})
+            EventAgendaCard(session = sampleSessions.last(), saved = false, onSave = {}, onClick = {}, live = true)
         }
     }
 

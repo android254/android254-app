@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventSponsor
 import ke.kotlinke.android254.core.domain.events.SponsorRole
+import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.time.Eat
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import kotlinx.datetime.LocalDateTime
@@ -61,6 +62,17 @@ class HomeEventDayMappersTest {
         assertEquals(Fixtures.openingTalk.id.value, day.next?.sessionId)
         assertEquals(event.doorsOpenAt, day.doorsOpenAt)
         assertEquals(Fixtures.meTicket.qrPayload, day.ticket?.qrPayload)
+    }
+
+    @Test
+    fun `shows what an organiser picked as on now whatever the planned times say`() {
+        val phases = mapOf(Fixtures.openingTalk.id to Phase.Ended, Fixtures.teaBreak.id to Phase.Ended, Fixtures.testingPanel.id to Phase.Live)
+        val picked = sessions.map { it.copy(pickedPhase = phases[it.id] ?: Phase.Upcoming) }
+
+        val day = assertNotNull(toHomeEventDay(event, RsvpStatus.Going, Fixtures.meTicket, picked, eat(23, 9, 20)))
+
+        assertEquals(Fixtures.testingPanel.id.value, day.now?.sessionId)
+        assertEquals(Fixtures.onDeviceTalk.id.value, day.next?.sessionId)
     }
 
     @Test

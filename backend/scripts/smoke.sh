@@ -1167,6 +1167,23 @@ curl -sf -o /dev/null -X PATCH "$API_URL/rest/v1/events?id=eq.$MEETUP_ID" "${ADM
   -d '{"starts_at": "'"$(date -u -v-3H +%FT%TZ 2>/dev/null || date -u -d '3 hours ago' +%FT%TZ)"'", "doors_open_at": "'"$(date -u -v-3H +%FT%TZ 2>/dev/null || date -u -d '3 hours ago' +%FT%TZ)"'", "ends_at": "'"$(date -u -v-1H +%FT%TZ 2>/dev/null || date -u -d '1 hour ago' +%FT%TZ)"'"}'
 curl -sf -o /dev/null -X POST "$API_URL/rest/v1/sessions" "${ADMIN[@]}" \
   -d "{\"id\": \"$RATED_SESSION\", \"event_id\": \"$MEETUP_ID\", \"title\": \"Smoke talk\", \"description\": \"A talk.\", \"format\": \"TALK\", \"starts_at\": \"2026-01-01T10:00:00Z\", \"ends_at\": \"2026-01-01T10:30:00Z\"}"
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
+expect "PUT what's on now once the meetup has ended is a conflict" 409 '.code == "CONFLICT"'
+admin_event_times() {
+  curl -sf -o /dev/null -X PATCH "$API_URL/rest/v1/events?id=eq.$MEETUP_ID" "${ADMIN[@]}" -d "$(jq -nc --argjson hours "$1" '{ends_at: (now + $hours * 3600 | todate)}')"
+}
+admin_event_times 2
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$BOLA_TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
+expect "PUT what's on now as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" '{}'
+expect "PUT what's on now needs a session" 422 '.field == "sessionId"'
+call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATED_SESSION\"}"
+expect "PUT what's on now starts it" 200 '[.items[] | select(.stage == "LIVE") | .title] == ["Smoke talk"]'
+call GET "/sessions/$RATED_SESSION" ""
+expect "Everyone sees the session on now" 200 '.stage == "LIVE"'
+call DELETE "/organiser/events/$MEETUP_ID/on-now" "$TOKEN"
+expect "DELETE what's on now goes back to the planned times" 200 'all(.items[]; .stage == null)'
+admin_event_times -1
 call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 6}'
 expect "PUT a rating of six stars is rejected" 422 '.field == "stars"'
 call PUT "/events/$MEETUP_ID/rating" "$BOLA_TOKEN" '{"stars": 4, "comment": " More chairs "}'

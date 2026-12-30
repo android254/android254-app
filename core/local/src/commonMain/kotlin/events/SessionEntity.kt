@@ -25,6 +25,7 @@ import kotlin.time.Instant
  * @property topics the session's topics, in server order.
  * @property takeaways what attendees take away, in server order.
  * @property resources the session's slides, demo and recording links, in server order.
+ * @property pickedPhase the phase's name when an organiser picked what's on now, or null when the planned times apply.
  */
 @Entity(
     tableName = "sessions",
@@ -52,4 +53,5 @@ data class SessionEntity(
     val topics: List<SessionTopicEntry> = emptyList(),
     val takeaways: List<SessionTakeawayEntry> = emptyList(),
     val resources: List<SessionResourceEntry> = emptyList(),
+    val pickedPhase: String? = null,
 )
