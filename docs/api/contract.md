@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** `Notification.type` gains `RSVP_RECEIVED`, sent to a meetup's organisers, and `NotificationSettings` gains `rsvps`.
 - **v0.1, draft (2026-12-30):** `Venue.wifi` inside an event is `null` unless the caller is going or is an organiser. No shapes changed.
 - **v0.1, draft (2026-12-30):** A meetup can have its own Wi-Fi. `EventForm` gains an optional `wifi`, and `Venue.wifi` inside an event is the meetup's own when it has one. No response shapes changed.
 - **v0.1, draft (2026-12-30):** `Ticket` gains `checkedInAt`, when its holder was checked in at the door, or `null`. The app shows it on the ticket, and on the day of the event asks for the ticket every 3 seconds while it's open and not yet checked in.
@@ -917,7 +918,7 @@ All three are Live.
 
 `observeUnreadCount()` is computed from the cached list. It has no endpoint.
 
-Five types are sent today. The first four have an `EVENT` target, and `CONNECTION_REQUEST` has a `MEMBER` target. Each other type starts with the feature it belongs to.
+These types are sent today. They have an `EVENT` target, except `CONNECTION_REQUEST`, which has a `MEMBER` target. Each other type starts with the feature it belongs to.
 
 | Type | Sent | To |
 | --- | --- | --- |
@@ -925,6 +926,7 @@ Five types are sent today. The first four have an `EVENT` target, and `CONNECTIO
 | `WAITLIST_PROMOTED` | When a spot opens at an upcoming event | The member who got the spot |
 | `EVENT_CANCELLED` | When an upcoming event is cancelled | Members who are going or waitlisted |
 | `EVENT_ANNOUNCED` | When an organiser announces a published meetup, once per meetup | Members whose home chapter is the meetup's, or who follow it, except the organiser announcing it |
+| `RSVP_RECEIVED` | When someone gets a spot by RSVPing. One a day per meetup, whose number grows and which becomes unread again. The first push waits 5 minutes and later ones an hour, to group them. Cancelling or joining the waitlist sends nothing. | The meetup's organisers, or every organiser when it lists none, except whoever RSVP'd |
 | `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings
@@ -1080,7 +1082,7 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `RSVP_RECEIVED`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "NONE" }`.
 
@@ -1089,11 +1091,12 @@ A `409` reply (invite expired or already answered) uses the error body:
 ```json
 {
   "meetupReminders": true,
-  "events": true
+  "events": true,
+  "rsvps": true
 }
 ```
 
-`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED` and `EVENT_CANCELLED`.
+`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED`, `EVENT_CANCELLED` and `EVENT_ANNOUNCED`. `rsvps` controls `RSVP_RECEIVED`, and the app only shows it to organisers. A `PUT` can leave `rsvps` out, which keeps what was saved.
 
 ### Call for Speakers rules
 

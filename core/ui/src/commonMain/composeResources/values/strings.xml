@@ -1083,6 +1083,10 @@
     <string name="notification_settings_reminders">Reminders</string>
     <string name="notification_settings_categories">Categories</string>
     <string name="notification_settings_events_body">New meetups, waitlist spots and cancelled events</string>
+    <string name="notification_settings_organising">Organising</string>
+    <string name="notification_settings_your_meetups">Your meetups</string>
+    <string name="notification_settings_rsvps">New RSVPs</string>
+    <string name="notification_settings_rsvps_body">How many people RSVP’d, grouped so a busy day is only a few</string>
     <string name="notification_settings_off_title">Notifications are off for Android254</string>
     <string name="notification_settings_off_body">Turn them on in Android settings to get meetup reminders and event changes.</string>
     <string name="notification_settings_open_system">Open Android settings</string>

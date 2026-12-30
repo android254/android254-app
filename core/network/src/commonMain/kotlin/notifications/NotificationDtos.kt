@@ -38,6 +38,7 @@ enum class NotificationType {
     WAITLIST_PROMOTED,
     EVENT_CANCELLED,
     EVENT_ANNOUNCED,
+    RSVP_RECEIVED,
     CONNECTION_REQUEST,
     GENERAL,
 }

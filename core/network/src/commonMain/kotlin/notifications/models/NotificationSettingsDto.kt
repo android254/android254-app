@@ -6,4 +6,5 @@ import kotlinx.serialization.Serializable
 data class NotificationSettingsDto(
     val meetupReminders: Boolean,
     val events: Boolean,
+    val rsvps: Boolean,
 )

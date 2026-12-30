@@ -247,11 +247,13 @@ expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true
 call GET /me/notification-settings "$GUEST_TOKEN"
 expect "GET notification settings as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call GET /me/notification-settings "$TOKEN"
-expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true}'
+expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true, "rsvps": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true, "rsvps": false}'
+expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
 call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true}'
-expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true}'
+expect "PUT notification settings from an older app keeps the RSVP switch" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
 call GET /me/notification-settings "$TOKEN"
-expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true}'
+expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
 call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": true}'
 expect "PUT notification settings needs every field" 422 '.field == "events"'
 
@@ -998,6 +1000,11 @@ call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
 expect "POST an RSVP to the new meetup" 200 '.status.type == "GOING"'
 call GET "/events/$MEETUP_ID" "$BOLA_TOKEN"
 expect "GET the meetup shows its Wi-Fi to someone going" 200 '.location.venue.wifi == {network: "Smoke guest", password: "today"}'
+call GET "/me/notifications" "$TOKEN"
+expect "GET /me/notifications tells the organiser about the RSVP" 200 \
+  "[.items[] | select(.type == \"RSVP_RECEIVED\" and .target.id == \"$MEETUP_ID\")] | length == 1 and (.[0].body | startswith(\"1 person RSVP'd to\"))"
+call GET "/me/notifications" "$BOLA_TOKEN"
+expect "GET /me/notifications doesn't tell the member who RSVP'd" 200 '[.items[] | select(.type == "RSVP_RECEIVED")] == []'
 call GET "/chapters/chp_nairobi/events?limit=100" "$BOLA_TOKEN"
 expect "GET chapter events shows the Wi-Fi only for the ones they're going to" 200 \
   "[.items[] | select(.location.venue.wifi != null) | .id] == [\"$MEETUP_ID\"]"

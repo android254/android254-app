@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.notifications.models.NotificationSetti
 
 data class NotificationSettingsUiState(
     val settings: NotificationSettingsDomain? = null,
+    val isOrganiser: Boolean = false,
     val failed: Boolean = false,
     val offline: Boolean = false,
     val saving: Boolean = false,
@@ -15,6 +16,10 @@ sealed interface NotificationSettingsEvent {
     ) : NotificationSettingsEvent
 
     data class EventsChanged(
+        val on: Boolean,
+    ) : NotificationSettingsEvent
+
+    data class RsvpsChanged(
         val on: Boolean,
     ) : NotificationSettingsEvent
 

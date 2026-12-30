@@ -1048,6 +1048,10 @@ object Android254Strings {
     val NotificationSettingsReminders: StringResource get() = Res.string.notification_settings_reminders
     val NotificationSettingsCategories: StringResource get() = Res.string.notification_settings_categories
     val NotificationSettingsEventsBody: StringResource get() = Res.string.notification_settings_events_body
+    val NotificationSettingsOrganising: StringResource get() = Res.string.notification_settings_organising
+    val NotificationSettingsYourMeetups: StringResource get() = Res.string.notification_settings_your_meetups
+    val NotificationSettingsRsvps: StringResource get() = Res.string.notification_settings_rsvps
+    val NotificationSettingsRsvpsBody: StringResource get() = Res.string.notification_settings_rsvps_body
     val NotificationSettingsOffTitle: StringResource get() = Res.string.notification_settings_off_title
     val NotificationSettingsOffBody: StringResource get() = Res.string.notification_settings_off_body
     val NotificationSettingsOpenSystem: StringResource get() = Res.string.notification_settings_open_system

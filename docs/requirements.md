@@ -544,6 +544,7 @@ What the app does today. This file describes current behaviour and is updated as
 - The inbox groups notifications into Today, Earlier this week (the 6 days before today) and Earlier, in Nairobi time. A group with no items has no heading. Unread items are tinted, with a dot after their age.
 - The filters are All, Events, Talks and Mentors. "<n> NEW" and Mark all read show only under All, on the first group, while anything is unread.
 - Tapping an item opens its event, session, talk, job or member profile, and marks it as read. Back returns to the inbox. Offline it still opens, and stays unread with no message. An item with nowhere to go is only marked as read, and does nothing once it's read.
+- Organisers get "New RSVPs" with how many people RSVP'd to their meetup that day. It is one item per meetup and day, and only a few pushes. Notification settings show organisers a "New RSVPs" switch for the pushes.
 - A failed Mark all read changes nothing and says so. Pulling down refreshes the list, and a failed pull with items on screen says so.
 - States: Loading (5 skeleton rows), "You’re all caught up", an empty message for each filter, and an error with Try again. Saved items show while offline.
 - A guest sees "Sign in to see your notifications" and a button to Profile, where they sign in.
