@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.organise.impl
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
 import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
@@ -43,6 +44,15 @@ internal fun seatsLabel(
     when (capacity) {
         null -> stringResource(Android254Strings.OrganiseGoing, goingCount)
         else -> stringResource(Android254Strings.OrganiseSeats, goingCount, capacity)
+    }
+
+internal fun formatLabel(format: SessionFormat): StringResource =
+    when (format) {
+        SessionFormat.Talk -> Android254Strings.OrganiseSessionTalk
+        SessionFormat.Panel -> Android254Strings.OrganiseSessionPanel
+        SessionFormat.Workshop -> Android254Strings.OrganiseSessionWorkshop
+        SessionFormat.Lightning -> Android254Strings.OrganiseSessionLightning
+        SessionFormat.Break -> Android254Strings.OrganiseSessionBreak
     }
 
 @Composable

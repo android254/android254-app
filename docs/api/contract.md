@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Organisers manage their meetup's sessions. Added the five `/v1/organiser/events/{id}/sessions` endpoints and `SessionForm`.
 - **v0.1, draft (2026-12-30):** Organisers can send updates about their meetup. Added `GET /v1/events/{id}/updates` and `GET` and `POST /v1/organiser/events/{id}/updates`. `Notification.type` gains `EVENT_UPDATE`, and `ManagedEvent` gains `canRun`.
 - **v0.1, draft (2026-12-30):** Saved sessions are kept on the server. Added the three `/v1/me/saved-sessions` endpoints.
 - **v0.1, draft (2026-12-30):** `Notification.type` gains `RATE_MEETUP`, sent when a meetup ends, and `NotificationTarget` gains `RATING`.
@@ -524,10 +525,15 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 | `POST /v1/organiser/events/{id}/announce` | none | `{ "event": ManagedEvent, "notifiedCount": 42 }` | `CONFLICT` (not published, already started, or already announced) |
 | `GET /v1/organiser/events/{id}/updates` | none | `{ "items": [ Update ], "audienceCount": 42 }`, newest first, with how many people the next one goes to | `NOT_FOUND` |
 | `POST /v1/organiser/events/{id}/updates` | `{ "text": "We moved to Hall B" }`, up to 500 characters, with an `Idempotency-Key` header | `201` with `{ "update": Update, "notifiedCount": 42 }`. The same key again returns the same update and tells nobody twice. | `VALIDATION_FAILED` (`text`), `FORBIDDEN` (not one of the meetup's own organisers), `CONFLICT` (a draft, cancelled or ended) |
+| `GET /v1/organiser/events/{id}/sessions` | none | `{ "items": [ Session ] }`, the whole agenda in order, for a draft too | `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/sessions` | `SessionForm`, with an `Idempotency-Key` header | `201` with the whole agenda | `VALIDATION_FAILED`, `FORBIDDEN` (not one of the meetup's own organisers), `CONFLICT` (cancelled or ended) |
+| `PUT /v1/organiser/events/{id}/sessions/{sessionId}` | `SessionForm` | The whole agenda | The same, and `NOT_FOUND` |
+| `DELETE /v1/organiser/events/{id}/sessions/{sessionId}` | none | The whole agenda | `FORBIDDEN`, `CONFLICT`, `NOT_FOUND` |
+| `POST /v1/organiser/events/{id}/sessions/{sessionId}/place` | `{ "before": "ses_1" }` or `{ "after": "ses_1" }`, naming the session next to it | The whole agenda, with the two swapped. Sending it again changes nothing. | `FORBIDDEN`, `CONFLICT` (not next to each other any more, or the earlier one has started), `NOT_FOUND` |
 | `PUT /v1/organiser/events/{id}/poster` | The image itself, JPEG, PNG or WebP, up to 2 MB | `ManagedEvent` with its new `coverImageUrl` | `VALIDATION_FAILED` (`poster`) |
 | `DELETE /v1/organiser/events/{id}/poster` | none | `ManagedEvent` with no poster | |
 
-`ManagedEvent` is an `Event` with three more fields: `createdByMe`, `announcedAt` (`null` until it's announced), and `canRun`. `canRun` is `true` when the caller is listed as one of the meetup's organisers, and only they can send updates. An organiser managing a meetup that lists none gets `false` until they save it, which adds them.
+`ManagedEvent` is an `Event` with three more fields: `createdByMe`, `announcedAt` (`null` until it's announced), and `canRun`. `canRun` is `true` when the caller is listed as one of the meetup's organisers, and only they can send updates or change the agenda. An organiser managing a meetup that lists none gets `false` until they save it, which adds them.
 
 `EventForm`:
 
@@ -559,6 +565,25 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 - **Organisers:** members of the team. The creator and the member saving are always kept.
 - **Copying:** the app fills the form from another meetup and sends `copiedFromEventId`. The backend copies that meetup's poster. RSVPs and sessions aren't copied.
 - `field` in `VALIDATION_FAILED` names the bad field. For a new venue it is `venueName`, `venueAddress` or `venueMapUrl`. For the Wi-Fi it is `wifiNetwork` or `wifiPassword`.
+- **Moving a meetup:** when `startsAt` changes, its sessions move by the same amount.
+
+`SessionForm`:
+
+```json
+{
+  "title": "Testing shared Kotlin code",
+  "description": "What breaks, and how to catch it.",
+  "format": "PANEL",
+  "startsAt": "2027-02-20T07:00:00Z",
+  "endsAt": "2027-02-20T07:45:00Z",
+  "room": "Hall A",
+  "speakers": [{ "speakerId": "spk_1" }, { "memberId": "mem_07" }, { "name": "Jane Doe" }]
+}
+```
+
+- `format` is `TALK`, `PANEL`, `WORKSHOP` or `LIGHTNING`. `description` may be empty and `room` may be `null`.
+- **Times:** a session starts once doors are open and ends by the meetup's `endsAt`. Two can't be on at once: that is `VALIDATION_FAILED` with the field `overlap`, and the message names the other one.
+- **Speakers:** up to 10, in order. Each is a speaker already listed (`speakerId`), a member (`memberId`), or anyone else by `name`, up to 80 characters, with an optional `headline`.
 
 ### Calendar feed
 

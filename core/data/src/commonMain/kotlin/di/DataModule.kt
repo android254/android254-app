@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.data.notifications.NotificationTargetParserIm
 import ke.kotlinke.android254.core.data.notifications.OfflineFirstNotificationRepository
 import ke.kotlinke.android254.core.data.notifications.PushTokenRegistrarImpl
 import ke.kotlinke.android254.core.data.onboarding.OnboardingRepositoryImpl
+import ke.kotlinke.android254.core.data.organiser.AgendaRepositoryImpl
 import ke.kotlinke.android254.core.data.organiser.ManagedEventRepositoryImpl
 import ke.kotlinke.android254.core.data.organiser.OrganiserChoicesRepositoryImpl
 import ke.kotlinke.android254.core.data.people.OfflineFirstChapterRepository
@@ -45,6 +46,7 @@ import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepo
 import ke.kotlinke.android254.core.domain.notifications.NotificationTargetParser
 import ke.kotlinke.android254.core.domain.notifications.PushTokenRegistrar
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.OrganiserChoicesRepository
 import ke.kotlinke.android254.core.domain.ratings.RatingRepository
@@ -94,6 +96,7 @@ val dataModule: Module =
         singleOf(::BlockRepositoryImpl) { bind<BlockRepository>() }
         singleOf(::ReportRepositoryImpl) { bind<ReportRepository>() }
         singleOf(::ManagedEventRepositoryImpl) { bind<ManagedEventRepository>() }
+        singleOf(::AgendaRepositoryImpl) { bind<AgendaRepository>() }
         singleOf(::OrganiserChoicesRepositoryImpl) { bind<OrganiserChoicesRepository>() }
         singleOf(::RatingRepositoryImpl) { bind<RatingRepository>() }
         singleOf(::OfflineFirstEventRepository)

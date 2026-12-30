@@ -1,4 +1,4 @@
-import { eventColumns, type EventRow, eventsJson, venueJson } from "../_shared/events.ts";
+import { eventColumns, type EventRow, eventsJson, loadSessions, venueJson } from "../_shared/events.ts";
 import { ApiError, invalid, json, notFound, readJson } from "../_shared/http.ts";
 import { idempotencyKey, idempotent } from "../_shared/idempotency.ts";
 import { copyPoster, deletePosters, removePoster, savePoster } from "../_shared/posters.ts";
@@ -19,6 +19,11 @@ serveEndpoints("organiser", [
   { method: "POST", path: "/organiser/events/:eventId/announce", handler: announceEvent },
   { method: "GET", path: "/organiser/events/:eventId/updates", handler: listSentUpdates },
   { method: "POST", path: "/organiser/events/:eventId/updates", handler: sendUpdate },
+  { method: "GET", path: "/organiser/events/:eventId/sessions", handler: listProgramme },
+  { method: "POST", path: "/organiser/events/:eventId/sessions", handler: addSession },
+  { method: "PUT", path: "/organiser/events/:eventId/sessions/:sessionId", handler: updateSession },
+  { method: "DELETE", path: "/organiser/events/:eventId/sessions/:sessionId", handler: removeSession },
+  { method: "POST", path: "/organiser/events/:eventId/sessions/:sessionId/place", handler: placeSession },
   { method: "PUT", path: "/organiser/events/:eventId/poster", handler: setPoster },
   { method: "DELETE", path: "/organiser/events/:eventId/poster", handler: clearPoster },
 ]);
@@ -227,6 +232,62 @@ async function sendUpdate(req: Request, { eventId }: Params) {
   failOnOrganiser(error);
   const row = (data as (UpdateRow & { notified_count: number })[])[0];
   return json({ update: updateJson(row), notifiedCount: row.notified_count }, 201);
+}
+
+async function programmeJson({ client }: MemberContext, eventId: string, status = 200) {
+  return json({ items: await loadSessions(client, eventId) }, status);
+}
+
+async function listProgramme(req: Request, { eventId }: Params) {
+  return programmeJson(await requireManager(req, eventId), eventId);
+}
+
+async function addSession(req: Request, { eventId }: Params) {
+  const context = await requireManager(req, eventId);
+  return idempotent(req, context, async () => {
+    const { error } = await context.client.rpc("save_session", {
+      p_event_id: eventId,
+      p_session_id: null,
+      p_session: await readJson(req),
+    });
+    failOnOrganiser(error);
+    return programmeJson(context, eventId, 201);
+  });
+}
+
+async function updateSession(req: Request, { eventId, sessionId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { error } = await context.client.rpc("save_session", {
+    p_event_id: eventId,
+    p_session_id: sessionId,
+    p_session: await readJson(req),
+  });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
+}
+
+async function removeSession(req: Request, { eventId, sessionId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { error } = await context.client.rpc("remove_session", { p_event_id: eventId, p_session_id: sessionId });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
+}
+
+async function placeSession(req: Request, { eventId, sessionId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { before, after } = await readJson(req);
+  const other = before ?? after;
+  if (typeof other !== "string") {
+    throw invalid("before", "Say which session it goes before or after.");
+  }
+  const { error } = await context.client.rpc("place_session", {
+    p_event_id: eventId,
+    p_session_id: sessionId,
+    p_other_id: other,
+    p_before: other === before,
+  });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
 }
 
 async function setPoster(req: Request, { eventId }: Params) {

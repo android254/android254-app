@@ -42,6 +42,8 @@ import ke.kotlinke.android254.core.network.notifications.RemoveDevice
 import ke.kotlinke.android254.core.network.notifications.RemoveDeviceImpl
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettings
 import ke.kotlinke.android254.core.network.notifications.UpdateNotificationSettingsImpl
+import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
+import ke.kotlinke.android254.core.network.organiser.ChangeAgendaImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPoster
 import ke.kotlinke.android254.core.network.organiser.ChangeEventPosterImpl
 import ke.kotlinke.android254.core.network.organiser.ChangeManagedEventStatus
@@ -112,6 +114,7 @@ val networkModule: Module =
         singleOf(::UpdateNotificationSettingsImpl) { bind<UpdateNotificationSettings>() }
         singleOf(::GetEventUpdatesImpl) { bind<GetEventUpdates>() }
         singleOf(::SentEventUpdatesImpl) { bind<SentEventUpdates>() }
+        singleOf(::ChangeAgendaImpl) { bind<ChangeAgenda>() }
         singleOf(::GetSavedSessionsImpl) { bind<GetSavedSessions>() }
         singleOf(::ChangeSavedSessionImpl) { bind<ChangeSavedSession>() }
         singleOf(::DecodeNotificationTargetImpl) { bind<DecodeNotificationTarget>() }

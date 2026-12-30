@@ -13,11 +13,16 @@ import ke.kotlinke.android254.core.network.client.BackendClientImpl
 import ke.kotlinke.android254.core.network.client.HttpClientBuilderImpl
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.events.EventLocationDto
+import ke.kotlinke.android254.core.network.events.SessionDto
+import ke.kotlinke.android254.core.network.events.SessionFormat
 import ke.kotlinke.android254.core.network.events.VenueDto
 import ke.kotlinke.android254.core.network.organiser.models.EventFormDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventDto
 import ke.kotlinke.android254.core.network.organiser.models.ManagedEventStatusDto
 import ke.kotlinke.android254.core.network.organiser.models.NewVenueDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
+import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
 import ke.kotlinke.android254.core.network.people.MemberSummaryDto
 import ke.kotlinke.android254.core.network.people.TopicDto
 import ke.kotlinke.android254.core.network.result.NetworkError
@@ -178,6 +183,55 @@ class OrganiserContractTest {
         }
 
     private fun HttpRequestData.line(): String = "${method.value} ${url.encodedPath}"
+
+    @Test
+    fun `each agenda call has its own address and gives the whole agenda`() =
+        runTest {
+            val agenda =
+                ChangeAgendaImpl(
+                    replying(
+                        """
+                        {"items":[{
+                          "id": "ses_1", "eventId": "evt_1", "title": "Opening talk", "description": "", "format": "TALK",
+                          "startsAt": "2027-03-20T06:15:00Z", "endsAt": "2027-03-20T06:45:00Z", "speakers": [], "room": null, "poll": null
+                        }]}
+                        """.trimIndent(),
+                    ),
+                )
+            val session =
+                SessionFormDto(
+                    title = "Opening talk",
+                    description = "",
+                    format = SessionFormat.TALK,
+                    startsAt = Instant.parse("2027-03-20T06:15:00Z"),
+                    endsAt = Instant.parse("2027-03-20T06:45:00Z"),
+                    room = null,
+                    speakers = listOf(SessionSpeakerDto(name = "Jane Doe")),
+                )
+
+            val replies =
+                listOf(
+                    agenda.all("evt_1"),
+                    agenda.add("evt_1", session, "key-1"),
+                    agenda.update("evt_1", "ses_1", session),
+                    agenda.remove("evt_1", "ses_1"),
+                    agenda.place("evt_1", "ses_1", SessionPlaceDto(before = "ses_2")),
+                )
+
+            assertEquals(List(5) { listOf("ses_1") }, replies.map { reply -> assertIs<NetworkResult.Success<List<SessionDto>>>(reply).value.map { it.id } })
+            assertEquals(
+                listOf(
+                    "GET /v1/organiser/events/evt_1/sessions",
+                    "POST /v1/organiser/events/evt_1/sessions",
+                    "PUT /v1/organiser/events/evt_1/sessions/ses_1",
+                    "DELETE /v1/organiser/events/evt_1/sessions/ses_1",
+                    "POST /v1/organiser/events/evt_1/sessions/ses_1/place",
+                ),
+                sent.map { it.line() },
+            )
+            assertEquals("key-1", sent[1].headers["Idempotency-Key"])
+            assertEquals("""{"before":"ses_2"}""", (sent[4].body as OutgoingContent.ByteArrayContent).bytes().decodeToString())
+        }
 
     private fun replying(
         body: String,

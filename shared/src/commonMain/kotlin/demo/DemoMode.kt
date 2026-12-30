@@ -7,6 +7,7 @@ import ke.kotlinke.android254.core.domain.connectionrequests.ConnectionRequestRe
 import ke.kotlinke.android254.core.domain.events.EventUpdateRepository
 import ke.kotlinke.android254.core.domain.notifications.NotificationSettingsRepository
 import ke.kotlinke.android254.core.domain.onboarding.OnboardingRepository
+import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.OrganiserChoicesRepository
 import ke.kotlinke.android254.core.domain.ratings.RatingRepository
@@ -16,6 +17,7 @@ import ke.kotlinke.android254.core.testing.conditions.DebugClock
 import ke.kotlinke.android254.core.testing.conditions.EventDayScenario
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeAccountRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeAgendaRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeAuthRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeBlockRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRequestRepository
@@ -60,6 +62,7 @@ internal val demoModule =
         single<ReportRepository> { FakeReportRepository(get(), conditions = get()) }
         single<ManagedEventRepository> { FakeManagedEventRepository(conditions = get(), clock = get()) }
         single<EventUpdateRepository> { FakeEventUpdateRepository(conditions = get(), clock = get()) }
+        single<AgendaRepository> { FakeAgendaRepository(conditions = get()) }
         single<OrganiserChoicesRepository> { FakeOrganiserChoicesRepository(conditions = get()) }
         single<RatingRepository> { FakeRatingRepository(conditions = get()) }
         // Lambda: DebugClock also takes a real clock, which Koin would resolve to this same binding.

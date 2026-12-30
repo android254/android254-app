@@ -455,7 +455,7 @@ private fun ChipGroup(
 }
 
 @Composable
-private fun FormSection(
+internal fun FormSection(
     title: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -466,7 +466,7 @@ private fun FormSection(
 }
 
 @Composable
-private fun GroupLabel(
+internal fun GroupLabel(
     text: String,
     isError: Boolean,
 ) {
@@ -482,7 +482,7 @@ private fun GroupLabel(
 }
 
 @Composable
-private fun HelpText(
+internal fun HelpText(
     text: String,
     isError: Boolean = false,
 ) {

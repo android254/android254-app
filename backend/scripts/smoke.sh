@@ -1026,6 +1026,42 @@ expect "The member cancels their RSVP" 200 '.status.type == "CANCELLED"'
 call GET "/events/$MEETUP_ID/updates" "$BOLA_TOKEN"
 expect "GET a meetup's updates after cancelling is empty" 200 '.items == []'
 
+session() {
+  jq -nc --arg title "$1" --argjson from "$2" --argjson to "$3" --arg start "$MEETUP_START" '($start | fromdate) as $start | {
+    title: $title, description: "A session made by the smoke test.", format: "TALK", room: "Hall A",
+    startsAt: ($start + $from * 60 | todate), endsAt: ($start + $to * 60 | todate), speakers: [{name: "Smoke Speaker"}]
+  }'
+}
+call GET "/organiser/events/$MEETUP_ID" "$TOKEN"
+MEETUP_START="$(jq -r .startsAt <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/sessions" "$BOLA_TOKEN" "$(session "Not mine" 0 30)"
+expect "POST a session as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke opening" 0 30)" "session-$SUFFIX"
+expect "POST a session adds it with its speaker" 201 \
+  '(.items | length) == 1 and .items[0].title == "Smoke opening" and .items[0].speakers[0].name == "Smoke Speaker"'
+OPENING_ID="$(jq -r '.items[0].id' <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke opening" 0 30)" "session-$SUFFIX"
+expect "POST the same session again with the same key adds no second one" 201 '(.items | length) == 1'
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke clash" 20 50)"
+expect "POST an overlapping session is refused" 422 '.field == "overlap" and (.message | test("Smoke opening"))'
+call POST "/organiser/events/$MEETUP_ID/sessions" "$TOKEN" "$(session "Smoke closing" 40 50)"
+expect "POST a second session lists both in order" 201 '[.items[].title] == ["Smoke opening", "Smoke closing"]'
+CLOSING_ID="$(jq -r '.items[1].id' <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID/place" "$TOKEN" "{\"before\": \"$OPENING_ID\"}"
+expect "POST …/place swaps two sessions" 200 '[.items[].title] == ["Smoke closing", "Smoke opening"]'
+call POST "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID/place" "$TOKEN" '{}'
+expect "POST …/place needs the other session" 422 '.field == "before"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN" "$(session "Smoke keynote" 60 90)"
+expect "PUT a session changes it" 200 'any(.items[]; .title == "Smoke keynote")'
+call GET "/events/$MEETUP_ID/sessions" ""
+expect "Everyone sees the programme" 200 '[.items[].title] == ["Smoke closing", "Smoke keynote"]'
+call DELETE "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID" "$TOKEN"
+expect "DELETE a session removes it" 200 '[.items[].title] == ["Smoke keynote"]'
+call GET "/organiser/events/$MEETUP_ID/sessions" "$TOKEN"
+expect "GET the programme as its organiser lists it" 200 '(.items | length) == 1'
+call DELETE "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN"
+expect "DELETE the last session leaves an empty programme" 200 '.items == []'
+
 COPY="$(jq -nc --arg id "$MEETUP_ID" '{title: "Smoke copy", copiedFromEventId: $id}')"
 call POST /organiser/events "$TOKEN" "$(meetup "$COPY")"
 expect "POST a copy starts a draft with its own poster" 201 \
