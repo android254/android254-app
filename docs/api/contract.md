@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Members are told about their saved sessions. `Notification.type` gains `SAVED_SESSION`, and `NotificationSettings` gains `savedSessions`.
 - **v0.1, draft (2026-12-30):** Members who are going are also sent an `EVENT_UPDATE` when the first session starts, and when a session's room or time changes a lot. No shapes changed.
 - **v0.1, draft (2026-12-30):** Organisers are told when time is nearly up. Added `POST /v1/organiser/events/{id}/on-now/alert`; `Notification.type` gains `TIME_ALERT`, and `NotificationTarget` gains `RUN_DAY`.
 - **v0.1, draft (2026-12-30):** Times move live. `PUT /v1/organiser/events/{id}/on-now` takes `moveTimes` and `preview`, and `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` was added.
@@ -987,6 +988,7 @@ These types are sent today. They have an `EVENT` target unless the table says ot
 | `EVENT_UPDATE` | From a day before the meetup until it ends, when a coming session gets another room, or starts 15 minutes or more from the time people last heard. Changes are sent together after 2 quiet minutes. | Members who are going |
 | `RATE_MEETUP` | Within 5 minutes of a meetup ending, once. Its target is `RATING`, which opens the rating form. | Members who were checked in and haven't rated it, except its organisers |
 | `TIME_ALERT` | While an organiser's pick is on: 5 minutes before it ends, and when it ends. At the end it gets 5 more minutes, then the next one starts, though never before its own time. One per meetup, which each alert replaces and marks unread. Its target is `RUN_DAY`, which opens the agenda. The push carries no `notification`, only `data` with `title` and `body`, because the app adds the buttons. | The meetup's listed organisers |
+| `SAVED_SESSION` | 5 minutes before a saved session starts, again if it moves, and when it starts, on the live times. One per member and session, which "On now" replaces. Its target is `SESSION`. | Members who saved it. For the first session's start, those who are going get the `EVENT_UPDATE` instead, unless they turned `events` off |
 | `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings
@@ -1142,7 +1144,7 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE`, `RSVP_RECEIVED`, `RATE_MEETUP`, `TIME_ALERT`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE`, `RSVP_RECEIVED`, `RATE_MEETUP`, `TIME_ALERT`, `SAVED_SESSION`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
 `NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "RATING", "id": "evt_2701" }` (the event to rate), `{ "type": "RUN_DAY", "id": "evt_2701", "alertId": "left:1798700000:ses_01", "canStartNext": true }` (the event whose agenda opens), `{ "type": "NONE" }`.
 
@@ -1152,11 +1154,12 @@ A `409` reply (invite expired or already answered) uses the error body:
 {
   "meetupReminders": true,
   "events": true,
-  "rsvps": true
+  "rsvps": true,
+  "savedSessions": true
 }
 ```
 
-`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE` and `RATE_MEETUP`. `rsvps` controls `RSVP_RECEIVED`, and the app only shows it to organisers. A `PUT` can leave `rsvps` out, which keeps what was saved.
+`meetupReminders` controls the push for `MEETUP_REMINDER`. `events` controls `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE` and `RATE_MEETUP`. `rsvps` controls `RSVP_RECEIVED`, and the app only shows it to organisers. `savedSessions` controls `SAVED_SESSION`. Nothing turns off `TIME_ALERT`. A `PUT` can leave `rsvps` or `savedSessions` out, which keeps what was saved.
 
 ### Call for Speakers rules
 

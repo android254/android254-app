@@ -62,6 +62,8 @@ enum class NotificationType {
 
     TimeAlert,
 
+    SavedSession,
+
     ConnectionRequest,
 
     /** Anything else. */

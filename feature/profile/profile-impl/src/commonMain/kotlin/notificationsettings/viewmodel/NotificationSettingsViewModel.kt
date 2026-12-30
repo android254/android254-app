@@ -31,6 +31,7 @@ class NotificationSettingsViewModel(
             is NotificationSettingsEvent.MeetupRemindersChanged -> save { copy(meetupReminders = event.on) }
             is NotificationSettingsEvent.EventsChanged -> save { copy(events = event.on) }
             is NotificationSettingsEvent.RsvpsChanged -> save { copy(rsvps = event.on) }
+            is NotificationSettingsEvent.SavedSessionsChanged -> save { copy(savedSessions = event.on) }
             NotificationSettingsEvent.RetryClicked -> load()
         }
     }

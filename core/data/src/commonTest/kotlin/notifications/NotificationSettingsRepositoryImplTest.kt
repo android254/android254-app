@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 class NotificationSettingsRepositoryImplTest {
-    private var server = NotificationSettingsDto(meetupReminders = true, events = true, rsvps = true)
+    private var server = NotificationSettingsDto(meetupReminders = true, events = true, rsvps = true, savedSessions = true)
     private var offline = false
     private val tokenStore = InMemoryTokenStore(tokensOf("member-1"))
     private val repository =
@@ -36,7 +36,7 @@ class NotificationSettingsRepositoryImplTest {
     @Test
     fun `a saved change is what the settings show next`() =
         runTest {
-            val changed = NotificationSettingsDomain(meetupReminders = false, events = true, rsvps = false)
+            val changed = NotificationSettingsDomain(meetupReminders = false, events = true, rsvps = false, savedSessions = false)
 
             assertEquals(DomainResult.Success(true), repository.updateSettings(changed))
 

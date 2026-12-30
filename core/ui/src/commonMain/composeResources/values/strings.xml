@@ -1081,6 +1081,8 @@
     <string name="settings_notify_off">Off in your phone’s settings</string>
     <string name="notification_settings_meetups">Meetups</string>
     <string name="notification_settings_reminders">Reminders</string>
+    <string name="notification_settings_saved_sessions">Saved sessions</string>
+    <string name="notification_settings_saved_sessions_body">5 minutes before a session you saved, and when it starts</string>
     <string name="notification_settings_categories">Categories</string>
     <string name="notification_settings_events_body">New meetups, waitlist spots and cancelled events</string>
     <string name="notification_settings_organising">Organising</string>

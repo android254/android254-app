@@ -247,13 +247,13 @@ expect "GET /me/notifications shows all as read" 200 '[.items[].isRead] == [true
 call GET /me/notification-settings "$GUEST_TOKEN"
 expect "GET notification settings as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
 call GET /me/notification-settings "$TOKEN"
-expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true, "rsvps": true}'
-call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true, "rsvps": false}'
-expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
+expect "GET notification settings starts with everything on" 200 '. == {"meetupReminders": true, "events": true, "rsvps": true, "savedSessions": true}'
+call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true, "rsvps": false, "savedSessions": false}'
+expect "PUT notification settings saves them" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false, "savedSessions": false}'
 call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": false, "events": true}'
-expect "PUT notification settings from an older app keeps the RSVP switch" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
+expect "PUT notification settings from an older app keeps the newer switches" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false, "savedSessions": false}'
 call GET /me/notification-settings "$TOKEN"
-expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false}'
+expect "GET notification settings returns what was saved" 200 '. == {"meetupReminders": false, "events": true, "rsvps": false, "savedSessions": false}'
 call PUT /me/notification-settings "$TOKEN" '{"meetupReminders": true}'
 expect "PUT notification settings needs every field" 422 '.field == "events"'
 

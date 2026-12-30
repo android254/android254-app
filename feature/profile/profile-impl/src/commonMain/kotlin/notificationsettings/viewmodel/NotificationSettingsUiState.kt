@@ -23,6 +23,10 @@ sealed interface NotificationSettingsEvent {
         val on: Boolean,
     ) : NotificationSettingsEvent
 
+    data class SavedSessionsChanged(
+        val on: Boolean,
+    ) : NotificationSettingsEvent
+
     data object RetryClicked : NotificationSettingsEvent
 }
 

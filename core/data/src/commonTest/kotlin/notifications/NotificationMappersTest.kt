@@ -79,6 +79,7 @@ class NotificationMappersTest {
                 NotificationTypeDto.EVENT_UPDATE to NotificationType.EventUpdate,
                 NotificationTypeDto.RATE_MEETUP to NotificationType.RateMeetup,
                 NotificationTypeDto.TIME_ALERT to NotificationType.TimeAlert,
+                NotificationTypeDto.SAVED_SESSION to NotificationType.SavedSession,
                 NotificationTypeDto.CONNECTION_REQUEST to NotificationType.ConnectionRequest,
                 NotificationTypeDto.GENERAL to NotificationType.General,
             )

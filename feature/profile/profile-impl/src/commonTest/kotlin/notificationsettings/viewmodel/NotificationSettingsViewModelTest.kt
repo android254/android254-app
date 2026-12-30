@@ -108,6 +108,15 @@ class NotificationSettingsViewModelTest {
     }
 
     @Test
+    fun `saved session pushes can be turned off by themselves`() {
+        val repository = FakeNotificationSettingsRepository(bothOn)
+
+        viewModel(repository).onEvent(NotificationSettingsEvent.SavedSessionsChanged(false))
+
+        assertEquals(bothOn.copy(savedSessions = false), repository.settings)
+    }
+
+    @Test
     fun `a member who is not an organiser has no RSVP switch`() {
         assertFalse(viewModel(FakeNotificationSettingsRepository(bothOn)).state.value.isOrganiser)
     }
