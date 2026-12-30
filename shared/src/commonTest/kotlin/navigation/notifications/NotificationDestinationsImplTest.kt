@@ -10,6 +10,7 @@ import ke.kotlinke.android254.core.domain.notifications.NotificationTarget
 import ke.kotlinke.android254.feature.events.api.EventDetailKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
 import ke.kotlinke.android254.feature.jobs.api.JobDetailKey
+import ke.kotlinke.android254.feature.organise.api.MeetupAgendaKey
 import ke.kotlinke.android254.feature.people.api.MemberProfileKey
 import ke.kotlinke.android254.feature.ratings.api.RateMeetupKey
 import ke.kotlinke.android254.feature.talks.api.TalkDetailsKey
@@ -31,6 +32,7 @@ class NotificationDestinationsImplTest {
         assertEquals(JobDetailKey("job"), destinations.keyFor(NotificationTarget.Job(JobId("job"))))
         assertEquals(MemberProfileKey("member"), destinations.keyFor(NotificationTarget.Member(MemberId("member"))))
         assertEquals(RateMeetupKey("event"), destinations.keyFor(NotificationTarget.Rating(EventId("event"))))
+        assertEquals(MeetupAgendaKey("event"), destinations.keyFor(NotificationTarget.RunDay(EventId("event"))))
     }
 
     @Test

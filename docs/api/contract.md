@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Organisers are told when time is nearly up. Added `POST /v1/organiser/events/{id}/on-now/alert`; `Notification.type` gains `TIME_ALERT`, and `NotificationTarget` gains `RUN_DAY`.
 - **v0.1, draft (2026-12-30):** Times move live. `PUT /v1/organiser/events/{id}/on-now` takes `moveTimes` and `preview`, and `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` was added.
 - **v0.1, draft (2026-12-30):** Organisers pick what's on now. Added `PUT` and `DELETE /v1/organiser/events/{id}/on-now`, and `Session` gains `stage`.
 - **v0.1, draft (2026-12-30):** Organisers add breaks to their meetup's agenda. Added the three `/v1/organiser/events/{id}/breaks` endpoints and `BreakForm`.
@@ -542,6 +543,7 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 | `PUT /v1/organiser/events/{id}/sessions/{sessionId}/times` | `{ "startsAt", "endsAt", "previousStartsAt", "previousEndsAt", "moveLater", "preview" }`, for a session or a break. The previous times are the ones the organiser was looking at. `moveLater` defaults to `true` and moves everything after it by as much as its end moves | The whole agenda. With `"preview": true` nothing is saved, and it returns `{ "endsAt", "items": [{ "id", "startsAt", "endsAt" }] }` | `VALIDATION_FAILED` (`startsAt`, `endsAt`, `overlap`), `FORBIDDEN`, `CONFLICT` (the previous times are no longer the saved ones, it's over, or the meetup is), `NOT_FOUND` |
 | `PUT /v1/organiser/events/{id}/on-now` | `{ "sessionId": "ses_01", "moveTimes": true, "preview": false }`, a session or a break. With `moveTimes` it starts now and everything after it moves along; both default to `false` | The whole agenda, with each item's `stage`. With `"preview": true`, the new times as above | `VALIDATION_FAILED` (`sessionId`), `FORBIDDEN`, `CONFLICT` (a draft, not the day yet, cancelled or ended), `NOT_FOUND` |
 | `DELETE /v1/organiser/events/{id}/on-now` | none | The whole agenda, back on its planned times | The same |
+| `POST /v1/organiser/events/{id}/on-now/alert` | `{ "alertId", "addMinutes" }`, answering a `TIME_ALERT` with its target's `alertId`. `addMinutes` is 5 or 10, counted from the planned end; leave it out to start the next one | The whole agenda | `VALIDATION_FAILED` (`alertId`, `addMinutes`), `FORBIDDEN`, `CONFLICT` (someone answered first, or the times changed since), `NOT_FOUND` |
 | `PUT /v1/organiser/events/{id}/poster` | The image itself, JPEG, PNG or WebP, up to 2 MB | `ManagedEvent` with its new `coverImageUrl` | `VALIDATION_FAILED` (`poster`) |
 | `DELETE /v1/organiser/events/{id}/poster` | none | `ManagedEvent` with no poster | |
 
@@ -981,6 +983,7 @@ These types are sent today. They have an `EVENT` target unless the table says ot
 | `RSVP_RECEIVED` | When someone gets a spot by RSVPing. One a day per meetup, whose number grows and which becomes unread again. The first push waits 5 minutes and later ones an hour, to group them. Cancelling or joining the waitlist sends nothing. | The meetup's organisers, or every organiser when it lists none, except whoever RSVP'd |
 | `EVENT_UPDATE` | When an organiser sends an update about their meetup. The body is the update. | Members who are going, except the organiser sending it |
 | `RATE_MEETUP` | Within 5 minutes of a meetup ending, once. Its target is `RATING`, which opens the rating form. | Members who were checked in and haven't rated it, except its organisers |
+| `TIME_ALERT` | While an organiser's pick is on: 5 minutes before it ends, and when it ends. At the end it gets 5 more minutes, then the next one starts, though never before its own time. One per meetup, which each alert replaces and marks unread. Its target is `RUN_DAY`, which opens the agenda. The push carries no `notification`, only `data` with `title` and `body`, because the app adds the buttons. | The meetup's listed organisers |
 | `CONNECTION_REQUEST` | When a member sends a connection request. The body is the note, or a default line. Withdrawing the request deletes the notification while it is unread. | The member who received the request. Its target is the requester's profile (`MEMBER`). |
 
 ### Push and notification settings
@@ -1136,9 +1139,9 @@ A `409` reply (invite expired or already answered) uses the error body:
 }
 ```
 
-`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE`, `RSVP_RECEIVED`, `RATE_MEETUP`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
+`Notification.type`: `TALK_ACCEPTED`, `MEETUP_REMINDER`, `MENTOR_ASSIGNED`, `RECORDING_AVAILABLE`, `TRENDING_TOPIC`, `WAITLIST_PROMOTED`, `EVENT_CANCELLED`, `EVENT_ANNOUNCED`, `EVENT_UPDATE`, `RSVP_RECEIVED`, `RATE_MEETUP`, `TIME_ALERT`, `CONNECTION_REQUEST`, `GENERAL`. The app shows a type it doesn't know as `GENERAL`, and a target it doesn't know as `NONE`, so the backend can add either without breaking older versions.
 
-`NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "RATING", "id": "evt_2701" }` (the event to rate), `{ "type": "NONE" }`.
+`NotificationTarget` cases: `{ "type": "EVENT", "id": "evt_2701" }`, `{ "type": "SESSION", "eventId": "evt_2701", "sessionId": "ses_01" }`, `{ "type": "TALK_SUBMISSION", "id": "tsb_01" }`, `{ "type": "JOB", "id": "job_12" }`, `{ "type": "MEMBER", "id": "mem_07" }`, `{ "type": "TOPIC", "id": "top_compose" }`, `{ "type": "RATING", "id": "evt_2701" }` (the event to rate), `{ "type": "RUN_DAY", "id": "evt_2701", "alertId": "left:1798700000:ses_01", "canStartNext": true }` (the event whose agenda opens), `{ "type": "NONE" }`.
 
 `NotificationSettings`, all `true` until the member changes them:
 

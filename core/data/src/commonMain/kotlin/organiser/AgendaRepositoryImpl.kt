@@ -97,6 +97,12 @@ internal class AgendaRepositoryImpl(
         form: TimesFormDomain,
     ): DomainResult<AgendaTimesDomain> = changeSessionTimes.preview(eventId.value, sessionId.value, form.toDto()).toDomainResult { it.toDomain() }
 
+    override suspend fun answerTimeAlert(
+        eventId: EventId,
+        alertId: String,
+        addMinutes: Int?,
+    ): DomainResult<List<Session>> = store(eventId, pickOnNow.answerAlert(eventId.value, alertId, addMinutes))
+
     override suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>> = store(eventId, pickOnNow.followPlannedTimes(eventId.value))
 
     private suspend fun store(

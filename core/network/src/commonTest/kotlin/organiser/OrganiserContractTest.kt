@@ -276,6 +276,21 @@ class OrganiserContractTest {
         }
 
     @Test
+    fun `an alert is answered with minutes or by starting the next one`() =
+        runTest {
+            val onNow = PickOnNowImpl(replying("""{"items":[]}"""))
+
+            onNow.answerAlert("evt_1", "left:1:ses_1", 10)
+            onNow.answerAlert("evt_1", "left:1:ses_1", null)
+
+            assertEquals(List(2) { "POST /v1/organiser/events/evt_1/on-now/alert" }, sent.map { it.line() })
+            assertEquals(
+                listOf("""{"alertId":"left:1:ses_1","addMinutes":10}""", """{"alertId":"left:1:ses_1"}"""),
+                sent.map { (it.body as OutgoingContent.ByteArrayContent).bytes().decodeToString() },
+            )
+        }
+
+    @Test
     fun `a preview of new times is asked for as one`() =
         runTest {
             val client = replying("""{"endsAt":"2027-02-20T10:20:00Z","items":[{"id":"ses_1","startsAt":"2027-02-20T06:20:00Z","endsAt":"2027-02-20T06:50:00Z"}]}""")

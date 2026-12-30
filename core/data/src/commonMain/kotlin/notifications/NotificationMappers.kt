@@ -50,6 +50,7 @@ private fun NotificationTargetDto.toColumns(): Triple<String, String?, String?> 
         is NotificationTargetDto.Member -> Triple("Member", id, null)
         is NotificationTargetDto.Topic -> Triple("Topic", id, null)
         is NotificationTargetDto.Rating -> Triple("Rating", id, null)
+        is NotificationTargetDto.RunDay -> Triple("RunDay", id, null)
         NotificationTargetDto.None -> Triple("None", null, null)
     }
 
@@ -62,6 +63,7 @@ internal fun NotificationTargetDto.toDomain(): NotificationTarget =
         is NotificationTargetDto.Member -> NotificationTarget.Member(MemberId(id))
         is NotificationTargetDto.Topic -> NotificationTarget.Topic(TopicId(id))
         is NotificationTargetDto.Rating -> NotificationTarget.Rating(EventId(id))
+        is NotificationTargetDto.RunDay -> NotificationTarget.RunDay(EventId(id))
         NotificationTargetDto.None -> NotificationTarget.None
     }
 
@@ -82,6 +84,7 @@ internal fun NotificationTypeDto.toDomain(): NotificationType =
         NotificationTypeDto.EVENT_UPDATE -> NotificationType.EventUpdate
         NotificationTypeDto.RSVP_RECEIVED -> NotificationType.RsvpReceived
         NotificationTypeDto.RATE_MEETUP -> NotificationType.RateMeetup
+        NotificationTypeDto.TIME_ALERT -> NotificationType.TimeAlert
         NotificationTypeDto.CONNECTION_REQUEST -> NotificationType.ConnectionRequest
         NotificationTypeDto.GENERAL -> NotificationType.General
     }
@@ -116,6 +119,7 @@ private fun NotificationEntity.toTarget(): NotificationTarget =
         "Member" -> NotificationTarget.Member(MemberId(requireNotNull(targetId)))
         "Topic" -> NotificationTarget.Topic(TopicId(requireNotNull(targetId)))
         "Rating" -> NotificationTarget.Rating(EventId(requireNotNull(targetId)))
+        "RunDay" -> NotificationTarget.RunDay(EventId(requireNotNull(targetId)))
         "None" -> NotificationTarget.None
         else -> error("Unknown notification target type: $targetType")
     }

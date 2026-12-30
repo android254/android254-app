@@ -41,13 +41,14 @@ enum class NotificationType {
     EVENT_UPDATE,
     RSVP_RECEIVED,
     RATE_MEETUP,
+    TIME_ALERT,
     CONNECTION_REQUEST,
     GENERAL,
 }
 
 /**
  * What a [NotificationDto] opens. The `type` discriminator picks the case: [Event], [Session], [TalkSubmission], [Job],
- * [Member], [Topic], [Rating] or [None]. Any other `type` decodes as [None].
+ * [Member], [Topic], [Rating], [RunDay] or [None]. Any other `type` decodes as [None].
  */
 @Serializable
 sealed interface NotificationTargetDto {
@@ -122,6 +123,12 @@ sealed interface NotificationTargetDto {
     @Serializable
     @SerialName("RATING")
     data class Rating(
+        val id: String,
+    ) : NotificationTargetDto
+
+    @Serializable
+    @SerialName("RUN_DAY")
+    data class RunDay(
         val id: String,
     ) : NotificationTargetDto
 

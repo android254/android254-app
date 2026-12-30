@@ -31,5 +31,6 @@ private fun NotificationTargetDto.ids(): List<String> =
         is NotificationTargetDto.Member -> listOf(id)
         is NotificationTargetDto.Topic -> listOf(id)
         is NotificationTargetDto.Rating -> listOf(id)
+        is NotificationTargetDto.RunDay -> listOf(id)
         NotificationTargetDto.None -> emptyList()
     }

@@ -2,6 +2,7 @@ package ke.kotlinke.android254.core.network.organiser
 
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -10,6 +11,7 @@ import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.organiser.models.AgendaTimesDto
 import ke.kotlinke.android254.core.network.organiser.models.OnNowDto
+import ke.kotlinke.android254.core.network.organiser.models.TimeAlertAnswerDto
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import ke.kotlinke.android254.core.network.result.safeRequest
 
@@ -27,6 +29,12 @@ interface PickOnNow {
     ): NetworkResult<AgendaTimesDto>
 
     suspend fun followPlannedTimes(eventId: String): NetworkResult<List<SessionDto>>
+
+    suspend fun answerAlert(
+        eventId: String,
+        alertId: String,
+        addMinutes: Int?,
+    ): NetworkResult<List<SessionDto>>
 }
 
 internal class PickOnNowImpl(
@@ -49,6 +57,12 @@ internal class PickOnNowImpl(
         )
 
     override suspend fun followPlannedTimes(eventId: String): NetworkResult<List<SessionDto>> = agendaOf { client.httpClient.delete(path(eventId)) }
+
+    override suspend fun answerAlert(
+        eventId: String,
+        alertId: String,
+        addMinutes: Int?,
+    ): NetworkResult<List<SessionDto>> = agendaOf { client.httpClient.post("${path(eventId)}/alert") { setBody(TimeAlertAnswerDto(alertId, addMinutes)) } }
 
     private fun path(eventId: String): String = "organiser/events/$eventId/on-now"
 

@@ -1201,6 +1201,12 @@ call PUT "/organiser/events/$MEETUP_ID/on-now" "$TOKEN" "{\"sessionId\": \"$RATE
 expect "PUT what's on now starts it" 200 '[.items[] | select(.stage == "LIVE") | .title] == ["Smoke talk"]'
 call GET "/sessions/$RATED_SESSION" ""
 expect "Everyone sees the session on now" 200 '.stage == "LIVE"'
+call POST "/organiser/events/$MEETUP_ID/on-now/alert" "$BOLA_TOKEN" '{"alertId": "left:1:ses_1", "addMinutes": 5}'
+expect "POST an answer to a time alert as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call POST "/organiser/events/$MEETUP_ID/on-now/alert" "$TOKEN" '{}'
+expect "POST an answer needs its alert" 422 '.field == "alertId"'
+call POST "/organiser/events/$MEETUP_ID/on-now/alert" "$TOKEN" '{"alertId": "left:1:ses_1", "addMinutes": 5}'
+expect "POST an answer to an alert that is settled is a conflict" 409 '.code == "CONFLICT"'
 call DELETE "/organiser/events/$MEETUP_ID/on-now" "$TOKEN"
 expect "DELETE what's on now goes back to the planned times" 200 'all(.items[]; .stage == null)'
 admin_event_times -1

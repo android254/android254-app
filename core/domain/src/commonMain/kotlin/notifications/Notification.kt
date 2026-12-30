@@ -60,6 +60,8 @@ enum class NotificationType {
 
     RateMeetup,
 
+    TimeAlert,
+
     ConnectionRequest,
 
     /** Anything else. */
@@ -125,6 +127,10 @@ sealed interface NotificationTarget {
     ) : NotificationTarget
 
     data class Rating(
+        val eventId: EventId,
+    ) : NotificationTarget
+
+    data class RunDay(
         val eventId: EventId,
     ) : NotificationTarget
 
