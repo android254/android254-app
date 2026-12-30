@@ -15,15 +15,19 @@ import ke.kotlinke.android254.core.domain.organiser.models.SessionSpeakerDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.getOrNull
+import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.network.events.EventDto
 import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.EventStatus
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.events.SessionFormat
+import ke.kotlinke.android254.core.network.events.SessionStageDto
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.organiser.ChangeAgenda
 import ke.kotlinke.android254.core.network.organiser.ChangeBreaks
+import ke.kotlinke.android254.core.network.organiser.PickOnNow
 import ke.kotlinke.android254.core.network.organiser.models.BreakFormDto
+import ke.kotlinke.android254.core.network.organiser.models.OnNowDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionFormDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionPlaceDto
 import ke.kotlinke.android254.core.network.organiser.models.SessionSpeakerDto
@@ -41,7 +45,7 @@ class AgendaRepositoryImplTest : RobolectricTests() {
     private val database = inMemoryDatabase()
     private val eventId = EventId("evt_1")
     private var reply: NetworkResult<List<SessionDto>> = NetworkResult.Success(listOf(session("ses_1", "Opening talk")))
-    private val repository = AgendaRepositoryImpl(Replying { reply }, ReplyingToBreaks { reply }, database.eventDao(), database.sessionDao())
+    private val repository = AgendaRepositoryImpl(Replying { reply }, ReplyingToBreaks { reply }, ReplyingToPicks { reply }, database.eventDao(), database.sessionDao())
     private val form =
         SessionFormDomain(
             title = "Opening talk",
@@ -87,6 +91,26 @@ class AgendaRepositoryImplTest : RobolectricTests() {
             repository.addBreak(eventId, BreakFormDomain("Tea break", minutes = 15), SessionId("ses_1"), "key-1")
 
             assertEquals(listOf("Opening talk", "Tea break"), cachedTitles())
+        }
+
+    @Test
+    fun whatIsPickedAsOnNowReachesTheMeetupsPage() =
+        runTest {
+            database.eventDao().upsertEvent(event().toGraph())
+            reply = NetworkResult.Success(listOf(session("ses_1", "Opening talk").copy(stage = SessionStageDto.LIVE)))
+
+            val picked = repository.start(eventId, SessionId("ses_1"))
+
+            assertEquals(Phase.Live, picked.getOrNull()?.single()?.pickedPhase)
+            assertEquals(
+                "Live",
+                database
+                    .sessionDao()
+                    .observeSessions(eventId.value)
+                    .first()
+                    .single()
+                    .session.pickedPhase,
+            )
         }
 
     @Test
@@ -180,6 +204,17 @@ class AgendaRepositoryImplTest : RobolectricTests() {
         id: String,
         name: String,
     ) = SpeakerDto(id = id, name = name, headline = null, company = null, avatarUrl = null, bio = null, memberId = null)
+
+    private class ReplyingToPicks(
+        private val reply: () -> NetworkResult<List<SessionDto>>,
+    ) : PickOnNow {
+        override suspend fun start(
+            eventId: String,
+            body: OnNowDto,
+        ) = reply()
+
+        override suspend fun followPlannedTimes(eventId: String) = reply()
+    }
 
     private class ReplyingToBreaks(
         private val reply: () -> NetworkResult<List<SessionDto>>,

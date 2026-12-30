@@ -27,6 +27,8 @@ serveEndpoints("organiser", [
   { method: "POST", path: "/organiser/events/:eventId/breaks", handler: addBreak },
   { method: "PUT", path: "/organiser/events/:eventId/breaks/:breakId", handler: updateBreak },
   { method: "DELETE", path: "/organiser/events/:eventId/breaks/:breakId", handler: removeBreak },
+  { method: "PUT", path: "/organiser/events/:eventId/on-now", handler: startSession },
+  { method: "DELETE", path: "/organiser/events/:eventId/on-now", handler: followPlannedTimes },
   { method: "PUT", path: "/organiser/events/:eventId/poster", handler: setPoster },
   { method: "DELETE", path: "/organiser/events/:eventId/poster", handler: clearPoster },
 ]);
@@ -325,6 +327,24 @@ async function updateBreak(req: Request, { eventId, breakId }: Params) {
 async function removeBreak(req: Request, { eventId, breakId }: Params) {
   const context = await requireManager(req, eventId);
   const { error } = await context.client.rpc("remove_break", { p_event_id: eventId, p_break_id: breakId });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
+}
+
+async function startSession(req: Request, { eventId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { sessionId } = await readJson(req);
+  if (typeof sessionId !== "string") {
+    throw invalid("sessionId", "Say which session is on now.");
+  }
+  const { error } = await context.client.rpc("start_session", { p_event_id: eventId, p_session_id: sessionId });
+  failOnOrganiser(error);
+  return programmeJson(context, eventId);
+}
+
+async function followPlannedTimes(req: Request, { eventId }: Params) {
+  const context = await requireManager(req, eventId);
+  const { error } = await context.client.rpc("follow_planned_times", { p_event_id: eventId });
   failOnOrganiser(error);
   return programmeJson(context, eventId);
 }

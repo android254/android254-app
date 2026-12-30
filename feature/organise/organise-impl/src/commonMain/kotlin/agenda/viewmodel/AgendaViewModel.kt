@@ -9,22 +9,33 @@ import ke.kotlinke.android254.core.domain.organiser.AgendaRepository
 import ke.kotlinke.android254.core.domain.organiser.ManagedEventRepository
 import ke.kotlinke.android254.core.domain.organiser.models.BreakFormDomain
 import ke.kotlinke.android254.core.domain.organiser.models.EventStageDomain
+import ke.kotlinke.android254.core.domain.organiser.models.ManagedEventDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.stageAt
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.result.onFailure
 import ke.kotlinke.android254.core.domain.result.onSuccess
+import ke.kotlinke.android254.core.domain.rules.Phase
+import ke.kotlinke.android254.core.domain.rules.sessionPhase
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.organise.api.SessionFormKey
 import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+
+internal const val PLANNED_TIMES = "planned-times"
+
+private val REFRESH_EVERY = 30.seconds
 
 @OptIn(ExperimentalUuidApi::class)
 internal class AgendaViewModel(
@@ -33,12 +44,18 @@ internal class AgendaViewModel(
     private val meetups: ManagedEventRepository,
     private val clock: Clock,
 ) : Android254ViewModel<AgendaUiState, AgendaEvent, AgendaEffect>(AgendaUiState()) {
-    private var stage = EventStageDomain.Upcoming
+    private var meetup: ManagedEventDomain? = null
     private var requestKey = Uuid.random().toString()
+    private var watching: Job? = null
+    private var changes = 0
 
     override fun onEvent(event: AgendaEvent) {
         when (event) {
-            AgendaEvent.Opened, AgendaEvent.RetryClicked -> load()
+            AgendaEvent.Opened -> watch()
+            AgendaEvent.Paused -> watching?.cancel()
+            AgendaEvent.RetryClicked -> load()
+            is AgendaEvent.StartClicked -> start(event.id)
+            AgendaEvent.PlannedTimesClicked -> change(PLANNED_TIMES) { agenda.followPlannedTimes(eventId) }
             AgendaEvent.AddClicked -> sendEffect(AgendaEffect.Navigate(SessionFormKey(eventId.value)))
             is AgendaEvent.ItemClicked -> openItem(event.id)
             is AgendaEvent.MoveUpClicked -> move(event.id, by = -1)
@@ -73,6 +90,7 @@ internal class AgendaViewModel(
     private fun saveBreak() {
         val form = state.value.breakForm?.takeIf { it.canSave } ?: return
         setState { copy(breakForm = form.copy(saving = true, problem = null)) }
+        changes += 1
         viewModelScope.launch {
             push(form)
                 .onSuccess { sessions ->
@@ -110,25 +128,63 @@ internal class AgendaViewModel(
         setState { copy(breakForm = form.copy(saving = false, problem = problem)) }
     }
 
+    private fun watch() {
+        load()
+        watching?.cancel()
+        watching =
+            viewModelScope.launch {
+                while (true) {
+                    delay(REFRESH_EVERY)
+                    if (state.value.running) {
+                        load()
+                    }
+                }
+            }
+    }
+
     private fun load() {
+        val changesBefore = changes
         setState { copy(loading = items.isEmpty(), failed = false) }
         viewModelScope.launch {
             coroutineScope {
-                val meetup = async { meetups.event(eventId).onSuccess { stage = it.stageAt(clock.now()) } }
+                val details = async { meetups.event(eventId).onSuccess { meetup = it } }
                 val sessions = async { agenda.agenda(eventId) }
-                val error = listOf(meetup.await(), sessions.await()).firstNotNullOfOrNull { (it as? DomainResult.Failure)?.error }
-                when (error) {
-                    null -> sessions.await().onSuccess { show(it) }
-                    else -> setState { copy(loading = false, failed = items.isEmpty(), offline = error == DomainError.Network) }
+                val error = listOf(details.await(), sessions.await()).firstNotNullOfOrNull { (it as? DomainResult.Failure)?.error }
+                when {
+                    error != null -> setState { copy(loading = false, failed = items.isEmpty(), offline = error == DomainError.Network) }
+                    changes == changesBefore -> sessions.await().onSuccess { show(it) }
                 }
             }
         }
     }
 
     private fun show(sessions: List<Session>) {
+        val now = clock.now()
+        val stage = meetup?.stageAt(now) ?: EventStageDomain.Upcoming
         val open = stage == EventStageDomain.Draft || stage == EventStageDomain.Upcoming
-        val now = clock.now().takeIf { stage == EventStageDomain.Upcoming } ?: Instant.DISTANT_PAST
-        setState { copy(loading = false, failed = false, open = open, items = sessions.toAgendaItems(now), changingId = null) }
+        val running = stage == EventStageDomain.Upcoming && meetup?.let { it.startsAt <= now || it.startsAt.toEatDate() == now.toEatDate() } == true
+        val items = sessions.toAgendaItems(now.takeIf { stage == EventStageDomain.Upcoming } ?: Instant.DISTANT_PAST, running)
+        setState {
+            copy(
+                loading = false,
+                failed = false,
+                open = open,
+                items = items,
+                changingId = null,
+                running = running,
+                picked = running && sessions.any { it.pickedPhase != null },
+                nextUpId =
+                    sessions
+                        .firstOrNull { running && sessionPhase(it, now) == Phase.Upcoming }
+                        ?.id
+                        ?.value,
+            )
+        }
+    }
+
+    private fun start(id: String) {
+        val item = state.value.items.firstOrNull { it.id == id && it.canStart } ?: return
+        change(id, onDone = { sendEffect(AgendaEffect.Started(item.title)) }) { agenda.start(eventId, SessionId(id)) }
     }
 
     private fun openItem(id: String) {
@@ -177,6 +233,7 @@ internal class AgendaViewModel(
             return
         }
         setState { copy(changingId = id) }
+        changes += 1
         viewModelScope.launch {
             request()
                 .onSuccess { sessions ->
@@ -197,8 +254,12 @@ internal class AgendaViewModel(
 
 private fun DomainError.isOutOfDate(): Boolean = this is DomainError.Conflict || this == DomainError.NotFound || this == DomainError.Forbidden
 
-private fun List<Session>.toAgendaItems(now: Instant): List<AgendaItem> =
+private fun List<Session>.toAgendaItems(
+    now: Instant,
+    running: Boolean,
+): List<AgendaItem> =
     mapIndexed { index, session ->
+        val live = running && sessionPhase(session, now) == Phase.Live
         AgendaItem(
             id = session.id.value,
             title = session.title,
@@ -212,5 +273,7 @@ private fun List<Session>.toAgendaItems(now: Instant): List<AgendaItem> =
             canOpen = session.format != SessionFormat.Break || session.endsAt > now,
             startsLater = session.startsAt > now,
             breakFits = getOrNull(index + 1)?.let { it.startsAt > now } ?: true,
+            live = live,
+            canStart = running && !(live && session.pickedPhase != null),
         )
     }

@@ -4,6 +4,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.domain.rules.seatStatus
@@ -28,6 +29,7 @@ sealed interface EventDetailUiState {
         val hasEnded: Boolean = false,
         val roleKnown: Boolean = true,
         val canManage: Boolean = false,
+        val liveSessionId: SessionId? = null,
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
@@ -70,6 +72,8 @@ sealed interface EventDetailEvent {
     data object NotificationPromptShown : EventDetailEvent
 
     data object Resumed : EventDetailEvent
+
+    data object Paused : EventDetailEvent
 }
 
 enum class PendingAction { Rsvp, Cancel }

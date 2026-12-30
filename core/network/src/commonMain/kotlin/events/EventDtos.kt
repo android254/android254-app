@@ -185,7 +185,15 @@ data class SessionDto(
     val topics: List<TopicDto> = emptyList(),
     val takeaways: List<SessionTakeawayDto> = emptyList(),
     val resources: List<SessionResourceDto> = emptyList(),
+    val stage: SessionStageDto? = null,
 )
+
+@Serializable
+enum class SessionStageDto {
+    UPCOMING,
+    LIVE,
+    ENDED,
+}
 
 /** The kind of a [SessionDto]. The names are the contract's values. */
 @Serializable

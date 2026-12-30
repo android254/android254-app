@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.events.models.SessionTakeawayDomain
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.rules.Phase
 import kotlin.time.Instant
 
 /**
@@ -23,6 +24,8 @@ import kotlin.time.Instant
  * @property topics the topics the session covers, in server order.
  * @property takeaways what attendees will learn, in server order.
  * @property resources the slides, demo repo and recording, in server order.
+ * @property pickedPhase where the session stands because an organiser picked what's on now, or null when the planned
+ * times apply. Read it through `sessionPhase`, which ignores a pick from another day.
  * @throws IllegalArgumentException when [endsAt] is before [startsAt].
  */
 data class Session(
@@ -39,6 +42,7 @@ data class Session(
     val topics: List<Topic> = emptyList(),
     val takeaways: List<SessionTakeawayDomain> = emptyList(),
     val resources: List<SessionResourceDomain> = emptyList(),
+    val pickedPhase: Phase? = null,
 ) {
     init {
         require(endsAt >= startsAt) { "A session cannot end before it starts" }

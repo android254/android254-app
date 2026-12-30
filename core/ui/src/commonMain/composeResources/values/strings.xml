@@ -1213,6 +1213,14 @@
     <string name="organise_agenda_remove_body">“%1$s” will be gone for good.</string>
     <string name="organise_agenda_removed">Removed from the agenda</string>
     <string name="organise_agenda_changed">Someone else changed the agenda, or this has started already. Here’s the latest.</string>
+    <string name="organise_on_now_title">Running the day</string>
+    <string name="organise_on_now_note">Start each session or break when it really starts. Members see it as live until you start the next one.</string>
+    <string name="organise_on_now_planned_note">Nobody has started anything yet, so members see the planned times.</string>
+    <string name="organise_on_now_next">Next: %1$s</string>
+    <string name="organise_on_now_start_next">Start the next one</string>
+    <string name="organise_on_now_start">Start now</string>
+    <string name="organise_on_now_follow_plan">Go back to the planned times</string>
+    <string name="organise_on_now_started">“%1$s” is live now</string>
     <string name="organise_break_add">Add a break</string>
     <string name="organise_break_edit">Edit break</string>
     <string name="organise_break_usual_name">Tea break</string>

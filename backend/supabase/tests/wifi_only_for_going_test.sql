@@ -58,7 +58,7 @@ select ok(not has_function_privilege('anon', 'public.organiser_venues()', 'execu
 select is(
   (
     select count(*)::integer from information_schema.columns c
-    where c.table_schema = 'public' and c.table_name in ('events', 'venues') and c.column_name not like 'wifi%'
+    where c.table_schema = 'public' and c.table_name in ('events', 'venues') and c.column_name not like 'wifi%' and c.column_name not like 'live%'
       and not has_column_privilege('anon', 'public.' || c.table_name, c.column_name, 'select')
   ), 0, 'every other column stays public'
 );

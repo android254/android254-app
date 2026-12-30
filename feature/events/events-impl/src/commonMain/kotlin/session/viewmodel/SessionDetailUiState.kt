@@ -23,6 +23,10 @@ sealed interface SessionDetailUiState {
 sealed interface SessionDetailEvent {
     data object Retry : SessionDetailEvent
 
+    data object Shown : SessionDetailEvent
+
+    data object Hidden : SessionDetailEvent
+
     data object SaveToggled : SessionDetailEvent
 
     data object ShareClicked : SessionDetailEvent

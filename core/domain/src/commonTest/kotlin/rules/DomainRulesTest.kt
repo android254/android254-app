@@ -24,6 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -120,6 +121,19 @@ class DomainRulesTest {
     @Test
     fun `a session at its end is ended`() {
         assertEquals(Phase.Ended, sessionPhase(session(), end))
+    }
+
+    @Test
+    fun `what an organiser picked wins over the planned times`() {
+        assertEquals(Phase.Live, sessionPhase(session().copy(pickedPhase = Phase.Live), start - 1.seconds))
+        assertEquals(Phase.Live, sessionPhase(session().copy(pickedPhase = Phase.Live), end))
+        assertEquals(Phase.Upcoming, sessionPhase(session().copy(pickedPhase = Phase.Upcoming), start))
+    }
+
+    @Test
+    fun `a pick doesn't last past its own day`() {
+        assertEquals(Phase.Ended, sessionPhase(session().copy(pickedPhase = Phase.Live), end + 1.days))
+        assertEquals(Phase.Upcoming, sessionPhase(session().copy(pickedPhase = Phase.Ended), start - 1.days))
     }
 
     @Test

@@ -11,7 +11,7 @@ export const eventColumns =
   `event_sponsors(role, sponsor:sponsors(${sponsorColumns})), event_topics(topic:topics(${topicColumns}))`;
 
 export const sessionColumns =
-  "id, event_id, title, description, format, starts_at, ends_at, room, poll_open, " +
+  "id, event_id, title, description, format, starts_at, ends_at, stage, room, poll_open, " +
   `poll_sponsor:sponsors(${sponsorColumns}), ` +
   "session_speakers(position, speaker:speakers(id, name, headline, company, avatar_url, bio, member_id))";
 
@@ -63,6 +63,7 @@ type SessionRow = {
   format: string;
   starts_at: string;
   ends_at: string;
+  stage: "UPCOMING" | "LIVE" | "ENDED" | null;
   room: string | null;
   poll_open: boolean | null;
   poll_sponsor: SponsorRow | null;
@@ -142,6 +143,7 @@ function sessionJson(row: SessionRow) {
     format: row.format,
     startsAt: instant(row.starts_at),
     endsAt: instant(row.ends_at),
+    stage: row.stage,
     speakers: [...row.session_speakers]
       .sort((a, b) => a.position - b.position)
       .map(({ speaker }) => ({

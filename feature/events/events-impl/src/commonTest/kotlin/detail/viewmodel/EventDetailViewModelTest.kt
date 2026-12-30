@@ -6,8 +6,10 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.ids.SessionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.repository.CheckInRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
@@ -16,6 +18,7 @@ import ke.kotlinke.android254.core.domain.repository.RsvpRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.domain.rules.CheckInPhase
+import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
@@ -1115,6 +1118,21 @@ class EventDetailViewModelTest {
             runCurrent()
 
             assertEquals(5, assertIs<EventDetailUiState.Content>(viewModel.state.value).checkIn?.checkedIn)
+            viewModel.onEvent(EventDetailEvent.Paused)
+        }
+
+    @Test
+    fun `the session on now follows the plan until an organiser picks another`() =
+        runTest {
+            fun liveIn(sessions: List<Session>): SessionId? {
+                val viewModel = viewModel(FakeEventRepository(sessions = sessions), Fixtures.meetup.id, now = Fixtures.openingTalk.startsAt + 5.minutes)
+                runCurrent()
+                return assertIs<EventDetailUiState.Content>(viewModel.state.value).liveSessionId
+            }
+            val picked = Fixtures.meetupSessions.map { session -> session.copy(pickedPhase = Phase.Live.takeIf { session.id == Fixtures.testingPanel.id } ?: Phase.Ended) }
+
+            assertEquals(Fixtures.openingTalk.id, liveIn(Fixtures.meetupSessions))
+            assertEquals(Fixtures.testingPanel.id, liveIn(picked))
         }
 
     @Test
@@ -1246,6 +1264,7 @@ class EventDetailViewModelTest {
             assertTrue(content.hasEnded)
             assertEquals(CheckInPhase.Closed, content.checkIn?.phase)
             assertEquals(emptyList<EventDetailEffect>(), effects)
+            viewModel.onEvent(EventDetailEvent.Paused)
         }
 
     private class SwitchableMemberRepository(

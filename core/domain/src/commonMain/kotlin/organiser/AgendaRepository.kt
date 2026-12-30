@@ -51,4 +51,11 @@ interface AgendaRepository {
         eventId: EventId,
         breakId: SessionId,
     ): DomainResult<List<Session>>
+
+    suspend fun start(
+        eventId: EventId,
+        sessionId: SessionId,
+    ): DomainResult<List<Session>>
+
+    suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>>
 }

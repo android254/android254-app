@@ -13,6 +13,7 @@ import ke.kotlinke.android254.core.domain.organiser.models.SessionPlaceDomain
 import ke.kotlinke.android254.core.domain.organiser.models.SessionSpeakerDomain
 import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
+import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.call
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -146,6 +147,33 @@ class FakeAgendaRepository(
             val current = sessionsOf(eventId).first { it.id == breakId }
             saved = saved - current
             moveFrom(eventId, current.endsAt, current.startsAt - current.endsAt)
+            DomainResult.Success(sessionsOf(eventId))
+        }
+
+    override suspend fun start(
+        eventId: EventId,
+        sessionId: SessionId,
+    ): DomainResult<List<Session>> =
+        changing(eventId, sessionId) {
+            val sessions = sessionsOf(eventId)
+            val picked = sessions.indexOfFirst { it.id == sessionId }
+            val phases =
+                sessions
+                    .mapIndexed { index, session ->
+                        session.id to
+                            when {
+                                index < picked -> Phase.Ended
+                                index == picked -> Phase.Live
+                                else -> Phase.Upcoming
+                            }
+                    }.toMap()
+            saved = saved.map { session -> phases[session.id]?.let { session.copy(pickedPhase = it) } ?: session }
+            DomainResult.Success(sessionsOf(eventId))
+        }
+
+    override suspend fun followPlannedTimes(eventId: EventId): DomainResult<List<Session>> =
+        conditions.call {
+            saved = saved.map { session -> session.takeIf { it.eventId != eventId } ?: session.copy(pickedPhase = null) }
             DomainResult.Success(sessionsOf(eventId))
         }
 

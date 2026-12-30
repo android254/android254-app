@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.domain.rules
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
+import ke.kotlinke.android254.core.domain.time.toEatDate
 import kotlin.time.Instant
 
 /** Where an [Event] or a [Session] stands in time, computed from its start and end and the current time. */
@@ -44,6 +45,9 @@ fun eventPhase(
  * but not including its end, and [Phase.Ended] from its end onwards. A session has no status of its own, so it is
  * never [Phase.Cancelled]; its event's cancellation is checked with [eventPhase].
  *
+ * When an organiser picked what's on now, [Session.pickedPhase] wins over the planned times on the session's own EAT
+ * day.
+ *
  * @param session the session to place in time.
  * @param now the current instant.
  * @return the session's phase at [now].
@@ -51,7 +55,9 @@ fun eventPhase(
 fun sessionPhase(
     session: Session,
     now: Instant,
-): Phase = phaseBetween(start = session.startsAt, end = session.endsAt, now = now)
+): Phase =
+    session.pickedPhase?.takeIf { now.toEatDate() == session.startsAt.toEatDate() }
+        ?: phaseBetween(start = session.startsAt, end = session.endsAt, now = now)
 
 private fun phaseBetween(
     start: Instant,

@@ -29,6 +29,7 @@ import ke.kotlinke.android254.core.domain.ids.VenueId
 import ke.kotlinke.android254.core.domain.people.MemberSummary
 import ke.kotlinke.android254.core.domain.people.MemberTag
 import ke.kotlinke.android254.core.domain.people.Topic
+import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.local.events.EventEntity
 import ke.kotlinke.android254.core.local.events.EventGraph
 import ke.kotlinke.android254.core.local.events.EventOrganiserEntry
@@ -47,6 +48,7 @@ import ke.kotlinke.android254.core.network.events.EventLocationDto
 import ke.kotlinke.android254.core.network.events.EventSponsorDto
 import ke.kotlinke.android254.core.network.events.SessionDto
 import ke.kotlinke.android254.core.network.events.SessionResourceKindDto
+import ke.kotlinke.android254.core.network.events.SessionStageDto
 import ke.kotlinke.android254.core.network.events.SpeakerDto
 import ke.kotlinke.android254.core.network.events.SponsorDto
 import ke.kotlinke.android254.core.network.events.VenueDto
@@ -111,6 +113,7 @@ internal fun SessionDto.toEntities(): Pair<SessionEntity, List<SpeakerEntity>> =
         topics = topics.map { SessionTopicEntry(topicId = it.id, name = it.name, category = it.category, description = it.description) },
         takeaways = takeaways.map { SessionTakeawayEntry(title = it.title, description = it.description) },
         resources = resources.map { SessionResourceEntry(kind = it.kind.toDomain().name, url = it.url, detail = it.detail) },
+        pickedPhase = stage?.toDomain()?.name,
     ) to speakers.map { it.toEntity() }
 
 // Entity → domain.
@@ -159,7 +162,15 @@ internal fun SessionWithSpeakers.toDomain(): Session =
         topics = session.topics.map { it.toDomain() },
         takeaways = session.takeaways.map { SessionTakeawayDomain(title = it.title, description = it.description) },
         resources = session.resources.map { SessionResourceDomain(kind = SessionResourceKindDomain.valueOf(it.kind), url = it.url, detail = it.detail) },
+        pickedPhase = session.pickedPhase?.let(Phase::valueOf),
     )
+
+private fun SessionStageDto.toDomain(): Phase =
+    when (this) {
+        SessionStageDto.UPCOMING -> Phase.Upcoming
+        SessionStageDto.LIVE -> Phase.Live
+        SessionStageDto.ENDED -> Phase.Ended
+    }
 
 private fun SessionTopicEntry.toDomain(): Topic = Topic(id = TopicId(topicId), name = name, category = category.toTopicCategoryDomain(), description = description)
 

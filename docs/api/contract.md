@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2026-12-30):** Organisers pick what's on now. Added `PUT` and `DELETE /v1/organiser/events/{id}/on-now`, and `Session` gains `stage`.
 - **v0.1, draft (2026-12-30):** Organisers add breaks to their meetup's agenda. Added the three `/v1/organiser/events/{id}/breaks` endpoints and `BreakForm`.
 - **v0.1, draft (2026-12-30):** Organisers manage their meetup's sessions. Added the five `/v1/organiser/events/{id}/sessions` endpoints and `SessionForm`.
 - **v0.1, draft (2026-12-30):** Organisers can send updates about their meetup. Added `GET /v1/events/{id}/updates` and `GET` and `POST /v1/organiser/events/{id}/updates`. `Notification.type` gains `EVENT_UPDATE`, and `ManagedEvent` gains `canRun`.
@@ -445,6 +446,8 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 `Event.sessionCount` leaves out breaks.
 
+`Session.stage` is `UPCOMING`, `LIVE` or `ENDED` once an organiser picks what's on now, and wins over the planned times. It's `null` when nobody picked anything today or the meetup is over, and then the planned times apply.
+
 `Event.capacity` is `null` when the event has no limit. The app shows "Unlimited" and never computes seats left for it.
 
 `Event.status`: `SCHEDULED`, `CANCELLED`, and `DRAFT` from the organiser endpoints only. Phase (upcoming, live, ended) is not sent. The app computes it from `startsAt`, `endsAt` and the current time (R10).
@@ -462,6 +465,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
   "format": "TALK",
   "startsAt": "2027-01-22T15:20:00Z",
   "endsAt": "2027-01-22T15:45:00Z",
+  "stage": null,
   "speakers": [
     {
       "id": "spk_01",
@@ -534,6 +538,8 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 | `POST /v1/organiser/events/{id}/breaks` | `BreakForm`, with an `Idempotency-Key` header | `201` with the whole agenda | `VALIDATION_FAILED` (`title`, `minutes`), `FORBIDDEN`, `CONFLICT` (cancelled or ended, or what follows has started), `NOT_FOUND` |
 | `PUT /v1/organiser/events/{id}/breaks/{breakId}` | `BreakForm`; `after` is ignored | The whole agenda | The same; `CONFLICT` also once the break is over |
 | `DELETE /v1/organiser/events/{id}/breaks/{breakId}` | none | The whole agenda | `FORBIDDEN`, `CONFLICT`, `NOT_FOUND` |
+| `PUT /v1/organiser/events/{id}/on-now` | `{ "sessionId": "ses_01" }`, a session or a break | The whole agenda, with each item's `stage` | `VALIDATION_FAILED` (`sessionId`), `FORBIDDEN`, `CONFLICT` (a draft, not the day yet, cancelled or ended), `NOT_FOUND` |
+| `DELETE /v1/organiser/events/{id}/on-now` | none | The whole agenda, back on its planned times | The same |
 | `PUT /v1/organiser/events/{id}/poster` | The image itself, JPEG, PNG or WebP, up to 2 MB | `ManagedEvent` with its new `coverImageUrl` | `VALIDATION_FAILED` (`poster`) |
 | `DELETE /v1/organiser/events/{id}/poster` | none | `ManagedEvent` with no poster | |
 

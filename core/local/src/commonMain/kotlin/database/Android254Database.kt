@@ -101,7 +101,7 @@ import ke.kotlinke.android254.core.local.talks.TalkTopicCrossRef
         MemberActivityEntity::class,
         EventUpdateEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false,
 )
 @TypeConverters(InstantConverter::class, MemberSummaryTagsConverter::class, SessionContentConverter::class)

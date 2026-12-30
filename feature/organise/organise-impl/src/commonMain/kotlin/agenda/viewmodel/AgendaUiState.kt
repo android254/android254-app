@@ -12,7 +12,12 @@ internal data class AgendaUiState(
     val changingId: String? = null,
     val removing: AgendaItem? = null,
     val breakForm: BreakForm? = null,
-)
+    val running: Boolean = false,
+    val picked: Boolean = false,
+    val nextUpId: String? = null,
+) {
+    val nextUp: AgendaItem? get() = items.firstOrNull { it.id == nextUpId }
+}
 
 internal data class AgendaItem(
     val id: String,
@@ -27,6 +32,8 @@ internal data class AgendaItem(
     val canOpen: Boolean = true,
     val startsLater: Boolean = true,
     val breakFits: Boolean = false,
+    val live: Boolean = false,
+    val canStart: Boolean = false,
 ) {
     val isBreak: Boolean get() = format == SessionFormat.Break
 }
@@ -58,6 +65,14 @@ internal enum class BreakProblem { Offline, Failed, NotAccepted }
 
 internal sealed interface AgendaEvent {
     data object Opened : AgendaEvent
+
+    data object Paused : AgendaEvent
+
+    data class StartClicked(
+        val id: String,
+    ) : AgendaEvent
+
+    data object PlannedTimesClicked : AgendaEvent
 
     data object RetryClicked : AgendaEvent
 
@@ -104,6 +119,10 @@ internal sealed interface AgendaEffect {
     data object Removed : AgendaEffect
 
     data object BreakSaved : AgendaEffect
+
+    data class Started(
+        val title: String,
+    ) : AgendaEffect
 
     data object ChangeRefused : AgendaEffect
 
