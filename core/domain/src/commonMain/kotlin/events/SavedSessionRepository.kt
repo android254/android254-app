@@ -11,4 +11,6 @@ interface SavedSessionRepository {
         id: SessionId,
         saved: Boolean,
     ): DomainResult<Boolean>
+
+    suspend fun saveCount(id: SessionId): DomainResult<Int>
 }

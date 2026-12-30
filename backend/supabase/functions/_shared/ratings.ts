@@ -5,7 +5,7 @@ import { failOn } from "./supabase.ts";
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const maxSessions = 100;
 
-function failOnRating(error: { code?: string; message: string; details?: string } | null) {
+export function failOnRating(error: { code?: string; message: string; details?: string } | null) {
   switch (error?.code) {
     case "AN403":
       throw new ApiError("FORBIDDEN", error!.message);

@@ -178,6 +178,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `me` | `GET /v1/me/meetup-to-rate` | `getMeetupToRate` | The latest meetup the member came to and hasn't rated |
 | `events` | `GET /v1/events/{id}/feedback` | `getEventFeedback` | The meetup's ratings and comments without names; its organisers only |
 | `sessions` | `GET /v1/sessions/{id}` | `getSession` | One session |
+| `sessions` | `GET /v1/sessions/{id}/saves` | `getSessionSaves` | How many members saved a session, without names; its speakers only |
 | `sessions` | `GET /v1/sessions/{id}/feedback` | `getSessionFeedback` | A talk's ratings and comments without names; its speakers and the meetup's organisers |
 | `sessions` | `PUT /v1/sessions/{id}/feedback/comments/{commentId}` | `screenSessionComment` | Approves or hides a comment before the speaker sees it; the meetup's organisers only |
 | `jobs` | `GET /v1/jobs` | `searchJobs` | Searches jobs by `q`, repeated `workMode`, `employmentType` and `topic`, and `featuredOnly`; featured first, then newest, paged, with `totalCount` |
@@ -284,6 +285,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 - `migrations/20261230230000_time_alerts.sql` tells organisers when time is nearly up. The `time-alerts` job runs `run_time_alerts` every minute, only for meetups where an organiser picked what's on. `events.live_alert` is the alert waiting for an answer, and `answer_time_alert` settles it once.
 - `migrations/20261230233000_programme_news.sql` tells everyone going when the first session starts, or a room or time changes a lot. The `programme-news` job runs `create_programme_news` every minute. `told_sessions` holds the time and room people last heard, and only that function reads it.
 - `migrations/20261230235000_saved_session_alerts.sql` tells members about sessions they saved, 5 minutes before and at the start. The `saved-session-alerts` job runs `create_saved_session_alerts` every minute, and `notification_settings.saved_sessions` turns the pushes off.
+- `migrations/20261230235500_session_save_count.sql` adds `session_save_count(session_id)`, which tells a session's speakers how many members saved it. Members can still only read their own rows in `saved_sessions`.
 - `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
   - It is separate from `members` because members can update their own profile. They can't change `organisers`, and since `migrations/20261219183703_organisers_own_row.sql` an organiser can read only their own row. So `isOrganiser` is always `false` on someone else's profile.
   - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.

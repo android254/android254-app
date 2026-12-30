@@ -32,7 +32,7 @@ val talksModule =
         viewModel { params -> SubmitTalkViewModel(params.getOrNull(), get(), get(), get(), get()) }
         viewModel { params -> InviteSpeakerViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> PanelInviteViewModel(params.get(), get(), get()) }
-        viewModel { params -> TalkDetailsViewModel(params.get(), get(), get(), get(), get()) }
+        viewModel { params -> TalkDetailsViewModel(params.get(), get(), get(), get(), get(), get()) }
         viewModelOf(::MyTalksViewModel)
         navKeys("talks", talksKeyRegistration)
     }

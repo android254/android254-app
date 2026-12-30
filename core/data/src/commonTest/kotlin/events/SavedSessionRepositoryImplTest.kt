@@ -1,10 +1,12 @@
 package ke.kotlinke.android254.core.data.events
 
 import ke.kotlinke.android254.core.domain.ids.SessionId
+import ke.kotlinke.android254.core.domain.result.DomainError
 import ke.kotlinke.android254.core.domain.result.DomainResult
 import ke.kotlinke.android254.core.local.preferences.createAppPreferences
 import ke.kotlinke.android254.core.network.auth.InMemoryTokenStore
 import ke.kotlinke.android254.core.network.auth.models.AuthTokensDto
+import ke.kotlinke.android254.core.network.events.models.SessionSavesDto
 import ke.kotlinke.android254.core.network.result.NetworkError
 import ke.kotlinke.android254.core.network.result.NetworkResult
 import kotlinx.coroutines.CompletableDeferred
@@ -38,6 +40,13 @@ class SavedSessionRepositoryImplTest {
                 }
             },
             changeSavedSession = ::change,
+            getSessionSaveCount = { id ->
+                if (id == "session-mine") {
+                    NetworkResult.Success(SessionSavesDto(count = 12))
+                } else {
+                    NetworkResult.Failure(NetworkError.Forbidden)
+                }
+            },
             tokenStore = tokenStore,
         )
 
@@ -61,6 +70,13 @@ class SavedSessionRepositoryImplTest {
 
             assertEquals(setOf(SessionId("session-2")), repository.savedSessionIds.first())
             assertEquals(setOf("session-2"), server)
+        }
+
+    @Test
+    fun aSpeakerReadsHowManyPeopleSavedTheirSession() =
+        runTest {
+            assertEquals(DomainResult.Success(12), repository.saveCount(SessionId("session-mine")))
+            assertEquals(DomainResult.Failure(DomainError.Forbidden), repository.saveCount(SessionId("session-1")))
         }
 
     @Test

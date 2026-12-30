@@ -396,6 +396,12 @@ call PUT /me/saved-sessions/ses_nope "$TOKEN"
 expect "PUT /me/saved-sessions with an unknown session is not found" 404 '.code == "NOT_FOUND"'
 call GET /me/saved-sessions "$TOKEN"
 expect "GET /me/saved-sessions lists the saved session IDs" 200 '.items == ["ses_next_opening"]'
+call GET /sessions/ses_next_opening/saves "$GUEST_TOKEN"
+expect "GET a session's saves as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call GET /sessions/ses_next_opening/saves "$TOKEN"
+expect "GET a session's saves is forbidden to anyone but its speakers" 403 '.code == "FORBIDDEN"'
+call GET /sessions/ses_nope/saves "$TOKEN"
+expect "GET an unknown session's saves is not found" 404 '.code == "NOT_FOUND"'
 call DELETE /me/saved-sessions/ses_next_opening "$TOKEN"
 expect "DELETE /me/saved-sessions unsaves the session" 204 '. == null'
 call GET /me/saved-sessions "$TOKEN"
@@ -1051,6 +1057,15 @@ call POST "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID/place" "$TOKEN" "{\
 expect "POST …/place swaps two sessions" 200 '[.items[].title] == ["Smoke closing", "Smoke opening"]'
 call POST "/organiser/events/$MEETUP_ID/sessions/$CLOSING_ID/place" "$TOKEN" '{}'
 expect "POST …/place needs the other session" 422 '.field == "before"'
+call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN" \
+  "$(session "Smoke opening" 60 90 | jq -c --arg id "$BOLA_ID" '.speakers = [{memberId: $id}]')"
+expect "PUT a session with a member as its speaker" 200 "any(.items[]; .speakers[0].memberId == \"$BOLA_ID\")"
+call PUT "/me/saved-sessions/$OPENING_ID" "$TOKEN"
+call PUT "/me/saved-sessions/$OPENING_ID" "$BOLA_TOKEN"
+call GET "/sessions/$OPENING_ID/saves" "$BOLA_TOKEN"
+expect "GET a session's saves as its speaker counts everyone else's" 200 '. == {"count": 1}'
+call DELETE "/me/saved-sessions/$OPENING_ID" "$TOKEN"
+call DELETE "/me/saved-sessions/$OPENING_ID" "$BOLA_TOKEN"
 call PUT "/organiser/events/$MEETUP_ID/sessions/$OPENING_ID" "$TOKEN" "$(session "Smoke keynote" 60 90)"
 expect "PUT a session changes it" 200 'any(.items[]; .title == "Smoke keynote")'
 call GET "/events/$MEETUP_ID/sessions" ""

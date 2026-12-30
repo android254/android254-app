@@ -2,6 +2,7 @@ package ke.kotlinke.android254.feature.talks.impl.details.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.common.SyncStatus
+import ke.kotlinke.android254.core.domain.events.SavedSessionRepository
 import ke.kotlinke.android254.core.domain.ids.TalkSubmissionId
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.people.summary
@@ -24,7 +25,10 @@ import ke.kotlinke.android254.feature.ratings.api.FeedbackKey
 import ke.kotlinke.android254.feature.talks.api.SubmitTalkKey
 import ke.kotlinke.android254.feature.talks.impl.dayLabel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -35,6 +39,7 @@ import kotlin.time.Clock
  * @param submissionId the submission to show.
  * @param talks reads the submission.
  * @param members reads the signed-in member, who is the author's row on a panel.
+ * @param savedSessions reads how many people saved the talk's session.
  * @param shareService opens the share sheet for Share the news.
  * @param clock tells whether the talk has been given.
  */
@@ -42,6 +47,7 @@ class TalkDetailsViewModel(
     private val submissionId: TalkSubmissionId,
     private val talks: TalkSubmissionRepository,
     private val members: MemberRepository,
+    private val savedSessions: SavedSessionRepository,
     private val shareService: ShareService,
     private val clock: Clock,
 ) : Android254ViewModel<TalkDetailsUiState, TalkDetailsEvent, TalkDetailsEffect>(TalkDetailsUiState.Loading) {
@@ -49,6 +55,16 @@ class TalkDetailsViewModel(
 
     init {
         observe()
+        viewModelScope.launch {
+            state
+                .map { (it as? TalkDetailsUiState.Loaded)?.submission?.slot()?.sessionId }
+                .distinctUntilChanged()
+                .collectLatest { sessionId ->
+                    if (sessionId != null) {
+                        savedSessions.saveCount(sessionId).onSuccess { updateLoaded { copy(saveCount = it) } }
+                    }
+                }
+        }
     }
 
     override fun onEvent(event: TalkDetailsEvent) {
@@ -156,6 +172,7 @@ class TalkDetailsViewModel(
                                     loaded(submission.value, (me as? DomainResult.Success)?.value).copy(
                                         confirmingDelete = shown?.confirmingDelete == true,
                                         deleting = shown?.deleting == true,
+                                        saveCount = shown?.saveCount ?: 0,
                                     )
                                 }
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import ke.kotlinke.android254.core.domain.rules.Phase
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.IconButton
+import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.SkeletonListItem
 import ke.kotlinke.android254.core.ui.components.StateMessage
@@ -37,6 +38,7 @@ import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.session.viewmodel.SessionDetailEvent
 import ke.kotlinke.android254.feature.events.impl.session.viewmodel.SessionDetailUiState
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -128,6 +130,13 @@ private fun SessionDetailLoaded(
             eventCancelled = state.eventCancelled,
             modifier = Modifier.padding(horizontal = spacing.screenMargin),
         )
+        if (state.saveCount > 0) {
+            InlineNote(
+                text = pluralStringResource(Android254Strings.SessionDetailSaveCount, state.saveCount, state.saveCount),
+                icon = Android254Icons.Bookmark,
+                modifier = Modifier.padding(horizontal = spacing.screenMargin),
+            )
+        }
         if (session.speakers.isNotEmpty()) {
             SpeakersSection(session.speakers, onSpeakerClick = { onEvent(SessionDetailEvent.SpeakerClicked(it)) })
         }
@@ -199,6 +208,8 @@ private class SessionDetailPreviewProvider : PreviewParameterProvider<SessionDet
             content.copy(phase = Phase.Ended),
             content.copy(eventCancelled = true),
             content.copy(saved = true),
+            content.copy(saveCount = 1),
+            SessionDetailUiState.Content(fullSession, Phase.Upcoming, number = 1, saveCount = 12),
             SessionDetailUiState.Loading,
             SessionDetailUiState.Error(offline = true),
             SessionDetailUiState.Error(offline = false),

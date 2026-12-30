@@ -11,6 +11,7 @@ import ke.kotlinke.android254.core.domain.talks.TalkSubmissionStatus
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.conditions.FakeConditionsState
 import ke.kotlinke.android254.core.testing.fakes.FakeMemberRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeSavedSessionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeShareService
 import ke.kotlinke.android254.core.testing.fakes.FakeTalkSubmissionRepository
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
@@ -138,6 +139,17 @@ class TalkDetailsViewModelTest {
 
             assertFalse(loaded(viewModel(talk, now = slot.startsAt - 1.minutes)).given)
             assertTrue(loaded(viewModel(talk, now = slot.startsAt)).given)
+        }
+
+    @Test
+    fun `a talk on the programme shows how many people saved it`() =
+        runTest {
+            val talk = Fixtures.scheduledTalk
+            val slot = assertIs<TalkSubmissionStatus.Accepted>(talk.status).slot!!
+            val saved = FakeSavedSessionRepository(saveCounts = mapOf(slot.sessionId to 12))
+
+            assertEquals(12, loaded(viewModel(talk, saved = saved)).saveCount)
+            assertEquals(0, loaded(viewModel(Fixtures.acceptedTalk, saved = saved)).saveCount)
         }
 
     @Test
@@ -288,6 +300,7 @@ class TalkDetailsViewModelTest {
         conditions: FakeConditions = FakeConditions(),
         share: FakeShareService = FakeShareService(),
         repository: FakeTalkSubmissionRepository? = null,
+        saved: FakeSavedSessionRepository = FakeSavedSessionRepository(),
         now: Instant = Instant.parse("2027-01-04T09:00:00Z"),
     ): TalkDetailsViewModel {
         val session = FakeSession()
@@ -295,6 +308,7 @@ class TalkDetailsViewModelTest {
             submissionId = id,
             talks = repository ?: repository(talk, conditions, session),
             members = FakeMemberRepository(session, conditions = conditions),
+            savedSessions = saved,
             shareService = share,
             clock =
                 object : Clock {

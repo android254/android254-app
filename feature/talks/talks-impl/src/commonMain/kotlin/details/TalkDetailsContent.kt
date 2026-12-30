@@ -228,7 +228,7 @@ private fun TalkDetailsLoaded(
             modifier = margin,
         )
         note?.let { TalkNoteSection(note = it, modifier = margin) }
-        slot?.let { TalkSessionSection(slot = it, modifier = margin) }
+        slot?.let { TalkSessionSection(slot = it, saveCount = state.saveCount, modifier = margin) }
         if (submission.abstract.isNotBlank()) {
             TalkTextSection(
                 title = stringResource(Android254Strings.TalksYourAbstractTitle),
@@ -333,6 +333,7 @@ private class TalkDetailsStatePreviewProvider : PreviewParameterProvider<TalkDet
             ),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt))),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))),
+            previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))).copy(saveCount = 12),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Accepted(previewSubmittedAt, previewSlot))).copy(given = true),
             previewLoaded(previewSubmission(TalkSubmissionStatus.Declined(previewSubmittedAt))),
             previewPanel,
