@@ -74,7 +74,14 @@ internal fun nextEventDayChange(
     return moments.filter { it > now }.minOrNull()
 }
 
-private fun Ticket.toHomeTicket(): HomeTicket = HomeTicket(attendeeName = attendeeName, qrPayload = qrPayload, hall = hall, floor = floor)
+private fun Ticket.toHomeTicket(): HomeTicket =
+    HomeTicket(
+        attendeeName = attendeeName,
+        qrPayload = qrPayload,
+        hall = hall,
+        floor = floor,
+        checkedInAt = checkedInAt,
+    )
 
 private fun Session.toHomeAgendaItem(): HomeAgendaItem =
     HomeAgendaItem(

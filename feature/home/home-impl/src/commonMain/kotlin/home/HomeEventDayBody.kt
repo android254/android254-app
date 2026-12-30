@@ -145,6 +145,18 @@ private fun HomeEventDayFullPreview() {
 
 @Android254ScreenPreviews
 @Composable
+private fun HomeEventDayCheckedInPreview() {
+    val ticket = HomePreviewData.eventDay.ticket?.copy(checkedInAt = Instant.parse("2027-01-24T05:47:00Z"))
+    ScreenPreviewWrapper {
+        HomeContent(
+            state = eventDayState.copy(eventDay = HomePreviewData.eventDay.copy(ticket = ticket)),
+            onEvent = {},
+        )
+    }
+}
+
+@Android254ScreenPreviews
+@Composable
 private fun HomeEventDayNoTicketPreview() {
     ScreenPreviewWrapper {
         HomeContent(
