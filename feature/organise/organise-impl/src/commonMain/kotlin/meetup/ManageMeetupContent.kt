@@ -129,6 +129,20 @@ private fun MeetupSections(
             ActionButton(action = MeetupAction.Publish, running = running, style = ButtonStyle.Filled, onEvent = onEvent)
         }
     }
+    if (meetup.stage == EventStageDomain.Draft || meetup.stage == EventStageDomain.Upcoming) {
+        MeetupSection(title = stringResource(Android254Strings.OrganiseAgenda)) {
+            if (meetup.canRun) {
+                QuietText(stringResource(Android254Strings.OrganiseAgendaNote))
+                Button(
+                    text = stringResource(Android254Strings.OrganiseAgendaOpen),
+                    onClick = { onEvent(ManageMeetupEvent.AgendaClicked) },
+                    style = ButtonStyle.Tonal,
+                )
+            } else {
+                QuietText(stringResource(Android254Strings.OrganiseAgendaNotYours))
+            }
+        }
+    }
     if (meetup.announcement != null) {
         AnnouncementSection(title = meetup.title, venue = meetup.venue, announcement = meetup.announcement, running = running, onEvent = onEvent)
     }

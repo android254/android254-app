@@ -60,6 +60,8 @@ internal sealed interface ManageMeetupEvent {
 
     data object UpdatesClicked : ManageMeetupEvent
 
+    data object AgendaClicked : ManageMeetupEvent
+
     data class ActionClicked(
         val action: MeetupAction,
     ) : ManageMeetupEvent
