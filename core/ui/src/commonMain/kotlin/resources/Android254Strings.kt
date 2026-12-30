@@ -1170,8 +1170,8 @@ object Android254Strings {
     val OrganiseTimesLength: StringResource get() = Res.string.organise_times_length
     val OrganiseTimesShorter: StringResource get() = Res.string.organise_times_shorter
     val OrganiseTimesLonger: StringResource get() = Res.string.organise_times_longer
-    val OrganiseTimesEarlier: StringResource get() = Res.string.organise_times_earlier
-    val OrganiseTimesLater: StringResource get() = Res.string.organise_times_later
+    val OrganiseTimesStarted: StringResource get() = Res.string.organise_times_started
+    val OrganiseTimesTooShort: StringResource get() = Res.string.organise_times_too_short
     val OrganiseTimesLoading: StringResource get() = Res.string.organise_times_loading
     val OrganiseTimesNoChange: StringResource get() = Res.string.organise_times_no_change
     val OrganiseTimesNew: StringResource get() = Res.string.organise_times_new
@@ -1187,6 +1187,9 @@ object Android254Strings {
     val OrganiseOnNowNext: StringResource get() = Res.string.organise_on_now_next
     val OrganiseOnNowStartNext: StringResource get() = Res.string.organise_on_now_start_next
     val OrganiseOnNowStart: StringResource get() = Res.string.organise_on_now_start
+    val OrganiseOnNowPlanned: StringResource get() = Res.string.organise_on_now_planned
+    val OrganiseOnNowPlannedBadge: StringResource get() = Res.string.organise_on_now_planned_badge
+    val OrganiseOnNowAlertsOff: StringResource get() = Res.string.organise_on_now_alerts_off
     val OrganiseOnNowLive: StringResource get() = Res.string.organise_on_now_live
     val OrganiseOnNowChangeTimes: StringResource get() = Res.string.organise_on_now_change_times
     val OrganiseOnNowFollowPlan: StringResource get() = Res.string.organise_on_now_follow_plan

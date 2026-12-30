@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -308,11 +309,6 @@ class AgendaViewModelTest {
             assertEquals(
                 false,
                 viewModel.state.value.timesForm
-                    ?.canMoveStart,
-            )
-            assertEquals(
-                false,
-                viewModel.state.value.timesForm
                     ?.canSave,
             )
             viewModel.editTimes { copy(endsAt = endsAt + 5.minutes) }
@@ -322,6 +318,91 @@ class AgendaViewModelTest {
             assertEquals(AgendaEffect.TimesSaved, viewModel.effects.flow.first())
             assertEquals(closing.startsAt + 5.minutes, savedClosing().startsAt)
         }
+
+    @Test
+    fun `what is planned for now waits to be started and its start can still move`() =
+        agendaTest {
+            now = opening.startsAt + 1.minutes
+            val viewModel = opened()
+            assertEquals(
+                opening.title,
+                viewModel.state.value.waitingToStart
+                    ?.title,
+            )
+            assertEquals(
+                listOf(opening.title),
+                viewModel.state.value.items
+                    .filter { it.plannedForNow }
+                    .map { it.title },
+            )
+
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+            viewModel.pick(TimesPicker.Start, LocalTime(9, 25))
+            previewed()
+            viewModel.onEvent(AgendaEvent.TimesSaveClicked)
+
+            assertEquals(AgendaEffect.TimesSaved, viewModel.effects.flow.first())
+            val moved = agenda.sessionsOf(eventId).first { it.id == opening.id }
+            assertEquals(opening.startsAt + 10.minutes to opening.endsAt + 10.minutes, moved.startsAt to moved.endsAt)
+            assertEquals(closing.startsAt + 10.minutes, savedClosing().startsAt)
+        }
+
+    @Test
+    fun `only the end of what was started can change`() =
+        agendaTest {
+            now = opening.startsAt
+            val viewModel = opened()
+            startAndSave(viewModel, opening.id.value)
+
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+
+            assertNull(viewModel.state.value.waitingToStart)
+            assertFalse(
+                viewModel.state.value.items
+                    .any { it.plannedForNow },
+            )
+            assertEquals(
+                false,
+                viewModel.state.value.timesForm
+                    ?.canMoveStart,
+            )
+        }
+
+    @Test
+    fun `an exact end can be picked`() =
+        agendaTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+
+            viewModel.pick(TimesPicker.End, LocalTime(9, 52))
+            previewed()
+
+            val form = viewModel.state.value.timesForm
+            assertNull(form?.picker)
+            assertEquals("9:15 AM – 9:52 AM EAT", form?.changes?.first()?.after)
+        }
+
+    @Test
+    fun `an end before the start says it is too short`() =
+        agendaTest {
+            val viewModel = opened()
+            viewModel.onEvent(AgendaEvent.TimesClicked(opening.id.value))
+
+            viewModel.pick(TimesPicker.End, LocalTime(9, 0))
+            previewed()
+
+            val form = viewModel.state.value.timesForm
+            assertEquals(TimesProblem.TooShort, form?.problem)
+            assertEquals(false, form?.canSave)
+        }
+
+    private fun AgendaViewModel.pick(
+        picker: TimesPicker,
+        time: LocalTime,
+    ) {
+        onEvent(AgendaEvent.TimesPickerOpened(picker))
+        onEvent(AgendaEvent.TimePicked(time))
+    }
 
     @Test
     fun `only the latest times asked for are shown`() =

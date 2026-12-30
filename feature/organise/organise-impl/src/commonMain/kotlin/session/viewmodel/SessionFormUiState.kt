@@ -58,6 +58,8 @@ internal sealed interface SessionProblem {
 
     data object EndBeforeStart : SessionProblem
 
+    data object TooShort : SessionProblem
+
     data object OutsideMeetup : SessionProblem
 
     data class Overlap(

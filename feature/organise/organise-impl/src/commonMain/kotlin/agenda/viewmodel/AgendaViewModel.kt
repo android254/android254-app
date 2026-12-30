@@ -24,12 +24,14 @@ import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.domain.time.toEatDate
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.organise.api.SessionFormKey
+import ke.kotlinke.android254.feature.organise.impl.session.viewmodel.instantOf
 import ke.kotlinke.android254.feature.organise.impl.timeRangeLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -64,6 +66,9 @@ internal class AgendaViewModel(
             is AgendaEvent.StartClicked -> openTimes(event.id, starting = true)
             is AgendaEvent.TimesClicked -> openTimes(event.id, starting = false)
             is AgendaEvent.TimesChanged -> preview(event.form)
+            is AgendaEvent.TimesPickerOpened -> setState { copy(timesForm = timesForm?.copy(picker = event.picker)) }
+            AgendaEvent.TimesPickerDismissed -> setState { copy(timesForm = timesForm?.copy(picker = null)) }
+            is AgendaEvent.TimePicked -> state.value.timesForm?.let { preview(it.picked(event.time)) }
             AgendaEvent.TimesSaveClicked -> saveTimes()
             AgendaEvent.TimesDismissed -> closeTimes()
             AgendaEvent.PlannedTimesClicked -> change(PLANNED_TIMES) { agenda.followPlannedTimes(eventId) }
@@ -215,16 +220,20 @@ internal class AgendaViewModel(
                 starting = starting,
                 previousStartsAt = session.startsAt,
                 previousEndsAt = session.endsAt,
-                canMoveStart = !starting && !item.live,
+                canMoveStart = !starting && session.pickedPhase != Phase.Live,
             ),
         )
     }
 
     private fun preview(form: TimesForm) {
-        if (state.value.timesForm?.saving == true || form.minutes < SHORTEST_MINUTES) {
+        if (state.value.timesForm?.saving == true) {
             return
         }
         previewing?.cancel()
+        if (form.minutes < SHORTEST_MINUTES) {
+            setState { copy(timesForm = form.copy(changes = null, meetupEnds = null, problem = TimesProblem.TooShort)) }
+            return
+        }
         val asked = form.copy(changes = null, meetupEnds = null, problem = null)
         if (!form.starting && !form.edited) {
             setState { copy(timesForm = asked.copy(changes = emptyList())) }
@@ -388,10 +397,20 @@ internal fun List<Session>.toAgendaItems(
             startsLater = session.startsAt > now,
             breakFits = getOrNull(index + 1)?.let { it.startsAt > now } ?: true,
             live = live,
+            plannedForNow = live && session.pickedPhase == null,
             canStart = running && !(live && session.pickedPhase != null),
             canChangeTimes = !running || sessionPhase(session, now) != Phase.Ended,
         )
     }
+
+private fun TimesForm.picked(time: LocalTime): TimesForm {
+    val instant = instantOf(previousStartsAt.toEatDate(), time)
+    return when (picker) {
+        TimesPicker.Start -> copy(startsAt = instant, endsAt = instant + (endsAt - startsAt), picker = null)
+        TimesPicker.End -> copy(endsAt = instant, picker = null)
+        null -> this
+    }
+}
 
 private fun TimesForm.toDomain(): TimesFormDomain =
     TimesFormDomain(

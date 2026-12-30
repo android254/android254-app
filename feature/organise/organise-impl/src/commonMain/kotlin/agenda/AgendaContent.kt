@@ -22,6 +22,7 @@ import ke.kotlinke.android254.core.ui.components.Button
 import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.InlineNote
+import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.ListItem
 import ke.kotlinke.android254.core.ui.components.MenuItem
 import ke.kotlinke.android254.core.ui.components.OverflowMenuButton
@@ -52,7 +53,9 @@ private const val SKELETON_ROWS = 4
 @Composable
 internal fun AgendaContent(
     state: AgendaUiState,
+    alertsBlocked: Boolean,
     onEvent: (AgendaEvent) -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,6 +89,15 @@ internal fun AgendaContent(
                 }
 
                 else -> {
+                    if (alertsBlocked) {
+                        InlineNote(
+                            title = stringResource(Android254Strings.NotificationSettingsOffTitle),
+                            text = stringResource(Android254Strings.OrganiseOnNowAlertsOff),
+                            tone = InlineNoteTone.Warning,
+                            actionLabel = stringResource(Android254Strings.NotificationSettingsOpenSystem),
+                            onAction = onOpenNotificationSettings,
+                        )
+                    }
                     AgendaList(state = state, onEvent = onEvent)
                 }
             }
@@ -162,7 +174,8 @@ private fun RunningTheDay(
     state: AgendaUiState,
     onEvent: (AgendaEvent) -> Unit,
 ) {
-    val next = state.nextUp
+    val waiting = state.waitingToStart
+    val next = state.nextUp.takeIf { waiting == null }
     val changing = stringResource(Android254Strings.OrganiseAgendaChanging)
     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
         SectionHeader(title = stringResource(Android254Strings.OrganiseOnNowTitle))
@@ -183,9 +196,21 @@ private fun RunningTheDay(
             )
         }
         state.live?.let { live ->
-            Text(stringResource(Android254Strings.OrganiseOnNowLive, live.title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            val (heading, times) =
+                when (waiting) {
+                    null -> Android254Strings.OrganiseOnNowLive to Android254Strings.OrganiseOnNowChangeTimes
+                    else -> Android254Strings.OrganiseOnNowPlanned to Android254Strings.OrganiseTimesChange
+                }
+            Text(stringResource(heading, live.title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (waiting != null) {
+                Button(
+                    text = changing.takeIf { state.changingId == waiting.id } ?: stringResource(Android254Strings.OrganiseOnNowStart),
+                    onClick = { onEvent(AgendaEvent.StartClicked(waiting.id)) },
+                    enabled = state.changingId == null,
+                )
+            }
             Button(
-                text = stringResource(Android254Strings.OrganiseOnNowChangeTimes),
+                text = stringResource(times),
                 onClick = { onEvent(AgendaEvent.TimesClicked(live.id)) },
                 style = ButtonStyle.Outlined,
                 enabled = state.changingId == null,
@@ -213,7 +238,7 @@ private fun AgendaRow(
     val status: @Composable () -> Unit = {
         when {
             changing -> StatusBadge(stringResource(Android254Strings.OrganiseAgendaChanging))
-            else -> StatusBadge(stringResource(Android254Strings.SessionDetailBadgeLive), tone = StatusBadgeTone.Success, showIcon = true)
+            else -> LiveBadge(item)
         }
     }
     val openItem = { onEvent(AgendaEvent.ItemClicked(item.id)) }
@@ -229,6 +254,14 @@ private fun AgendaRow(
         if (open && enabled && (item.canOpen || item.canStart || item.canChangeTimes)) {
             OverflowMenuButton(items = item.menu(onEvent))
         }
+    }
+}
+
+@Composable
+internal fun LiveBadge(item: AgendaItem) {
+    when {
+        item.plannedForNow -> StatusBadge(stringResource(Android254Strings.OrganiseOnNowPlannedBadge), tone = StatusBadgeTone.Neutral)
+        item.live -> StatusBadge(stringResource(Android254Strings.SessionDetailBadgeLive), tone = StatusBadgeTone.Success, showIcon = true)
     }
 }
 
@@ -258,6 +291,7 @@ private class AgendaPreviewProvider : PreviewParameterProvider<AgendaUiState> {
             ready,
             ready.copy(changingId = items.last().id),
             ready.copy(running = true, nextUpId = items.first().id),
+            ready.copy(running = true, nextUpId = items.last().id, items = listOf(items.first().copy(live = true, plannedForNow = true, canStart = true), items.last().copy(canStart = true))),
             ready.copy(running = true, picked = true, nextUpId = items.last().id, items = listOf(items.first().copy(live = true), items.last().copy(canStart = true))),
             ready.copy(removing = items.first()),
             ready.copy(open = false),
@@ -273,6 +307,6 @@ private fun AgendaContentPreview(
     @PreviewParameter(AgendaPreviewProvider::class) state: AgendaUiState,
 ) {
     ScreenPreviewWrapper {
-        AgendaContent(state = state, onEvent = {}, onBack = {})
+        AgendaContent(state = state, alertsBlocked = state.waitingToStart != null, onEvent = {}, onOpenNotificationSettings = {}, onBack = {})
     }
 }

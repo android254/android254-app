@@ -1223,7 +1223,10 @@
     <string name="organise_agenda_changed">Someone else changed the agenda, or this has started already. Here’s the latest.</string>
     <string name="organise_on_now_title">Running the day</string>
     <string name="organise_on_now_note">Start each session or break when it really starts. Members see it as live until you start the next one.</string>
-    <string name="organise_on_now_planned_note">Nobody has started anything yet, so members see the planned times.</string>
+    <string name="organise_on_now_planned_note">Nobody has started anything yet, so members see the planned times and you get no time alerts.</string>
+    <string name="organise_on_now_planned">Planned for now: %1$s</string>
+    <string name="organise_on_now_planned_badge">Planned for now</string>
+    <string name="organise_on_now_alerts_off">You won’t hear when a session is nearly over. Turn notifications on in Android settings.</string>
     <string name="organise_on_now_next">Next: %1$s</string>
     <string name="organise_on_now_start_next">Start the next one</string>
     <string name="organise_on_now_start">Start now</string>
@@ -1238,8 +1241,8 @@
     <string name="organise_times_length">Lasts %1$d min</string>
     <string name="organise_times_shorter">%1$d min shorter</string>
     <string name="organise_times_longer">%1$d min longer</string>
-    <string name="organise_times_earlier">%1$d min earlier</string>
-    <string name="organise_times_later">%1$d min later</string>
+    <string name="organise_times_started">Started at %1$s, so only the end can change.</string>
+    <string name="organise_times_too_short">It has to last at least %1$d minutes. Pick a later end.</string>
     <string name="organise_times_loading">Working out the new times…</string>
     <string name="organise_times_no_change">The planned times stay as they are.</string>
     <string name="organise_times_new">New times</string>
