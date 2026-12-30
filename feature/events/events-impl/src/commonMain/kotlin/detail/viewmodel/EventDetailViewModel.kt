@@ -326,7 +326,7 @@ class EventDetailViewModel(
             }
         }
 
-    private fun canManage(event: Event): Boolean = organiserId != null && event.organisers.any { it.id == organiserId }
+    private fun canManage(event: Event): Boolean = organiserId != null && (event.organisers.isEmpty() || event.organisers.any { it.id == organiserId })
 
     private fun hasEndedNow(event: Event): Boolean = hasEnded(event, clock.now())
 
