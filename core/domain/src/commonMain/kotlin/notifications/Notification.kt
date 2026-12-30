@@ -54,6 +54,8 @@ enum class NotificationType {
 
     EventAnnounced,
 
+    EventUpdate,
+
     RsvpReceived,
 
     RateMeetup,

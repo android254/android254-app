@@ -5,6 +5,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.attendance.Ticket
 import ke.kotlinke.android254.core.domain.connectivity.ConnectivityMonitor
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventUpdateRepository
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -90,6 +91,7 @@ class HomeViewModel(
     private val connectivityMonitor: ConnectivityMonitor,
     private val checkInRepository: CheckInRepository,
     private val ratingRepository: RatingRepository,
+    private val eventUpdateRepository: EventUpdateRepository,
     private val clock: Clock,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : Android254ViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState(roleKnown = false)) {
@@ -122,6 +124,15 @@ class HomeViewModel(
                     while (eventId != null) {
                         rsvpRepository.refreshTicket(eventId)
                         delay(TICKET_REFRESH)
+                    }
+                }
+        }
+        viewModelScope.launch {
+            combine(state, onScreen) { current, visible -> current.eventDay?.eventId.takeIf { visible } }
+                .distinctUntilChanged()
+                .collectLatest { eventId ->
+                    if (eventId != null) {
+                        eventUpdateRepository.observeUpdates(EventId(eventId)).collect { updates -> setState { copy(updates = updates) } }
                     }
                 }
         }

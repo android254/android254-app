@@ -18,8 +18,14 @@ data class MeetupFormKey(
     val copiedFromEventId: String? = null,
 ) : NavKey
 
+@Serializable
+data class MeetupUpdatesKey(
+    val eventId: String,
+) : NavKey
+
 val organiseKeyRegistration =
     NavKeyRegistration {
+        subclass(MeetupUpdatesKey::class, MeetupUpdatesKey.serializer())
         subclass(MyMeetupsKey::class, MyMeetupsKey.serializer())
         subclass(ManageMeetupKey::class, ManageMeetupKey.serializer())
         subclass(MeetupFormKey::class, MeetupFormKey.serializer())

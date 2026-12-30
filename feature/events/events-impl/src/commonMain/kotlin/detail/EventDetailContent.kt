@@ -72,6 +72,7 @@ import ke.kotlinke.android254.core.ui.components.IconButton
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
 import ke.kotlinke.android254.core.ui.components.PullToRefresh
+import ke.kotlinke.android254.core.ui.components.SectionHeader
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StatTile
 import ke.kotlinke.android254.core.ui.components.StatTileTone
@@ -81,6 +82,7 @@ import ke.kotlinke.android254.core.ui.components.StatusBadge
 import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.Toast
 import ke.kotlinke.android254.core.ui.components.ToastTone
+import ke.kotlinke.android254.core.ui.components.UpdateCard
 import ke.kotlinke.android254.core.ui.components.colors
 import ke.kotlinke.android254.core.ui.components.rememberCelebrationPlayback
 import ke.kotlinke.android254.core.ui.motion.TimelinePlayback
@@ -95,6 +97,7 @@ import ke.kotlinke.android254.core.ui.theme.Android254Theme
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventUpdate
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.PendingAction
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -108,6 +111,7 @@ internal fun EventDetailContent(
     onEvent: (EventDetailEvent) -> Unit = {},
     onSessionClick: (SessionId) -> Unit = {},
     onShowTicket: () -> Unit = {},
+    updates: List<EventUpdate> = emptyList(),
     savedSessionIds: Set<SessionId> = emptySet(),
     onSaveSession: (SessionId) -> Unit = {},
     celebrationActionId: Long? = null,
@@ -151,6 +155,7 @@ internal fun EventDetailContent(
                     onEvent,
                     onSessionClick,
                     onShowTicket,
+                    updates,
                     savedSessionIds,
                     onSaveSession,
                     celebrationActionId,
@@ -167,6 +172,7 @@ private fun EventDetailBody(
     onEvent: (EventDetailEvent) -> Unit,
     onSessionClick: (SessionId) -> Unit,
     onShowTicket: () -> Unit,
+    updates: List<EventUpdate>,
     savedSessionIds: Set<SessionId>,
     onSaveSession: (SessionId) -> Unit,
     celebrationActionId: Long?,
@@ -280,6 +286,9 @@ private fun EventDetailBody(
                     }
                 }
                 EventRsvpActions(state, onEvent, onShowTicket)
+            }
+            if (updates.isNotEmpty()) {
+                EventUpdatesSection(updates)
             }
             if (sponsors.isNotEmpty()) {
                 EventSponsorStrip(sponsors)
@@ -633,6 +642,14 @@ private fun SponsorFallback(
 }
 
 @Composable
+private fun EventUpdatesSection(updates: List<EventUpdate>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
+        SectionHeader(title = stringResource(Android254Strings.UpdatesTitle))
+        updates.forEach { UpdateCard(text = it.text, sentAt = it.sentAt) }
+    }
+}
+
+@Composable
 private fun EventAgendaCard(
     session: Session,
     saved: Boolean,
@@ -878,6 +895,22 @@ private val sampleSessions =
         Session(SessionId("session-panel"), sampleEvent.id, "Testing shared Kotlin code", "Two people who test shared code on Android and iOS, and what breaks.", SessionFormat.Panel, Instant.parse("2027-01-24T07:00:00Z"), Instant.parse("2027-01-24T07:45:00Z"), listOf(sampleFaith, sampleJoseph), SAMPLE_HALL_A, null),
         Session(SessionId("session-on-device"), sampleEvent.id, "Running models on the phone", "What fits on a phone, what does not, and how to tell the difference.", SessionFormat.Talk, Instant.parse("2027-01-24T07:45:00Z"), Instant.parse("2027-01-24T08:15:00Z"), listOf(sampleJoseph), SAMPLE_HALL_A, null),
     )
+
+@Android254ScreenPreviews
+@Composable
+private fun EventDetailUpdatesPreview() =
+    ScreenPreviewWrapper {
+        EventDetailContent(
+            state = EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going),
+            onBack = {},
+            onRetry = {},
+            updates =
+                listOf(
+                    EventUpdate("upd_2", "Tea is ready next to reception.", "23 Jan, 10:40 AM"),
+                    EventUpdate("upd_1", "We’ve moved to Hall B, on the second floor.", "23 Jan, 9:14 AM"),
+                ),
+        )
+    }
 
 @Android254ComponentPreviews
 @Composable

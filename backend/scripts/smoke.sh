@@ -1000,6 +1000,32 @@ expect "A member of the chapter gets the announcement" 200 \
 call POST "/organiser/events/$MEETUP_ID/announce" "$TOKEN"
 expect "POST …/announce again is a conflict" 409 '.code == "CONFLICT"'
 
+UPDATE_BODY='{"text": "We moved to Hall B"}'
+call POST "/organiser/events/$MEETUP_ID/updates" "$BOLA_TOKEN" "$UPDATE_BODY"
+expect "POST an update as a member is forbidden" 403 '.code == "FORBIDDEN"'
+call GET "/events/$MEETUP_ID/updates" "$GUEST_TOKEN"
+expect "GET a meetup's updates as a guest is unauthorised" 401 '.code == "UNAUTHORIZED"'
+call POST "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
+expect "A member RSVPs before the update" 200 '.status.type == "GOING"'
+call GET "/organiser/events/$MEETUP_ID/updates" "$TOKEN"
+expect "GET sent updates counts who the next one goes to" 200 '.items == [] and .audienceCount == 1'
+call POST "/organiser/events/$MEETUP_ID/updates" "$TOKEN" '{"text": " "}'
+expect "POST an empty update is refused" 422 '.field == "text"'
+call POST "/organiser/events/$MEETUP_ID/updates" "$TOKEN" "$UPDATE_BODY" "update-$SUFFIX"
+expect "POST an update tells everyone going" 201 '.update.text == "We moved to Hall B" and .notifiedCount == 1'
+UPDATE_ID="$(jq -r .update.id <<<"$BODY")"
+call POST "/organiser/events/$MEETUP_ID/updates" "$TOKEN" "$UPDATE_BODY" "update-$SUFFIX"
+expect "POST the same update again with the same key makes no second one" 201 ".update.id == \"$UPDATE_ID\""
+call GET "/events/$MEETUP_ID/updates" "$BOLA_TOKEN"
+expect "GET a meetup's updates as someone going lists it once" 200 ".items | length == 1 and .[0].id == \"$UPDATE_ID\""
+call GET /me/notifications "$BOLA_TOKEN"
+expect "Someone going is notified about the update" 200 \
+  "any(.items[]; .type == \"EVENT_UPDATE\" and .target.id == \"$MEETUP_ID\" and .body == \"We moved to Hall B\")"
+call DELETE "/events/$MEETUP_ID/rsvp" "$BOLA_TOKEN"
+expect "The member cancels their RSVP" 200 '.status.type == "CANCELLED"'
+call GET "/events/$MEETUP_ID/updates" "$BOLA_TOKEN"
+expect "GET a meetup's updates after cancelling is empty" 200 '.items == []'
+
 COPY="$(jq -nc --arg id "$MEETUP_ID" '{title: "Smoke copy", copiedFromEventId: $id}')"
 call POST /organiser/events "$TOKEN" "$(meetup "$COPY")"
 expect "POST a copy starts a draft with its own poster" 201 \

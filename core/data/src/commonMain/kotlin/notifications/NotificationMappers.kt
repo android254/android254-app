@@ -79,6 +79,7 @@ internal fun NotificationTypeDto.toDomain(): NotificationType =
         NotificationTypeDto.WAITLIST_PROMOTED -> NotificationType.WaitlistPromoted
         NotificationTypeDto.EVENT_CANCELLED -> NotificationType.EventCancelled
         NotificationTypeDto.EVENT_ANNOUNCED -> NotificationType.EventAnnounced
+        NotificationTypeDto.EVENT_UPDATE -> NotificationType.EventUpdate
         NotificationTypeDto.RSVP_RECEIVED -> NotificationType.RsvpReceived
         NotificationTypeDto.RATE_MEETUP -> NotificationType.RateMeetup
         NotificationTypeDto.CONNECTION_REQUEST -> NotificationType.ConnectionRequest

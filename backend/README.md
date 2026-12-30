@@ -158,6 +158,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
 | `events` | `POST /v1/events/{id}/rsvp` | `rsvpToEvent` | RSVPs as going, or waitlisted when the event is full |
 | `events` | `DELETE /v1/events/{id}/rsvp` | `cancelMyRsvp` | Cancels the RSVP; a freed seat goes to the first waitlisted member |
 | `events` | `GET /v1/events/{id}/ticket` | `getMyTicket` | The member's ticket for an in-person event they're going to or organising, made the first time it's opened |
+| `events` | `GET /v1/events/{id}/updates` | `listUpdates` | The updates its organisers sent, newest first; empty for anyone who isn't going or organising it |
+| `organiser` | `GET /v1/organiser/events/{id}/updates` | `listSentUpdates` | The same updates, with how many people the next one goes to |
+| `organiser` | `POST /v1/organiser/events/{id}/updates` | `sendUpdate` | Tells everyone going (`201`); the meetup's own organisers only; needs `Idempotency-Key` |
 | `events` | `POST /v1/events/{id}/check-ins` | `checkInAttendee` | Checks someone in from their QR code or typed code; organisers only |
 | `events` | `POST /v1/events/{id}/check-ins/undo` | `undoCheckIn` | Takes back the latest check-in; organisers only |
 | `events` | `GET /v1/events/{id}/check-ins/recent` | `listRecentCheckIns` | Who arrived, newest first, paged; organisers only |
@@ -259,6 +262,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - A trigger on `rsvps` keeps one notification per organiser, meetup and day, and updates its number. `event_team(event_id)` decides who is told.
   - `push_after` holds a push back until then, which is how several RSVPs become one push.
 - `migrations/20261230160000_meetup_thank_you.sql` thanks people when a meetup ends. The `meetup-thank-yous` job runs `create_meetup_thank_yous()` every 5 minutes, for meetups that ended in the last day.
+- `migrations/20261230180000_event_updates.sql` lets a meetup's organisers send updates:
+  - Nobody reads or writes `event_updates` directly. `send_event_update` saves one and tells everyone going, and `my_event_updates` returns them to people who are going and to whoever can manage the meetup.
+  - `running_event_for_update(event_id)` locks the meetup and refuses anyone who isn't listed as its organiser. Use it for anything only they can do on the day.
 - `migrations/20261217140000_organisers.sql` adds `organisers`, the members who can check people in. `isOrganiser` on a member comes from it:
   - It is separate from `members` because members can update their own profile. They can't change `organisers`, and since `migrations/20261219183703_organisers_own_row.sql` an organiser can read only their own row. So `isOrganiser` is always `false` on someone else's profile.
   - Nothing in the app adds one. Run this in the project's SQL editor, with the member's GitHub handle: `insert into public.organisers (member_id) select id from public.members where github_handle = '<handle>';`. The member must have signed in once. To remove one, delete their row.
