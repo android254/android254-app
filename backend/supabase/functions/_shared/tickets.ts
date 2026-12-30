@@ -11,6 +11,7 @@ type TicketRow = {
   hall: string | null;
   qr_payload: string;
   short_code: string;
+  checked_in_at: string | null;
 };
 
 type SummaryRow = { event_id: string; checked_in: number; capacity: number | null };
@@ -45,6 +46,7 @@ export async function loadMyTicket(client: SupabaseClient, eventId: string) {
     floor: null,
     qrPayload: row.qr_payload,
     shortCode: row.short_code,
+    checkedInAt: row.checked_in_at,
   };
 }
 

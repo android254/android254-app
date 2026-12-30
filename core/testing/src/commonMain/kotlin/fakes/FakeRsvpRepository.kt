@@ -26,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
@@ -41,6 +42,7 @@ import kotlin.time.Instant
  * @param rsvps the viewer's RSVPs by event. Defaults to going to [Fixtures.meetup].
  * @param tickets the viewer's tickets by event. Defaults to [Fixtures.meetup]'s ticket.
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
+ * @param checkInTimes when each ticket was checked in. Share it with [FakeCheckInRepository] so a check-in shows on the ticket.
  */
 class FakeRsvpRepository(
     private val session: FakeSession,
@@ -56,6 +58,7 @@ class FakeRsvpRepository(
         ),
     tickets: Map<EventId, Ticket> = mapOf(Fixtures.meetup.id to Fixtures.meTicket),
     private val conditions: FakeConditions = FakeConditions(),
+    private val checkInTimes: FakeCheckInTimes = FakeCheckInTimes(),
 ) : RsvpRepository {
     private val rsvpMap = MutableStateFlow(rsvps)
     private val ticketMap = MutableStateFlow(tickets)
@@ -172,7 +175,7 @@ class FakeRsvpRepository(
         conditions.read(
             whenFailed = { DomainResult.Failure(it) },
             source =
-                combine(session.state, rsvpMap, ticketMap) { state, all, ticketsById ->
+                combine(session.state, rsvpMap, ticketMap, checkInTimes.state) { state, all, ticketsById, times ->
                     val event = events.firstOrNull { it.id == eventId }
                     when {
                         state !is AuthDomain.SignedIn -> {
@@ -189,12 +192,14 @@ class FakeRsvpRepository(
 
                         else -> {
                             ticketsById[eventId]
-                                ?.let { DomainResult.Success(it) }
+                                ?.let { DomainResult.Success(it.copy(checkedInAt = times[it.id])) }
                                 ?: DomainResult.Failure(DomainError.NotFound)
                         }
                     }
                 },
         )
+
+    override suspend fun refreshTicket(eventId: EventId): DomainResult<Ticket> = observeTicket(eventId).first()
 
     private fun rsvpIfAllowed(eventId: EventId): DomainResult<Rsvp> {
         val memberId = session.signedInMemberId ?: return DomainResult.Failure(DomainError.Unauthorized)

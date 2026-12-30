@@ -46,7 +46,8 @@ internal const val TICKET_JSON = """
   "hall": "Hall A",
   "floor": "2",
   "qrPayload": "A254:tkt_9981:sig_3f9a",
-  "shortCode": "AB12CD"
+  "shortCode": "AB12CD",
+  "checkedInAt": "2027-01-23T06:41:00Z"
 }
 """
 

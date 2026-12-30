@@ -749,6 +749,7 @@
     <string name="ticket_overline_today">YOUR TICKET · TODAY</string>
     <string name="ticket_overline_day">YOUR TICKET · %1$s</string>
     <string name="ticket_footer">FREE ENTRY · %1$s · #%2$s</string>
+    <string name="ticket_checked_in">Checked in · %1$s</string>
     <string name="ticket_qr_description">Your ticket’s QR code</string>
     <string name="ticket_note">Screen brightness is turned up while this is open. Works offline.</string>
     <string name="ticket_offline_title">You’re offline, and that’s fine</string>

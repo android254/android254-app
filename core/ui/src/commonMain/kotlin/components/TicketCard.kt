@@ -92,7 +92,8 @@ fun TicketCardCompact(
  *
  * [qr] is the caller's. It's laid out at 216dp on a white plate that stays white in Dark, so door scanners can read it.
  * Give the QR a contentDescription such as "Your Android254 member code", since it's its own TalkBack node here.
- * Pass `Modifier.fillMaxWidth()` for a full-width ticket.
+ * Pass `Modifier.fillMaxWidth()` for a full-width ticket. [badge] sits between the overline and the QR, usually a
+ * [StatusBadge] saying the holder is checked in.
  */
 @Composable
 fun TicketCard(
@@ -102,6 +103,7 @@ fun TicketCard(
     footer: String,
     qr: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    badge: (@Composable () -> Unit)? = null,
 ) {
     val spacing = Android254Theme.spacing
     val colorScheme = MaterialTheme.colorScheme
@@ -118,6 +120,7 @@ fun TicketCard(
                 color = colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
+            badge?.invoke()
             QrPlate(
                 size = Android254Theme.sizes.ticketQrFull,
                 padding = Android254Theme.sizes.ticketQrPlateFull,
@@ -205,6 +208,29 @@ private fun TicketCardPreview() {
             footer = "FREE ENTRY · GENERAL ADMISSION · #A254-0141",
             qr = { QrPlaceholder(Android254Theme.sizes.ticketQrFull) },
             modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Android254ComponentPreviews
+@Composable
+private fun TicketCardCheckedInPreview() {
+    ComponentPreviewWrapper {
+        TicketCard(
+            overline = PREVIEW_OVERLINE,
+            name = PREVIEW_NAME,
+            detail = "January Android254 & Kotlin Meetup · Sun 24 Jan, 9:30 AM",
+            footer = "FREE ENTRY · GENERAL ADMISSION · #A254-0141",
+            qr = { QrPlaceholder(Android254Theme.sizes.ticketQrFull) },
+            modifier = Modifier.fillMaxWidth(),
+            badge = {
+                StatusBadge(
+                    label = "Checked in · 9:41 AM",
+                    tone = StatusBadgeTone.Success,
+                    showIcon = true,
+                    maxLines = Int.MAX_VALUE,
+                )
+            },
         )
     }
 }

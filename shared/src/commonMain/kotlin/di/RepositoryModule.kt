@@ -26,6 +26,7 @@ import ke.kotlinke.android254.core.platform.push.PushTokenRegistration
 import ke.kotlinke.android254.core.testing.conditions.FakeConditions
 import ke.kotlinke.android254.core.testing.fakes.FakeChapterRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeCheckInRepository
+import ke.kotlinke.android254.core.testing.fakes.FakeCheckInTimes
 import ke.kotlinke.android254.core.testing.fakes.FakeConnectionRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeEventRepository
 import ke.kotlinke.android254.core.testing.fakes.FakeJobRepository
@@ -49,6 +50,7 @@ val repositoryModule =
         single { FakeSession() }
         // Lambda: FakeConditions has a defaulted parameter, so no reference resolves it. Every fake shares it.
         single { FakeConditions() }
+        singleOf(::FakeCheckInTimes)
         singleOf(::DemoModeSwitch)
         single<ChapterRepository> {
             when {
@@ -58,8 +60,13 @@ val repositoryModule =
         }
         single<CheckInRepository> {
             when {
-                get<DemoModeSwitch>().enabled -> FakeCheckInRepository(get(), conditions = get(), clock = get())
-                else -> get<NetworkCheckInRepository>()
+                get<DemoModeSwitch>().enabled -> {
+                    FakeCheckInRepository(get(), conditions = get(), clock = get(), checkInTimes = get())
+                }
+
+                else -> {
+                    get<NetworkCheckInRepository>()
+                }
             }
         }
         single<ConnectionRepository> {
@@ -94,7 +101,7 @@ val repositoryModule =
         }
         single<RsvpRepository> {
             when {
-                get<DemoModeSwitch>().enabled -> FakeRsvpRepository(get(), conditions = get())
+                get<DemoModeSwitch>().enabled -> FakeRsvpRepository(get(), conditions = get(), checkInTimes = get())
                 else -> get<OfflineFirstRsvpRepository>()
             }
         }

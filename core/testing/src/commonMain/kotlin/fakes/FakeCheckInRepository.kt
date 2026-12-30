@@ -41,6 +41,7 @@ import kotlin.time.Instant
  * @param organiserIds the members allowed to check people in. Defaults to [Fixtures.me].
  * @param conditions the conditions the reads and writes honour. Defaults to a fast, healthy, online server.
  * @param clock the clock that stamps each check-in. Defaults to a fixed instant, so results are deterministic.
+ * @param checkInTimes when each ticket was checked in. Share it with [FakeRsvpRepository] so a check-in shows on the ticket.
  */
 class FakeCheckInRepository(
     private val session: FakeSession,
@@ -52,6 +53,7 @@ class FakeCheckInRepository(
         object : Clock {
             override fun now(): Instant = CHECKED_IN_AT
         },
+    private val checkInTimes: FakeCheckInTimes = FakeCheckInTimes(),
 ) : CheckInRepository {
     private val checkIns = MutableStateFlow<Map<EventId, List<CheckIn>>>(emptyMap())
 
@@ -151,6 +153,7 @@ class FakeCheckInRepository(
         }
         val record = CheckIn(ticket = ticket, at = clock.now())
         checkIns.update { all -> all + (eventId to all[eventId].orEmpty() + record) }
+        checkInTimes.record(ticket.id, record.at)
         return DomainResult.Success(
             CheckInResult.CheckedIn(
                 attendeeName = ticket.attendeeName,
@@ -175,6 +178,7 @@ class FakeCheckInRepository(
             checkIns.value[eventId].orEmpty().lastOrNull()
                 ?: return DomainResult.Failure(DomainError.Conflict(reason = "There is no check-in to undo"))
         checkIns.update { all -> all + (eventId to all[eventId].orEmpty().dropLast(1)) }
+        checkInTimes.remove(last.ticket.id)
         return DomainResult.Success(
             CheckInResult.CheckedIn(
                 attendeeName = last.ticket.attendeeName,

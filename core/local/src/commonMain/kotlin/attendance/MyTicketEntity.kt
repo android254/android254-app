@@ -3,6 +3,7 @@ package ke.kotlinke.android254.core.local.attendance
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlin.time.Instant
 
 /**
  * The signed-in member's entry ticket, mirroring the domain `Ticket`.
@@ -18,6 +19,7 @@ import androidx.room.PrimaryKey
  * @property floor the floor the hall is on, or null when none is assigned.
  * @property qrPayload the content of the ticket's QR code.
  * @property shortCode the six-character code organisers can type when a scan fails.
+ * @property checkedInAt when the attendee was checked in at the door, or null when they haven't been.
  */
 @Entity(
     tableName = "my_tickets",
@@ -32,4 +34,5 @@ data class MyTicketEntity(
     val floor: String?,
     val qrPayload: String,
     val shortCode: String,
+    val checkedInAt: Instant? = null,
 )

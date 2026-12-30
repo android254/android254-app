@@ -59,4 +59,6 @@ interface RsvpRepository {
      * @param eventId the event the ticket is for.
      */
     fun observeTicket(eventId: EventId): Flow<DomainResult<Ticket>>
+
+    suspend fun refreshTicket(eventId: EventId): DomainResult<Ticket>
 }

@@ -145,6 +145,19 @@ class OfflineFirstRsvpRepository(
             }
         }.distinctUntilChanged()
 
+    override suspend fun refreshTicket(eventId: EventId): DomainResult<Ticket> =
+        when (val result = rsvpApi.getTicket(eventId.value)) {
+            is NetworkResult.Success -> {
+                val entity = result.value.toEntity()
+                attendanceDao.upsertTicket(entity)
+                DomainResult.Success(entity.toDomain())
+            }
+
+            is NetworkResult.Failure -> {
+                DomainResult.Failure(result.error.toDomainError())
+            }
+        }
+
     /** Fetches and stores the ticket for [eventId]. A failure leaves the cache as it is and is not reported. */
     private suspend fun storeTicket(eventId: String) {
         val result = rsvpApi.getTicket(eventId)

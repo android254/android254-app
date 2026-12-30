@@ -28,6 +28,7 @@ import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.TicketId
 import ke.kotlinke.android254.core.domain.ids.VenueId
+import ke.kotlinke.android254.core.domain.time.formatEatClockTime
 import ke.kotlinke.android254.core.platform.qr.QrCode
 import ke.kotlinke.android254.core.ui.components.Android254Scaffold
 import ke.kotlinke.android254.core.ui.components.InlineNote
@@ -35,6 +36,8 @@ import ke.kotlinke.android254.core.ui.components.InlineNoteTone
 import ke.kotlinke.android254.core.ui.components.Skeleton
 import ke.kotlinke.android254.core.ui.components.StateMessage
 import ke.kotlinke.android254.core.ui.components.StateMessageType
+import ke.kotlinke.android254.core.ui.components.StatusBadge
+import ke.kotlinke.android254.core.ui.components.StatusBadgeTone
 import ke.kotlinke.android254.core.ui.components.TicketCard
 import ke.kotlinke.android254.core.ui.components.TopBar
 import ke.kotlinke.android254.core.ui.preview.Android254ScreenPreviews
@@ -159,6 +162,17 @@ private fun TicketLoaded(
             footer = footer,
             qr = { QrCode(ticket.qrPayload, qrDescription, Modifier.fillMaxSize()) },
             modifier = Modifier.fillMaxWidth(),
+            badge =
+                ticket.checkedInAt?.let { checkedInAt ->
+                    {
+                        StatusBadge(
+                            label = stringResource(Android254Strings.TicketCheckedIn, checkedInAt.formatEatClockTime()),
+                            tone = StatusBadgeTone.Success,
+                            showIcon = true,
+                            maxLines = Int.MAX_VALUE,
+                        )
+                    }
+                },
         )
         if (state.offline) {
             InlineNote(
@@ -247,6 +261,7 @@ private class TicketPreviewProvider : PreviewParameterProvider<TicketUiState> {
             content,
             content.copy(today = false),
             content.copy(offline = true),
+            content.copy(ticket = previewTicket.copy(checkedInAt = Instant.parse("2027-01-23T06:41:00Z"))),
             content.copy(ticket = previewTicket.copy(entryType = EntryType.Speaker)),
             TicketUiState.Loading,
             TicketUiState.NoTicket,

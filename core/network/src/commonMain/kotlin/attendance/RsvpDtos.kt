@@ -64,6 +64,7 @@ sealed interface RsvpStatusDto {
  * @property floor the floor the hall is on, or null when the venue has no floor.
  * @property qrPayload the payload encoded in the ticket's QR code.
  * @property shortCode the six-character code a door can type instead of scanning the QR code.
+ * @property checkedInAt when the attendee was checked in, or null when they haven't been. An older backend leaves it out.
  */
 @Serializable
 data class TicketDto(
@@ -75,6 +76,7 @@ data class TicketDto(
     val floor: String?,
     val qrPayload: String,
     val shortCode: String,
+    val checkedInAt: Instant? = null,
 )
 
 /** The kind of entry a [TicketDto] gives. The names are the contract's values. */
