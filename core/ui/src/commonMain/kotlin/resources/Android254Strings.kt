@@ -101,6 +101,10 @@ object Android254Strings {
     val EventDetailRsvpUnresolved: StringResource get() = Res.string.event_detail_rsvp_unresolved
     val EventDetailCheckStatus: StringResource get() = Res.string.event_detail_check_status
     val EventDetailRsvpFailed: StringResource get() = Res.string.event_detail_rsvp_failed
+    val EventDetailSignInTitle: StringResource get() = Res.string.event_detail_sign_in_title
+    val EventDetailSignInBody: StringResource get() = Res.string.event_detail_sign_in_body
+    val EventDetailSignInAction: StringResource get() = Res.string.event_detail_sign_in_action
+    val EventDetailSignInNotNow: StringResource get() = Res.string.event_detail_sign_in_not_now
     val EventDetailRefreshFailed: StringResource get() = Res.string.event_detail_refresh_failed
     val EventDetailCalendarFailed: StringResource get() = Res.string.event_detail_calendar_failed
     val EventDetailRefreshStatus: StringResource get() = Res.string.event_detail_refresh_status

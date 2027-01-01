@@ -36,7 +36,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -59,6 +61,7 @@ class ProfileViewModel(
 ) : Android254ViewModel<ProfileUiState, ProfileEvent, ProfileEffect>(initialState(debugLinks)) {
     val talks: Flow<PagingData<TalkSubmission>> = talkSubmissionRepository.observeMySubmissions().cachedIn(viewModelScope)
 
+    private val onScreen = MutableStateFlow(false)
     private var loadJob: Job? = null
     private var shownFor: AuthDomain? = null
     private var member: Member? = null
@@ -74,6 +77,8 @@ class ProfileViewModel(
 
     override fun onEvent(event: ProfileEvent) {
         when (event) {
+            ProfileEvent.Shown -> onScreen.value = true
+            ProfileEvent.Hidden -> onScreen.value = false
             ProfileEvent.RetryClicked -> load()
             ProfileEvent.EditProfileClicked -> navigate(EditProfileKey)
             ProfileEvent.EditTopicsClicked -> setState { copy(editingTopics = true) }
@@ -214,11 +219,12 @@ class ProfileViewModel(
 
     private fun observeSignInCallbacks() {
         viewModelScope.launch {
-            authRepository.auth
-                .flatMapLatest { auth ->
-                    when (auth) {
-                        AuthDomain.Guest -> callbackInbox.callbacks
-                        else -> emptyFlow()
+            combine(authRepository.auth, onScreen) { auth, visible -> visible && auth == AuthDomain.Guest }
+                .distinctUntilChanged()
+                .flatMapLatest { listening ->
+                    when (listening) {
+                        true -> callbackInbox.callbacks
+                        false -> emptyFlow()
                     }
                 }.collect(::onSignInCallback)
         }

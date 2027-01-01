@@ -94,6 +94,10 @@
     <string name="event_detail_rsvp_unresolved">RSVP status is unknown. Pull to refresh.</string>
     <string name="event_detail_check_status">Check status</string>
     <string name="event_detail_rsvp_failed">Your RSVP wasn’t completed. Try again.</string>
+    <string name="event_detail_sign_in_title">Sign in to RSVP</string>
+    <string name="event_detail_sign_in_body">Use your GitHub account so we can save your seat and give you a ticket.</string>
+    <string name="event_detail_sign_in_action">Sign in</string>
+    <string name="event_detail_sign_in_not_now">Not now</string>
     <string name="event_detail_refresh_failed">Couldn’t refresh this event. Try again.</string>
     <string name="event_detail_calendar_failed">Couldn’t open your calendar.</string>
     <string name="event_detail_refresh_status">Refreshing event</string>

@@ -163,6 +163,7 @@ class ProfileViewModelTest {
     fun `a guest back from GitHub sees their profile`() {
         session.set(AuthDomain.Guest)
         val viewModel = viewModel()
+        viewModel.onEvent(ProfileEvent.Shown)
 
         inbox.send(AuthCallback.Code("abc"))
 
@@ -179,6 +180,7 @@ class ProfileViewModelTest {
         runTest {
             session.set(AuthDomain.Guest)
             val viewModel = viewModel()
+            viewModel.onEvent(ProfileEvent.Shown)
 
             inbox.send(AuthCallback.AccountExists)
 
@@ -190,12 +192,27 @@ class ProfileViewModelTest {
         runTest {
             session.set(AuthDomain.Guest)
             val viewModel = viewModel()
+            viewModel.onEvent(ProfileEvent.Shown)
 
             inbox.send(AuthCallback.Error("access_denied"))
 
             assertEquals(ProfileEffect.ShowMessage(ProfileMessage.SignInFailed), viewModel.effects.flow.first())
             assertTrue(viewModel.state.value.guest)
         }
+
+    @Test
+    fun `a sign-in answer waits until the profile is on screen`() {
+        session.set(AuthDomain.Guest)
+        val viewModel = viewModel()
+        viewModel.onEvent(ProfileEvent.Shown)
+        viewModel.onEvent(ProfileEvent.Hidden)
+
+        inbox.send(AuthCallback.Code("abc"))
+        assertTrue(viewModel.state.value.guest)
+
+        viewModel.onEvent(ProfileEvent.Shown)
+        assertFalse(viewModel.state.value.guest)
+    }
 
     @Test
     fun `a failed profile shows an error and Retry loads it`() {

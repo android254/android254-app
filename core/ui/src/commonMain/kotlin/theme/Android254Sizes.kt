@@ -201,6 +201,9 @@ object Android254Sizes {
     val scannerStroke = 2.dp
     val scannerIndicator = 48.dp
 
+    val dialogIconTile = 64.dp
+    val dialogIcon = 32.dp
+
     val ratingFaceTile = 64.dp
     val ratingFace = 28.dp
     val ratingFaceSelected = 36.dp

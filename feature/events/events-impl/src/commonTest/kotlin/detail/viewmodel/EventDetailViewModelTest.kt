@@ -35,6 +35,7 @@ import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.testing.session.FakeSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -474,6 +475,81 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(ke.kotlinke.android254.core.domain.attendance.RsvpStatus.NotResponded, content.rsvp)
             assertEquals(true, content.actionError)
+        }
+
+    @Test
+    fun `a guest who taps RSVP is asked to sign in and sees no error`() =
+        runTest {
+            val guest = FakeSession(AuthDomain.Guest)
+            val viewModel =
+                viewModel(
+                    FakeEventRepository(events = listOf(Fixtures.openEvent)),
+                    Fixtures.openEvent.id,
+                    FakeRsvpRepository(guest, events = listOf(Fixtures.openEvent), rsvps = emptyMap(), tickets = emptyMap()),
+                    members = FakeMemberRepository(guest),
+                )
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.SignInToRsvp), effects)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertFalse(content.actionError)
+            assertEquals(null, content.pendingAction)
+        }
+
+    @Test
+    fun `a guest whose RSVP times out is asked to sign in`() =
+        runTest {
+            val guest = FakeSession(AuthDomain.Guest)
+            val rsvps =
+                object : RsvpRepository by FakeRsvpRepository(guest, rsvps = emptyMap(), tickets = emptyMap()) {
+                    override suspend fun rsvp(eventId: EventId): DomainResult<Rsvp> = awaitCancellation()
+
+                    override suspend fun refreshRsvp(eventId: EventId): DomainResult<Rsvp> = DomainResult.Failure(DomainError.Unauthorized)
+                }
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id, rsvps, members = FakeMemberRepository(guest))
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            advanceTimeBy(11_000)
+            runCurrent()
+
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.SignInToRsvp), effects)
+            assertFalse(assertIs<EventDetailUiState.Content>(viewModel.state.value).unresolved)
+        }
+
+    @Test
+    fun `a guest's refresh fails only when the event can't refresh`() =
+        runTest {
+            val guest = FakeSession(AuthDomain.Guest)
+            var eventRefresh: DomainResult<Boolean> = DomainResult.Success(true)
+            val events =
+                object : EventRepository by FakeEventRepository(events = listOf(Fixtures.openEvent)) {
+                    override suspend fun refreshEvent(id: EventId): DomainResult<Boolean> = eventRefresh
+                }
+            val rsvps =
+                object : RsvpRepository by FakeRsvpRepository(guest, rsvps = emptyMap(), tickets = emptyMap()) {
+                    override suspend fun refreshRsvp(eventId: EventId): DomainResult<Rsvp> = DomainResult.Failure(DomainError.Unauthorized)
+                }
+            val viewModel = viewModel(events, Fixtures.openEvent.id, rsvps, members = FakeMemberRepository(guest))
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+            assertEquals(emptyList<EventDetailEffect>(), effects)
+
+            eventRefresh = DomainResult.Failure(DomainError.Network)
+            viewModel.onEvent(EventDetailEvent.RefreshPulled)
+            runCurrent()
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.RefreshFailed), effects)
         }
 
     @Test

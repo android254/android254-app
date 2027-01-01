@@ -11,6 +11,7 @@ kotlin {
             implementation(project(":feature:people:people-api"))
             implementation(project(":feature:checkin:checkin-api"))
             implementation(project(":feature:home:home-api"))
+            implementation(project(":feature:onboarding:onboarding-api"))
             implementation(libs.coil.compose)
             implementation(libs.kotlinx.datetime)
         }

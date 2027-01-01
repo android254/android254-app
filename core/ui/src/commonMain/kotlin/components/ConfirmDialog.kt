@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,21 +26,26 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ke.kotlinke.android254.core.ui.preview.Android254ComponentPreviews
 import ke.kotlinke.android254.core.ui.preview.ComponentPreviewWrapper
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.theme.Android254StateLayer
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /**
  * A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388). It shows a title, a body, and two
  * text buttons aligned to the end: [dismissLabel] calls [onDismiss], and [confirmLabel] calls [onConfirm].
  *
  * [onDismiss] also runs for the back gesture and for a tap outside the dialog. With [destructive] the confirm label
- * uses the error colour, for an action that can't be undone, such as leaving a panel.
+ * uses the error colour, for an action that can't be undone, such as leaving a panel. With an [icon] the dialog shows it
+ * in a circle above centred text, and the confirm button is filled (Figma: Event detail / Notification ask, 2621:23859).
  */
 @Composable
 fun ConfirmDialog(
@@ -49,6 +57,7 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
     destructive: Boolean = false,
     modifier: Modifier = Modifier,
+    icon: DrawableResource? = null,
 ) {
     val spacing = Android254Theme.spacing
     Dialog(
@@ -76,6 +85,7 @@ fun ConfirmDialog(
                 onConfirm = onConfirm,
                 onDismiss = onDismiss,
                 destructive = destructive,
+                icon = icon,
                 modifier =
                     modifier
                         .fillMaxWidth()
@@ -101,11 +111,13 @@ fun ConfirmDialogContent(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
+    icon: DrawableResource? = null,
 ) {
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
     val colorScheme = MaterialTheme.colorScheme
     val textColors = ButtonStyle.Text.colors(colorScheme)
+    val textAlign = TextAlign.Start.takeIf { icon == null } ?: TextAlign.Center
     val confirmColors =
         if (destructive) {
             textColors.copy(
@@ -124,16 +136,35 @@ fun ConfirmDialogContent(
             .semantics { paneTitle = title },
         verticalArrangement = Arrangement.spacedBy(spacing.space16),
     ) {
+        if (icon != null) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(sizes.dialogIconTile)
+                    .background(colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(sizes.dialogIcon),
+                )
+            }
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
+            textAlign = textAlign,
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurfaceVariant,
+            textAlign = textAlign,
+            modifier = Modifier.fillMaxWidth(),
         )
         FlowRow(
             Modifier.fillMaxWidth(),
@@ -144,12 +175,16 @@ fun ConfirmDialogContent(
                 onClick = onDismiss,
                 style = ButtonStyle.Text,
             )
-            Button(
-                text = confirmLabel,
-                onClick = onConfirm,
-                colors = confirmColors,
-                horizontalPadding = spacing.space12,
-            )
+            if (icon != null && !destructive) {
+                Button(text = confirmLabel, onClick = onConfirm)
+            } else {
+                Button(
+                    text = confirmLabel,
+                    onClick = onConfirm,
+                    colors = confirmColors,
+                    horizontalPadding = spacing.space12,
+                )
+            }
         }
     }
 }
@@ -161,6 +196,7 @@ data class ConfirmDialogSample(
     val confirmLabel: String,
     val dismissLabel: String,
     val destructive: Boolean,
+    val icon: DrawableResource? = null,
 )
 
 class ConfirmDialogPreviewProvider : PreviewParameterProvider<ConfirmDialogSample> {
@@ -180,6 +216,14 @@ class ConfirmDialogPreviewProvider : PreviewParameterProvider<ConfirmDialogSampl
                 dismissLabel = "Not now",
                 destructive = false,
             ),
+            ConfirmDialogSample(
+                title = "Sign in to RSVP",
+                body = "Use your GitHub account so we can save your seat and give you a ticket.",
+                confirmLabel = "Sign in",
+                dismissLabel = "Not now",
+                destructive = false,
+                icon = Android254Icons.BrandGithub,
+            ),
         )
 }
 
@@ -197,6 +241,7 @@ private fun ConfirmDialogPreview(
             onConfirm = {},
             onDismiss = {},
             destructive = sample.destructive,
+            icon = sample.icon,
             modifier = Modifier.fillMaxWidth(),
         )
     }

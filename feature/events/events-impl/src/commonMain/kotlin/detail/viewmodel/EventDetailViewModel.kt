@@ -438,10 +438,12 @@ class EventDetailViewModel(
             } else {
                 var eventCancellationReported = false
                 var actionFailed = false
+                var signInNeeded = false
                 result
                     .onSuccess { applyRsvp(it, action) }
                     .onFailure { error ->
                         actionFailed = true
+                        signInNeeded = needsSignIn(error, action)
                         eventCancellationReported = error is ke.kotlinke.android254.core.domain.result.DomainError.Validation
                     }
                 if (eventCancellationReported && action == PendingAction.Rsvp) {
@@ -449,7 +451,10 @@ class EventDetailViewModel(
                 }
                 val eventCancelled = (state.value as? EventDetailUiState.Content)?.event?.status == EventStatus.Cancelled
                 if (actionFailed) {
-                    updateContent { copy(pendingAction = null, checkingStatus = false, actionError = !eventCancelled) }
+                    updateContent { copy(pendingAction = null, checkingStatus = false, actionError = !eventCancelled && !signInNeeded) }
+                }
+                if (signInNeeded) {
+                    sendEffect(EventDetailEffect.SignInToRsvp)
                 }
             }
             finishWrite()
@@ -475,11 +480,20 @@ class EventDetailViewModel(
                 .onSuccess {
                     val notCompleted = action == PendingAction.Rsvp && it.status == RsvpStatus.NotResponded
                     applyRsvp(it, action, actionError = notCompleted)
-                }.onFailure {
-                    updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = true) }
+                }.onFailure { error ->
+                    val signInNeeded = needsSignIn(error, action)
+                    updateContent { copy(pendingAction = null, checkingStatus = false, unresolved = !signInNeeded) }
+                    if (signInNeeded) {
+                        sendEffect(EventDetailEffect.SignInToRsvp)
+                    }
                 }
         }
     }
+
+    private fun needsSignIn(
+        error: DomainError,
+        action: PendingAction,
+    ): Boolean = error == DomainError.Unauthorized && action == PendingAction.Rsvp
 
     private fun applyRsvp(
         rsvp: Rsvp,
@@ -594,7 +608,7 @@ class EventDetailViewModel(
                 setState { EventDetailUiState.Error(offline = false) }
                 return
             }
-            rsvpResult.onFailure { refreshFailed = true }
+            rsvpResult.onFailure { refreshFailed = refreshFailed || it != DomainError.Unauthorized }
             rsvpResult.onSuccess {
                 if (confirmedWriteSequence == startingWriteSequence) {
                     notifyIfPromoted(it)
