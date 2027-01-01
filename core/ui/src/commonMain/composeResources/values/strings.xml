@@ -92,7 +92,6 @@
     <string name="event_detail_confirm_cancel">Cancel RSVP</string>
     <string name="event_detail_checking_rsvp">Checking RSVP…</string>
     <string name="event_detail_rsvp_unresolved">RSVP status is unknown. Pull to refresh.</string>
-    <string name="event_detail_check_status">Check status</string>
     <string name="event_detail_rsvp_failed">Your RSVP wasn’t completed. Try again.</string>
     <string name="event_detail_sign_in_title">Sign in to RSVP</string>
     <string name="event_detail_sign_in_body">Use your GitHub account so we can save your seat and give you a ticket.</string>
@@ -110,6 +109,8 @@
     <string name="event_detail_hosted_by">HOSTED BY %1$s</string>
     <string name="event_detail_supported_by">SUPPORTED BY</string>
     <string name="event_detail_agenda">Agenda</string>
+    <string name="event_detail_agenda_error">Couldn’t load the agenda.</string>
+    <string name="event_detail_agenda_loading">Loading the agenda</string>
     <string name="event_detail_getting_there">Getting there</string>
     <string name="event_detail_directions">Directions</string>
     <string name="event_detail_wifi">Wi-Fi</string>

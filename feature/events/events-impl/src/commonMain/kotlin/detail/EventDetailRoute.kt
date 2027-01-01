@@ -64,6 +64,15 @@ internal fun EventDetailRoute(eventId: String) {
     val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
 
+    @Suppress("TooGenericExceptionCaught")
+    fun openLink(url: String) {
+        try {
+            uriHandler.openUri(url)
+        } catch (_: Exception) {
+            toasts.show(ToastMessage(openLinkFailedMessage, tone = ToastTone.Error))
+        }
+    }
+
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
     LifecycleResumeEffect(viewModel) {
         viewModel.onEvent(EventDetailEvent.Resumed)
@@ -110,6 +119,10 @@ internal fun EventDetailRoute(eventId: String) {
                 signInViewModel.onEvent(RsvpSignInEvent.SignInNeeded)
             }
 
+            is EventDetailEffect.OpenMap -> {
+                openLink(effect.url)
+            }
+
             EventDetailEffect.WaitlistPromoted -> {
                 toasts.show(
                     ToastMessage(
@@ -132,12 +145,7 @@ internal fun EventDetailRoute(eventId: String) {
     CollectEffects(signInViewModel.effects) { effect ->
         when (effect) {
             is RsvpSignInEffect.OpenSignIn -> {
-                @Suppress("TooGenericExceptionCaught")
-                try {
-                    uriHandler.openUri(effect.url)
-                } catch (_: Exception) {
-                    toasts.show(ToastMessage(openLinkFailedMessage, tone = ToastTone.Error))
-                }
+                openLink(effect.url)
             }
 
             RsvpSignInEffect.SignInFailed -> {

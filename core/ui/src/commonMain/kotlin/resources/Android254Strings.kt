@@ -99,7 +99,6 @@ object Android254Strings {
     val EventDetailConfirmCancel: StringResource get() = Res.string.event_detail_confirm_cancel
     val EventDetailCheckingRsvp: StringResource get() = Res.string.event_detail_checking_rsvp
     val EventDetailRsvpUnresolved: StringResource get() = Res.string.event_detail_rsvp_unresolved
-    val EventDetailCheckStatus: StringResource get() = Res.string.event_detail_check_status
     val EventDetailRsvpFailed: StringResource get() = Res.string.event_detail_rsvp_failed
     val EventDetailSignInTitle: StringResource get() = Res.string.event_detail_sign_in_title
     val EventDetailSignInBody: StringResource get() = Res.string.event_detail_sign_in_body
@@ -134,6 +133,8 @@ object Android254Strings {
     val EventDetailHostedBy: StringResource get() = Res.string.event_detail_hosted_by
     val EventDetailSupportedBy: StringResource get() = Res.string.event_detail_supported_by
     val EventDetailAgenda: StringResource get() = Res.string.event_detail_agenda
+    val EventDetailAgendaError: StringResource get() = Res.string.event_detail_agenda_error
+    val EventDetailAgendaLoading: StringResource get() = Res.string.event_detail_agenda_loading
     val EventDetailGettingThere: StringResource get() = Res.string.event_detail_getting_there
     val EventDetailDirections: StringResource get() = Res.string.event_detail_directions
     val EventDetailWifi: StringResource get() = Res.string.event_detail_wifi

@@ -21,7 +21,6 @@ sealed interface EventDetailUiState {
         val cancelDialog: Boolean = false,
         val confirmationSheet: Boolean = false,
         val unresolved: Boolean = false,
-        val unresolvedAction: PendingAction? = null,
         val actionError: Boolean = false,
         val refreshing: Boolean = false,
         val checkIn: EventCheckIn? = null,
@@ -30,6 +29,7 @@ sealed interface EventDetailUiState {
         val roleKnown: Boolean = true,
         val canManage: Boolean = false,
         val liveSessionId: SessionId? = null,
+        val agenda: AgendaStatus = AgendaStatus.Ready,
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
@@ -57,7 +57,9 @@ sealed interface EventDetailEvent {
 
     data object ConfirmCancelClicked : EventDetailEvent
 
-    data object CheckStatusClicked : EventDetailEvent
+    data object MapClicked : EventDetailEvent
+
+    data object AgendaRetryClicked : EventDetailEvent
 
     data object RefreshPulled : EventDetailEvent
 
@@ -79,6 +81,8 @@ sealed interface EventDetailEvent {
 }
 
 enum class PendingAction { Rsvp, Cancel }
+
+enum class AgendaStatus { Ready, Failed, Retrying }
 
 data class EventCheckIn(
     val phase: CheckInPhase,
@@ -104,4 +108,8 @@ sealed interface EventDetailEffect {
     data object AskForNotifications : EventDetailEffect
 
     data object SignInToRsvp : EventDetailEffect
+
+    data class OpenMap(
+        val url: String,
+    ) : EventDetailEffect
 }

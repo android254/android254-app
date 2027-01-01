@@ -63,6 +63,7 @@ class EventsViewModel(
     private var datePickedByApp = false
     private val roleAttempts = MutableStateFlow(0)
     private var roleFailed = false
+    private val chapterAttempts = MutableStateFlow(0)
 
     init {
         observeHomeChapter()
@@ -111,7 +112,13 @@ class EventsViewModel(
 
             EventsEvent.Retry -> {
                 retryRole()
-                homeChapter.value?.let { refresh(it.id) }
+                val chapter = homeChapter.value
+                if (chapter != null) {
+                    refresh(chapter.id)
+                } else if (state.value.homeChapterError) {
+                    setState { copy(homeChapterLoading = true, homeChapterError = false) }
+                    chapterAttempts.value += 1
+                }
             }
 
             EventsEvent.Resumed -> {
@@ -188,7 +195,7 @@ class EventsViewModel(
 
     private fun observeHomeChapter() {
         viewModelScope.launch {
-            chapters.observeShownChapter().collect { result ->
+            chapterAttempts.flatMapLatest { chapters.observeShownChapter() }.collect { result ->
                 result
                     .onSuccess { chapter ->
                         val changed = homeChapter.value?.id != chapter.id
