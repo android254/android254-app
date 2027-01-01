@@ -10,11 +10,13 @@ import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.events.SessionFormat
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
+import ke.kotlinke.android254.core.domain.people.Chapter
 import ke.kotlinke.android254.core.domain.people.Member
 import ke.kotlinke.android254.core.domain.ratings.RatingRepository
 import ke.kotlinke.android254.core.domain.ratings.models.MeetupRatingDomain
 import ke.kotlinke.android254.core.domain.ratings.models.RatingFormDomain
 import ke.kotlinke.android254.core.domain.ratings.models.prompt
+import ke.kotlinke.android254.core.domain.repository.ChapterRepository
 import ke.kotlinke.android254.core.domain.repository.EventRepository
 import ke.kotlinke.android254.core.domain.repository.MemberRepository
 import ke.kotlinke.android254.core.domain.result.DomainError
@@ -35,8 +37,10 @@ import ke.kotlinke.android254.feature.events.impl.calendar.EventsTimeFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -298,6 +302,50 @@ class EventsViewModelTest {
                     .isEmpty(),
             )
         }
+
+    @Test
+    fun `trying again after the home chapter fails loads it and its events`() =
+        runTest {
+            val chapters = FlakyChapterRepository()
+            val viewModel = viewModel(chapterRepository = chapters)
+            runCurrent()
+            assertTrue(viewModel.state.value.isError)
+
+            viewModel.onEvent(EventsEvent.Retry)
+            runCurrent()
+            assertTrue(viewModel.state.value.isError)
+            assertFalse(viewModel.state.value.isLoading)
+
+            chapters.online = true
+            viewModel.onEvent(EventsEvent.Retry)
+            runCurrent()
+            assertFalse(viewModel.state.value.isError)
+            assertEquals(listOf(januaryEvent), viewModel.state.value.windowEvents)
+        }
+
+    private class FlakyChapterRepository(
+        private val chapters: ChapterRepository = FakeChapterRepository(FakeSession()),
+    ) : ChapterRepository by chapters {
+        var online = false
+
+        override fun observeHomeChapter(): Flow<DomainResult<Chapter>> =
+            flow {
+                if (online) {
+                    emitAll(chapters.observeHomeChapter())
+                } else {
+                    emit(DomainResult.Failure(DomainError.Network))
+                }
+            }
+
+        override fun observeChapters(): Flow<List<Chapter>> =
+            flow {
+                if (online) {
+                    emitAll(chapters.observeChapters())
+                } else {
+                    emit(emptyList())
+                }
+            }
+    }
 
     @Test
     fun `rsvp and workshop marks appear for an in-window event`() =
@@ -908,7 +956,7 @@ class EventsViewModelTest {
         rsvps: Map<EventId, Rsvp> = emptyMap(),
         session: FakeSession = FakeSession(),
         chapterConditions: FakeConditions = FakeConditions(),
-        chapterRepository: FakeChapterRepository = FakeChapterRepository(session, conditions = chapterConditions),
+        chapterRepository: ChapterRepository = FakeChapterRepository(session, conditions = chapterConditions),
         organiser: Boolean = false,
         now: Instant? = null,
         members: MemberRepository = FakeMemberRepository(session, members = listOf(Fixtures.me.copy(isOrganiser = organiser))),

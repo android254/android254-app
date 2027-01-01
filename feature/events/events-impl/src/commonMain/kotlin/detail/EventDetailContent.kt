@@ -69,6 +69,7 @@ import ke.kotlinke.android254.core.ui.components.ButtonStyle
 import ke.kotlinke.android254.core.ui.components.CelebrationSection
 import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.IconButton
+import ke.kotlinke.android254.core.ui.components.InlineNote
 import ke.kotlinke.android254.core.ui.components.ListItemIcon
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCard
 import ke.kotlinke.android254.core.ui.components.PullToRefresh
@@ -94,6 +95,7 @@ import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.core.ui.resources.failureText
 import ke.kotlinke.android254.core.ui.theme.Android254Theme
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.AgendaStatus
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
@@ -235,13 +237,31 @@ private fun EventDetailBody(
                         }
                     }
                     venue?.let { detailVenue ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
+                        val mapModifier =
+                            when (detailVenue.mapUrl) {
+                                null -> {
+                                    Modifier
+                                }
+
+                                else -> {
+                                    Modifier
+                                        .clip(Android254Theme.shapes.card)
+                                        .clickable(
+                                            onClickLabel = stringResource(Android254Strings.EventDetailDirections),
+                                            role = Role.Button,
+                                            onClick = { onEvent(EventDetailEvent.MapClicked) },
+                                        )
+                                }
+                            }
+                        Row(mapModifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
                             ListItemIcon(Android254Icons.LocationOn)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
                                 Text(detailVenue.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                                 Text(detailVenue.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(painterResource(Android254Icons.ChevronRight), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (detailVenue.mapUrl != null) {
+                                Icon(painterResource(Android254Icons.ChevronRight), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
@@ -301,7 +321,7 @@ private fun EventDetailBody(
             if (event.topics.isNotEmpty()) {
                 EventTopics(event.topics.map { it.name })
             }
-            if (state.sessions.isNotEmpty()) {
+            if (state.sessions.isNotEmpty() || state.agenda != AgendaStatus.Ready) {
                 Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12)) {
                     Text(
                         stringResource(Android254Strings.EventDetailSessionCount, event.sessionCount),
@@ -309,6 +329,7 @@ private fun EventDetailBody(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(stringResource(Android254Strings.EventDetailAgenda), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                    AgendaNotice(state.agenda, onRetry = { onEvent(EventDetailEvent.AgendaRetryClicked) })
                     state.sessions.sortedBy { it.startsAt }.forEach { session ->
                         EventAgendaCard(
                             session = session,
@@ -784,11 +805,43 @@ private fun EventDetailTopBar(
 }
 
 @Composable
+private fun AgendaNotice(
+    status: AgendaStatus,
+    onRetry: () -> Unit,
+) {
+    when (status) {
+        AgendaStatus.Ready -> {}
+
+        AgendaStatus.Failed -> {
+            InlineNote(
+                text = stringResource(Android254Strings.EventDetailAgendaError),
+                actionLabel = stringResource(Android254Strings.EventDetailTryAgain),
+                onAction = onRetry,
+            )
+        }
+
+        AgendaStatus.Retrying -> {
+            val loadingLabel = stringResource(Android254Strings.EventDetailAgendaLoading)
+            Column(
+                Modifier.clearAndSetSemantics { contentDescription = loadingLabel },
+                verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space12),
+            ) {
+                repeat(2) { Skeleton(Modifier.fillMaxWidth().height(Android254Theme.sizes.skeletonListItemHeight)) }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EventDetailLoading(modifier: Modifier = Modifier) {
+    val loadingLabel = stringResource(Android254Strings.EventDetailLoading)
     val spacing = Android254Theme.spacing
     val sizes = Android254Theme.sizes
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(spacing.screenMargin),
+        modifier
+            .clearAndSetSemantics { contentDescription = loadingLabel }
+            .verticalScroll(rememberScrollState())
+            .padding(spacing.screenMargin),
         verticalArrangement = Arrangement.spacedBy(spacing.space16),
     ) {
         Column(
@@ -847,6 +900,8 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(attendees = CappedList(emptyList(), 180)), sampleSessions, rsvp = RsvpStatus.Waitlisted(2), cancelDialog = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, actionError = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, unresolved = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, agenda = AgendaStatus.Failed)),
+            EventDetailPreview(EventDetailUiState.Content(sampleEvent, agenda = AgendaStatus.Retrying)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Closed, checkedIn = 120), isOrganiser = true, hasEnded = true)),
@@ -862,7 +917,7 @@ private fun EventDetailScreenPreview(
     @PreviewParameter(EventDetailPreviewProvider::class) sample: EventDetailPreview,
 ) = ScreenPreviewWrapper { EventDetailContent(sample.state, {}, {}) }
 
-private val sampleVenue = Venue(VenueId("venue-demo"), "iHub Nairobi", "6th Floor, Senteu Plaza, Kilimani", "Take the lift to the 6th floor.", null, null)
+private val sampleVenue = Venue(VenueId("venue-demo"), "iHub Nairobi", "6th Floor, Senteu Plaza, Kilimani", "Take the lift to the 6th floor.", null, "https://maps.example.com/ihub")
 private val sampleSponsor = Sponsor(SponsorId("sponsor-demo"), "Savanna Cloud", "", null, null)
 private val sampleEvent =
     Event(

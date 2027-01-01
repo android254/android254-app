@@ -31,6 +31,7 @@ import ke.kotlinke.android254.core.platform.calendar.CalendarService
 import ke.kotlinke.android254.core.platform.share.ShareService
 import ke.kotlinke.android254.core.ui.mvi.Android254ViewModel
 import ke.kotlinke.android254.feature.events.impl.detail.eventShareText
+import ke.kotlinke.android254.feature.events.impl.detail.inPersonVenue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -78,9 +79,11 @@ class EventDetailViewModel(
     private val checkedIn = MutableStateFlow<Int?>(null)
     private val roleAttempts = MutableStateFlow(0)
     private val countAttempts = MutableStateFlow(0)
+    private val agendaAttempts = MutableStateFlow(0)
     private var organiserId: MemberId? = null
     private var roleFailed = false
     private var countFailed = false
+    private var agendaRead = false
     private var promotionPending = false
     private var refreshQueued = false
     private var actionSequence = 0L
@@ -193,13 +196,15 @@ class EventDetailViewModel(
                 }
         }
         viewModelScope.launch {
-            request
+            combine(request, agendaAttempts) { current, _ -> current }
                 .flatMapLatest { current ->
                     eventRepository
                         .observeSessions(current.eventId)
                         .catch { emit(emptyList()) }
-                        .onStart { visibleSessions.value = emptyList() }
-                        .map { current.eventId to it }
+                        .onStart {
+                            visibleSessions.value = emptyList()
+                            agendaRead = false
+                        }.map { current.eventId to it }
                 }.collect { (eventId, sessions) ->
                     val current = request.value.eventId
                     if (eventId != current) {
@@ -207,9 +212,10 @@ class EventDetailViewModel(
                     }
                     val sorted = sessions.sortedBy { it.startsAt }
                     visibleSessions.value = sorted
+                    agendaRead = true
                     val content = state.value as? EventDetailUiState.Content
                     if (content != null && content.event.id == current) {
-                        setState { content.copy(sessions = sorted, liveSessionId = liveSessionId(content.event)) }
+                        setState { content.copy(sessions = sorted, liveSessionId = liveSessionId(content.event), agenda = agendaFor(content.event, content)) }
                     }
                 }
         }
@@ -261,9 +267,16 @@ class EventDetailViewModel(
                 }
             }
 
-            EventDetailEvent.CheckStatusClicked -> {
-                if (!closeActionsIfEnded()) {
-                    viewModelScope.launch { reconcileUnknown() }
+            EventDetailEvent.MapClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                inPersonVenue(current.event.location)?.mapUrl?.let { sendEffect(EventDetailEffect.OpenMap(it)) }
+            }
+
+            EventDetailEvent.AgendaRetryClicked -> {
+                val current = state.value as? EventDetailUiState.Content ?: return
+                if (current.agenda == AgendaStatus.Failed) {
+                    updateContent { copy(agenda = AgendaStatus.Retrying) }
+                    agendaAttempts.value += 1
                 }
             }
 
@@ -349,7 +362,6 @@ class EventDetailViewModel(
                     cancelDialog = old?.cancelDialog == true && !ended,
                     confirmationSheet = old?.confirmationSheet == true && !ended,
                     unresolved = old?.unresolved ?: false,
-                    unresolvedAction = old?.unresolvedAction,
                     actionError = old?.actionError ?: false,
                     refreshing = old?.refreshing ?: false,
                     checkIn = checkInFor(event),
@@ -358,12 +370,23 @@ class EventDetailViewModel(
                     roleKnown = isOrganiser.value != null,
                     canManage = canManage(event),
                     liveSessionId = liveSessionId(event),
+                    agenda = agendaFor(event, old),
                 )
             }
 
             is EventLocation.Online -> {
                 EventDetailUiState.UnsupportedOnline
             }
+        }
+
+    private fun agendaFor(
+        event: Event,
+        old: EventDetailUiState.Content?,
+    ): AgendaStatus =
+        when {
+            visibleSessions.value.isNotEmpty() || event.sessionCount == 0 -> AgendaStatus.Ready
+            agendaRead -> AgendaStatus.Failed
+            else -> old?.agenda ?: AgendaStatus.Ready
         }
 
     private fun canManage(event: Event): Boolean = organiserId != null && (event.organisers.isEmpty() || event.organisers.any { it.id == organiserId })
@@ -433,7 +456,7 @@ class EventDetailViewModel(
                     }
                 }
             if (result == null) {
-                updateContent { copy(checkingStatus = true, unresolvedAction = action) }
+                updateContent { copy(checkingStatus = true) }
                 reconcileStatus(action)
             } else {
                 var eventCancellationReported = false
@@ -459,16 +482,6 @@ class EventDetailViewModel(
             }
             finishWrite()
         }
-    }
-
-    private suspend fun reconcileUnknown() {
-        val current = state.value as? EventDetailUiState.Content ?: return
-        if (isOrganiser.value != false || !current.unresolved || current.checkingStatus || current.pendingAction != null) {
-            return
-        }
-        updateContent { copy(checkingStatus = true, unresolved = false) }
-        reconcileStatus(current.unresolvedAction ?: PendingAction.Rsvp)
-        finishWrite()
     }
 
     private suspend fun reconcileStatus(action: PendingAction) {
@@ -511,7 +524,6 @@ class EventDetailViewModel(
                 pendingAction = null,
                 checkingStatus = false,
                 unresolved = false,
-                unresolvedAction = null,
                 actionError = actionError,
                 confirmationSheet = status == RsvpStatus.Going && newRsvp,
             ).rechecked()
@@ -613,7 +625,7 @@ class EventDetailViewModel(
                 if (confirmedWriteSequence == startingWriteSequence) {
                     notifyIfPromoted(it)
                     visibleRsvp.value = it
-                    updateContent { copy(rsvp = it.status, unresolved = false, unresolvedAction = null) }
+                    updateContent { copy(rsvp = it.status, unresolved = false) }
                 }
             }
             updateContent { copy(refreshing = false).rechecked() }

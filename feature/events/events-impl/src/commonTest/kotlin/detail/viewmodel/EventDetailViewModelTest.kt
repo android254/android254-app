@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -634,10 +635,6 @@ class EventDetailViewModelTest {
             val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
             assertEquals(false, content.checkingStatus)
             assertEquals(true, content.unresolved)
-            assertEquals(emptyList<EventDetailEffect>(), effects)
-
-            viewModel.onEvent(EventDetailEvent.CheckStatusClicked)
-            runCurrent()
             assertEquals(emptyList<EventDetailEffect>(), effects)
         }
 
@@ -1356,6 +1353,77 @@ class EventDetailViewModelTest {
 
             assertEquals(listOf("${Fixtures.meetup.title} · Sat, 23 Jan 2027, 9:00 AM EAT · Westlands Tech Hub · Android254"), share.shared)
         }
+
+    @Test
+    fun `tapping the venue opens its map`() =
+        runTest {
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.OpenMap("https://maps.example.com/westlands-tech-hub")), effectsOfMapClick(Fixtures.meetup))
+        }
+
+    @Test
+    fun `a venue with no map link opens nothing`() =
+        runTest {
+            val noMap = Fixtures.meetup.copy(location = EventLocation.InPerson(Fixtures.techHub.copy(mapUrl = null)))
+            assertEquals(emptyList<EventDetailEffect>(), effectsOfMapClick(noMap))
+        }
+
+    private fun TestScope.effectsOfMapClick(event: Event): List<EventDetailEffect> {
+        val viewModel = viewModel(FakeEventRepository(events = listOf(event)), event.id)
+        val effects = mutableListOf<EventDetailEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+        runCurrent()
+        viewModel.onEvent(EventDetailEvent.MapClicked)
+        runCurrent()
+        return effects
+    }
+
+    @Test
+    fun `an agenda that can't load says so and trying again loads it`() =
+        runTest {
+            val events = FlakyAgendaRepository()
+            val viewModel = viewModel(events, Fixtures.meetup.id)
+            runCurrent()
+            assertEquals(AgendaStatus.Failed, assertIs<EventDetailUiState.Content>(viewModel.state.value).agenda)
+
+            viewModel.onEvent(EventDetailEvent.AgendaRetryClicked)
+            runCurrent()
+            assertEquals(AgendaStatus.Retrying, assertIs<EventDetailUiState.Content>(viewModel.state.value).agenda)
+            advanceTimeBy(1_001)
+            runCurrent()
+            assertEquals(AgendaStatus.Failed, assertIs<EventDetailUiState.Content>(viewModel.state.value).agenda)
+
+            events.sessions = Fixtures.meetupSessions
+            viewModel.onEvent(EventDetailEvent.AgendaRetryClicked)
+            advanceTimeBy(1_001)
+            runCurrent()
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertEquals(AgendaStatus.Ready, content.agenda)
+            assertEquals(Fixtures.meetupSessions.map { it.id }.toSet(), content.sessions.map { it.id }.toSet())
+        }
+
+    @Test
+    fun `an event with no sessions planned shows no agenda error`() =
+        runTest {
+            val viewModel = viewModel(FakeEventRepository(events = listOf(Fixtures.openEvent)), Fixtures.openEvent.id)
+            runCurrent()
+
+            assertEquals(AgendaStatus.Ready, assertIs<EventDetailUiState.Content>(viewModel.state.value).agenda)
+        }
+
+    private class FlakyAgendaRepository(
+        private val events: EventRepository = FakeEventRepository(),
+    ) : EventRepository by events {
+        var sessions = emptyList<Session>()
+        private var reads = 0
+
+        override fun observeSessions(eventId: EventId): Flow<List<Session>> =
+            flow {
+                if (reads++ > 0) {
+                    delay(1.seconds)
+                }
+                emit(sessions)
+            }
+    }
 
     private class SwitchableMemberRepository(
         private val delegate: MemberRepository,
