@@ -64,9 +64,9 @@ internal fun EventDetailRoute(eventId: String) {
     val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
 
-    val isOnline = (state as? EventDetailUiState.Content)?.isOnline == true
+    val isOnline = (state as? EventDetailUiState.Content)?.isOnline
     val signInBody =
-        if (isOnline) {
+        if (isOnline == true) {
             Android254Strings.EventDetailOnlineSignInBody
         } else {
             Android254Strings.EventDetailSignInBody
@@ -137,8 +137,8 @@ internal fun EventDetailRoute(eventId: String) {
                     ToastMessage(
                         message = waitlistPromotedMessage,
                         tone = ToastTone.Celebrate,
-                        actionLabel = viewTicketLabel.takeUnless { isOnline },
-                        onAction = openTicket.takeUnless { isOnline },
+                        actionLabel = viewTicketLabel.takeIf { isOnline == false },
+                        onAction = openTicket.takeIf { isOnline == false },
                     ),
                 )
             }

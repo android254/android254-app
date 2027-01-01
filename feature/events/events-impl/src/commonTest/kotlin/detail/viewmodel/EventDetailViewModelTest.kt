@@ -200,7 +200,7 @@ class EventDetailViewModelTest {
         }
 
     @Test
-    fun `the link to an online event is gone once it ends, even on a page left open`() =
+    fun `tapping join after an online event ends opens nothing`() =
         runTest {
             var now = Fixtures.onlineEvent.endsAt - 1.minutes
             val viewModel = onlineGoingViewModel(Fixtures.onlineEvent) { now }
@@ -215,6 +215,25 @@ class EventDetailViewModelTest {
 
             assertNull(assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
             assertEquals(emptyList(), effects.filterIsInstance<EventDetailEffect.OpenLink>())
+        }
+
+    @Test
+    fun `the link to an online event goes when it ends on a page left open`() =
+        runTest {
+            var now = Fixtures.onlineEvent.endsAt - 1.minutes
+            val viewModel = onlineGoingViewModel(Fixtures.onlineEvent) { now }
+            viewModel.onEvent(EventDetailEvent.Resumed)
+            runCurrent()
+            assertEquals(JOIN_LINK, assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+
+            now = Fixtures.onlineEvent.endsAt + 1.minutes
+            advanceTimeBy(11.seconds)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertNull(content.joinUrl)
+            assertTrue(content.hasEnded)
+            viewModel.onEvent(EventDetailEvent.Paused)
         }
 
     @Test

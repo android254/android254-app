@@ -49,7 +49,7 @@ data class EventDto(
 
 /**
  * Where an event happens. The `type` discriminator picks the case: `IN_PERSON` carries a [InPerson.venue], and
- * `ONLINE` carries a [Online.joinUrl].
+ * `ONLINE` carries a [Online.joinUrl] when the viewer may see it.
  */
 @Serializable
 sealed interface EventLocationDto {

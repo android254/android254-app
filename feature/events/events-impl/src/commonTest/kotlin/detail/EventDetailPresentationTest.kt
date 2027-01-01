@@ -9,7 +9,9 @@ import ke.kotlinke.android254.core.ui.components.StatTileTone
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class EventDetailPresentationTest {
     @Test
@@ -63,6 +65,23 @@ class EventDetailPresentationTest {
         assertEquals(OnlineHint.LinkMissing, onlineHint(noLink.copy(isOrganiser = true)))
         assertNull(onlineHint(online.copy(hasEnded = true)))
         assertNull(onlineHint(EventDetailUiState.Content(Fixtures.meetup)))
+    }
+
+    @Test
+    fun `an online event shows its seats only when it has a limit`() {
+        val limited = EventDetailUiState.Content(Fixtures.onlineEvent.copy(capacity = 12))
+
+        assertFalse(EventDetailUiState.Content(Fixtures.onlineEvent).showsSeats)
+        assertTrue(limited.showsSeats)
+        assertTrue(EventDetailUiState.Content(Fixtures.meetup.copy(capacity = null)).showsSeats)
+    }
+
+    @Test
+    fun `a waitlisted viewer of an online event gets no link and no hint`() {
+        val waitlisted = EventDetailUiState.Content(Fixtures.onlineEvent.copy(capacity = 12), rsvp = RsvpStatus.Waitlisted(1))
+
+        assertNull(waitlisted.joinUrl)
+        assertNull(onlineHint(waitlisted))
     }
 
     @Test

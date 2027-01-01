@@ -8,7 +8,7 @@ import kotlin.time.Instant
 /**
  * A cached event, mirroring the domain `Event`.
  *
- * The domain's `EventLocation` is flattened into [venueId] (in person) or [joinUrl] (online). The attendee list is
+ * The domain's `EventLocation` is flattened into [venueId] and [joinUrl]: an event without a venue is online. The attendee list is
  * stored as [attendeeCount] and its previews as [EventAttendeeCrossRef] rows. Sponsors are stored as [EventSponsorCrossRef]
  * rows.
  *

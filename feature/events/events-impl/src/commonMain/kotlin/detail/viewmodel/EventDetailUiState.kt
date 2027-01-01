@@ -36,6 +36,7 @@ sealed interface EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
         val isOnline: Boolean get() = event.location is EventLocation.Online
+        val showsSeats: Boolean get() = !isOnline || event.capacity != null
         val joinUrl: String?
             get() =
                 (event.location as? EventLocation.Online)

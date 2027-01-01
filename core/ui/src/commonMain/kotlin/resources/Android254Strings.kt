@@ -62,7 +62,6 @@ object Android254Strings {
     val EventDetailJoinWaitlist: StringResource get() = Res.string.event_detail_join_waitlist
     val EventDetailInPerson: StringResource get() = Res.string.event_detail_in_person
     val EventDetailOnline: StringResource get() = Res.string.event_detail_online
-    val EventDetailOnlinePlace: StringResource get() = Res.string.event_detail_online_place
     val EventDetailOnlineRsvpFirst: StringResource get() = Res.string.event_detail_online_rsvp_first
     val EventDetailOnlineLinkMissing: StringResource get() = Res.string.event_detail_online_link_missing
     val EventDetailOnlineJoin: StringResource get() = Res.string.event_detail_online_join

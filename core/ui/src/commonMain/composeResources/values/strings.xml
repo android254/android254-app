@@ -55,7 +55,6 @@
     <string name="event_detail_join_waitlist">Join the waitlist</string>
     <string name="event_detail_in_person">MEETUP · IN PERSON</string>
     <string name="event_detail_online">MEETUP · ONLINE</string>
-    <string name="event_detail_online_place">Online</string>
     <string name="event_detail_online_rsvp_first">RSVP to get the link to join</string>
     <string name="event_detail_online_link_missing">Pull to refresh to get the link to join</string>
     <string name="event_detail_online_join">Join online</string>

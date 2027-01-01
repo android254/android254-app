@@ -279,7 +279,7 @@ private fun EventDetailBody(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-                if (!state.isOnline) {
+                if (state.showsSeats) {
                     Text(
                         stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
                         style = Android254Theme.monoTypography.overline,
@@ -295,7 +295,7 @@ private fun EventDetailBody(
                             Android254Strings.EventDetailGoing
                         }
                     StatTile(stats.going, stringResource(goingLabel), tileModifier, StatTileTone.Primary)
-                    if (!over && !state.isOnline) {
+                    if (!over && state.showsSeats) {
                         StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
                     }
                     StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
@@ -385,7 +385,7 @@ private fun EventDetailBody(
             body =
                 when {
                     state.rsvp is RsvpStatus.Waitlisted -> stringResource(Android254Strings.EventDetailCancelWaitlistBody)
-                    state.isOnline -> stringResource(Android254Strings.EventDetailOnlineCancelBody)
+                    !state.showsSeats -> stringResource(Android254Strings.EventDetailOnlineCancelBody)
                     else -> stringResource(Android254Strings.EventDetailCancelBody)
                 },
             confirmLabel = stringResource(Android254Strings.EventDetailConfirmCancel),
@@ -405,7 +405,7 @@ private fun EventOnlinePlace(hint: OnlineHint?) {
     Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
         ListItemIcon(Android254Icons.Link)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
-            Text(stringResource(Android254Strings.EventDetailOnlinePlace), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(Android254Strings.EventsOnline), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             if (hint != null) {
                 val text =
                     when (hint) {
@@ -940,6 +940,9 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, rsvp = RsvpStatus.Going, cancelDialog = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(location = EventLocation.Online(null)), sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, isOrganiser = true, canManage = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(capacity = 140), sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(capacity = 140), sampleSessions, rsvp = RsvpStatus.Waitlisted(2))),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, rsvp = RsvpStatus.Going, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Closed, checkedIn = 120), isOrganiser = true, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, hasEnded = true)),

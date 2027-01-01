@@ -227,7 +227,7 @@ class EventDetailViewModel(
                         coroutineScope {
                             launch { eventRepository.keepRefreshing(eventId) }
                             while (true) {
-                                updateContent { copy(liveSessionId = liveSessionId(event)) }
+                                updateContent { copy(liveSessionId = liveSessionId(event)).rechecked() }
                                 delay(LIVE_CHECK)
                             }
                         }
