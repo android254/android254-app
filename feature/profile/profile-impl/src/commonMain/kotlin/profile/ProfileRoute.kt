@@ -3,6 +3,7 @@ package ke.kotlinke.android254.feature.profile.impl.profile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import ke.kotlinke.android254.core.navigation.LocalHasUnreadNotifications
@@ -33,6 +34,10 @@ internal fun ProfileRoute() {
     val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
     val signOutFailedMessage = stringResource(Android254Strings.ProfileSignOutFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(ProfileEvent.Shown)
+        onPauseOrDispose { viewModel.onEvent(ProfileEvent.Hidden) }
+    }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is ProfileEffect.Navigate -> {

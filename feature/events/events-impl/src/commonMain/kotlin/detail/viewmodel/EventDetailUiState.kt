@@ -102,4 +102,6 @@ sealed interface EventDetailEffect {
     data object OpenManage : EventDetailEffect
 
     data object AskForNotifications : EventDetailEffect
+
+    data object SignInToRsvp : EventDetailEffect
 }

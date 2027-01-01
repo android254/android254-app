@@ -91,6 +91,10 @@ enum class ProfileMessage {
 }
 
 sealed interface ProfileEvent {
+    data object Shown : ProfileEvent
+
+    data object Hidden : ProfileEvent
+
     data object RetryClicked : ProfileEvent
 
     data object EditProfileClicked : ProfileEvent

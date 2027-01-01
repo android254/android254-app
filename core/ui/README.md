@@ -1576,15 +1576,16 @@ An option card for a choice, such as a talk format, a speaking experience or a t
 
 ### ConfirmDialog
 
-A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388), in `components/ConfirmDialog.kt`. It is `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive = false, modifier)`.
+A modal that asks the user to confirm an action (Figma: AlertDialog, 440:46388), in `components/ConfirmDialog.kt`. It is `ConfirmDialog(title, body, confirmLabel, dismissLabel, onConfirm, onDismiss, destructive = false, modifier, icon = null)`.
 
 - **Use when** an action needs a yes or no before it runs, such as leaving a panel. Keep the copy short. Name both actions with what they do ("Leave panel", "Stay on panel"), not "Yes" and "No".
 - **Destructive:** `destructive = true` draws the confirm label in the error colour, for an action that can't be undone. The dismiss label is always primary.
+- **Icon:** `icon` is for asking the user to do something first, such as signing in to RSVP (Figma: Event detail / Notification ask, `2621:23859`). It sits in a `primaryContainer` circle (`sizes.dialogIconTile`) above a centred title and body, and the confirm becomes a filled `Button`. With `destructive` the confirm stays a text button.
 - **Layout:** a Dialog window with the scrim, and a surfaceContainerHigh card with the card shape (24dp) and `spacing.space24` padding. The title is `headlineSmall` in onSurface, the body is `bodyMedium` in onSurfaceVariant, and the parts are separated by `spacing.space16`. The two text buttons (`ButtonStyle.Text`) sit at the end, `spacing.inlineGap` apart, with the dismiss first. When they don't fit on one line, such as at 200% font, the confirm moves below the dismiss.
 - **Dismiss:** `onDismiss` runs for the dismiss button, the back gesture and a tap outside the card.
 - **Accessibility:** the title is a heading and the dialog's pane title, so TalkBack announces it when the dialog opens.
 - **Content:** `ConfirmDialogContent` is the stateless card without the window. Previews render it, since a Dialog window doesn't show in a preview.
-- **Previews:** `ConfirmDialogPreview` (`ConfirmDialogPreviewProvider`) covers a destructive and a non-destructive confirm.
+- **Previews:** `ConfirmDialogPreview` (`ConfirmDialogPreviewProvider`) covers a destructive confirm, a non-destructive one and one with an icon.
 
 ### Menu
 

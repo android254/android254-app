@@ -6,16 +6,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.navigation.LocalNavigator
 import ke.kotlinke.android254.core.platform.permission.NotificationPermissionStatus
 import ke.kotlinke.android254.core.platform.permission.rememberNotificationPermission
+import ke.kotlinke.android254.core.ui.components.ConfirmDialog
 import ke.kotlinke.android254.core.ui.components.ToastTone
 import ke.kotlinke.android254.core.ui.effects.CollectEffects
 import ke.kotlinke.android254.core.ui.effects.ToastMessage
 import ke.kotlinke.android254.core.ui.effects.rememberToastController
+import ke.kotlinke.android254.core.ui.resources.Android254Icons
 import ke.kotlinke.android254.core.ui.resources.Android254Strings
 import ke.kotlinke.android254.feature.checkin.api.CheckInKey
 import ke.kotlinke.android254.feature.events.api.SessionDetailKey
@@ -26,6 +29,9 @@ import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUi
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailViewModel
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventUpdatesEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventUpdatesViewModel
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.RsvpSignInEffect
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.RsvpSignInEvent
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.RsvpSignInViewModel
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsEffect
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsEvent
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.SavedSessionsViewModel
@@ -43,7 +49,10 @@ internal fun EventDetailRoute(eventId: String) {
     val updates by updatesViewModel.state.collectAsStateWithLifecycle()
     val savedSessionsViewModel: SavedSessionsViewModel = koinViewModel()
     val savedSessions by savedSessionsViewModel.state.collectAsStateWithLifecycle()
+    val signInViewModel: RsvpSignInViewModel = koinViewModel()
+    val signIn by signInViewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
+    val uriHandler = LocalUriHandler.current
     val toasts = rememberToastController()
     val notificationPermission = rememberNotificationPermission()
     var celebrationActionId by remember { mutableLongStateOf(0L) }
@@ -52,6 +61,8 @@ internal fun EventDetailRoute(eventId: String) {
     val waitlistPromotedMessage = stringResource(Android254Strings.EventDetailWaitlistPromoted)
     val viewTicketLabel = stringResource(Android254Strings.EventDetailViewTicket)
     val saveFailedMessage = stringResource(Android254Strings.SessionDetailToastSaveFailed)
+    val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
+    val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
 
     LaunchedEffect(id) { viewModel.onEvent(EventDetailEvent.EventChanged(id)) }
     LifecycleResumeEffect(viewModel) {
@@ -61,6 +72,10 @@ internal fun EventDetailRoute(eventId: String) {
     LifecycleResumeEffect(updatesViewModel, (state as? EventDetailUiState.Content)?.rsvp) {
         updatesViewModel.onEvent(EventUpdatesEvent.Shown)
         onPauseOrDispose { updatesViewModel.onEvent(EventUpdatesEvent.Hidden) }
+    }
+    LifecycleResumeEffect(signInViewModel) {
+        signInViewModel.onEvent(RsvpSignInEvent.Shown)
+        onPauseOrDispose { signInViewModel.onEvent(RsvpSignInEvent.Hidden) }
     }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -91,6 +106,10 @@ internal fun EventDetailRoute(eventId: String) {
                 }
             }
 
+            EventDetailEffect.SignInToRsvp -> {
+                signInViewModel.onEvent(RsvpSignInEvent.SignInNeeded)
+            }
+
             EventDetailEffect.WaitlistPromoted -> {
                 toasts.show(
                     ToastMessage(
@@ -110,6 +129,23 @@ internal fun EventDetailRoute(eventId: String) {
         }
     }
 
+    CollectEffects(signInViewModel.effects) { effect ->
+        when (effect) {
+            is RsvpSignInEffect.OpenSignIn -> {
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    uriHandler.openUri(effect.url)
+                } catch (_: Exception) {
+                    toasts.show(ToastMessage(openLinkFailedMessage, tone = ToastTone.Error))
+                }
+            }
+
+            RsvpSignInEffect.SignInFailed -> {
+                toasts.show(ToastMessage(signInFailedMessage, tone = ToastTone.Error))
+            }
+        }
+    }
+
     EventDetailContent(
         state = state,
         onBack = { navigator.goBack() },
@@ -122,4 +158,15 @@ internal fun EventDetailRoute(eventId: String) {
         onSaveSession = { savedSessionsViewModel.onEvent(SavedSessionsEvent.SaveToggled(it)) },
         celebrationActionId = celebrationActionId.takeIf { it > 0L },
     )
+    if (signIn.asking) {
+        ConfirmDialog(
+            title = stringResource(Android254Strings.EventDetailSignInTitle),
+            body = stringResource(Android254Strings.EventDetailSignInBody),
+            confirmLabel = stringResource(Android254Strings.EventDetailSignInAction),
+            dismissLabel = stringResource(Android254Strings.EventDetailSignInNotNow),
+            onConfirm = { signInViewModel.onEvent(RsvpSignInEvent.SignInClicked) },
+            onDismiss = { signInViewModel.onEvent(RsvpSignInEvent.Dismissed) },
+            icon = Android254Icons.BrandGithub,
+        )
+    }
 }
