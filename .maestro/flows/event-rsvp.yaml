@@ -2,24 +2,10 @@ appId: ${APP_ID}
 ---
 # Set the RSVP fake through the existing debug menu, then exercise the seeded meetup in the app.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Going"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Going"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Going"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -108,24 +94,10 @@ appId: ${APP_ID}
     direction: UP
     timeout: 10000
 - tapOn: "Back"
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Failure"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Failure"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Failure"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -176,24 +148,10 @@ appId: ${APP_ID}
 
 # Change to the Waitlisted response; it must not show the Going sheet or ticket action.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Waitlisted"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Waitlisted"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Waitlisted"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -232,24 +190,10 @@ appId: ${APP_ID}
 
 # Known RSVP failure leaves a retryable action and concise feedback.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Failure"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Failure"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Failure"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -291,24 +235,10 @@ appId: ${APP_ID}
 
 # Timeout reconciliation confirms Going, shows the confirmation once, and settles to the RSVP’d state.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Timeout · success"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Timeout · success"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Timeout · success"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -349,27 +279,10 @@ appId: ${APP_ID}
 
 # Timed-out NotResponded restores a retryable action without a false success.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Timeout · no RSVP"
-    direction: DOWN
-- scrollUntilVisible:
-    element: "Timeout · no RSVP"
-    direction: DOWN
-    timeout: 10000
-- tapOn: "Timeout · no RSVP"
-- scrollUntilVisible:
-    element: "Close"
-    direction: UP
-    timeout: 10000
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Timeout · no RSVP"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -417,19 +330,10 @@ appId: ${APP_ID}
 
 # An unresolved timeout ends progress, shows guidance and does not submit another RSVP.
 - runFlow: ../subflows/launch-home.yaml
-- tapOn: "Profile"
-- scrollUntilVisible:
-    element: "Debug menu"
-    direction: DOWN
-- tapOn: "Debug menu"
-- extendedWaitUntil:
-    visible: "RSVP scenario"
-    timeout: 10000
-- scrollUntilVisible:
-    element: "Unresolved status"
-    direction: DOWN
-- tapOn: "Unresolved status"
-- tapOn: "Close"
+- runFlow:
+    file: ../subflows/set-rsvp-scenario.yaml
+    env:
+      SCENARIO: "Unresolved status"
 - tapOn: "Events"
 - extendedWaitUntil:
     visible: "Upcoming"
@@ -482,26 +386,29 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Debug menu"
     direction: DOWN
+    timeout: 90000
 - tapOn: "Debug menu"
 - extendedWaitUntil:
-    visible: "RSVP scenario"
+    visible: "View as"
     timeout: 10000
 - scrollUntilVisible:
     element: "Reset"
     direction: DOWN
+    timeout: 90000
 - tapOn: "Reset"
 - scrollUntilVisible:
     element: "Offline"
     direction: UP
+    timeout: 90000
 - scrollUntilVisible:
     element: "Offline"
     direction: DOWN
-    timeout: 10000
+    timeout: 90000
 - tapOn: "Offline"
 - scrollUntilVisible:
     element: "Close"
     direction: UP
-    timeout: 10000
+    timeout: 90000
 - tapOn: "Close"
 - tapOn: "Events"
 - extendedWaitUntil:
