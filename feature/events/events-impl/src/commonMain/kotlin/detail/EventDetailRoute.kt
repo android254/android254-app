@@ -64,6 +64,14 @@ internal fun EventDetailRoute(eventId: String) {
     val signInFailedMessage = stringResource(Android254Strings.ProfileSignInFailed)
     val openLinkFailedMessage = stringResource(Android254Strings.ProfileOpenLinkFailed)
 
+    val isOnline = (state as? EventDetailUiState.Content)?.isOnline == true
+    val signInBody =
+        if (isOnline) {
+            Android254Strings.EventDetailOnlineSignInBody
+        } else {
+            Android254Strings.EventDetailSignInBody
+        }
+
     @Suppress("TooGenericExceptionCaught")
     fun openLink(url: String) {
         try {
@@ -119,17 +127,18 @@ internal fun EventDetailRoute(eventId: String) {
                 signInViewModel.onEvent(RsvpSignInEvent.SignInNeeded)
             }
 
-            is EventDetailEffect.OpenMap -> {
+            is EventDetailEffect.OpenLink -> {
                 openLink(effect.url)
             }
 
             EventDetailEffect.WaitlistPromoted -> {
+                val openTicket = { navigator.push(TicketKey(id.value)) }
                 toasts.show(
                     ToastMessage(
                         message = waitlistPromotedMessage,
                         tone = ToastTone.Celebrate,
-                        actionLabel = viewTicketLabel,
-                        onAction = { navigator.push(TicketKey(id.value)) },
+                        actionLabel = viewTicketLabel.takeUnless { isOnline },
+                        onAction = openTicket.takeUnless { isOnline },
                     ),
                 )
             }
@@ -169,7 +178,7 @@ internal fun EventDetailRoute(eventId: String) {
     if (signIn.asking) {
         ConfirmDialog(
             title = stringResource(Android254Strings.EventDetailSignInTitle),
-            body = stringResource(Android254Strings.EventDetailSignInBody),
+            body = stringResource(signInBody),
             confirmLabel = stringResource(Android254Strings.EventDetailSignInAction),
             dismissLabel = stringResource(Android254Strings.EventDetailSignInNotNow),
             onConfirm = { signInViewModel.onEvent(RsvpSignInEvent.SignInClicked) },

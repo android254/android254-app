@@ -176,11 +176,10 @@ private fun SessionTopicEntry.toDomain(): Topic = Topic(id = TopicId(topicId), n
 
 private fun EventWithDetails.location(): EventLocation {
     val venue = venue
-    val joinUrl = event.joinUrl
     return when {
         venue != null -> EventLocation.InPerson(venue.toDomain().copy(wifi = wifiInfo(event.wifiNetwork, event.wifiPassword)))
-        joinUrl != null -> EventLocation.Online(joinUrl)
-        else -> error("Event ${event.id} has neither a venue nor a join link")
+        event.venueId == null -> EventLocation.Online(event.joinUrl)
+        else -> error("Event ${event.id} has lost its venue ${event.venueId}")
     }
 }
 

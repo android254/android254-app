@@ -183,6 +183,21 @@ class EventMappersTest : RobolectricTests() {
         }
 
     @Test
+    fun onlineEventWithNoJoinLinkReadsBackAsOnline() =
+        runTest {
+            eventDao.upsertEvent(eventDto(id = "evt_2702", location = EventLocationDto.Online(), goingCount = 0, sponsors = emptyList()).toGraph())
+
+            assertEquals(
+                EventLocation.Online(joinUrl = null),
+                eventDao
+                    .observeEvent("evt_2702")
+                    .first()!!
+                    .toDomain()
+                    .location,
+            )
+        }
+
+    @Test
     fun topicsAndOrganisersReadBackWithTheEvent() =
         runTest {
             val dto =

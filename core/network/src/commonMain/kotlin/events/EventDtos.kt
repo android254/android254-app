@@ -67,12 +67,12 @@ sealed interface EventLocationDto {
     /**
      * An event held online.
      *
-     * @property joinUrl the link members use to join.
+     * @property joinUrl the link members use to join, or null when the viewer may not see it.
      */
     @Serializable
     @SerialName("ONLINE")
     data class Online(
-        val joinUrl: String,
+        val joinUrl: String? = null,
     ) : EventLocationDto
 }
 

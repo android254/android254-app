@@ -70,6 +70,9 @@ abstract class EventDao {
     @Query("UPDATE events SET wifiNetwork = NULL, wifiPassword = NULL")
     abstract suspend fun clearWifi()
 
+    @Query("UPDATE events SET joinUrl = NULL")
+    abstract suspend fun clearJoinLinks()
+
     /** Deletes the event with [id]. Its sponsor, attendee and chapter list links are removed with it. */
     @Query("DELETE FROM events WHERE id = :id")
     abstract suspend fun deleteEvent(id: String)

@@ -195,6 +195,21 @@ class ViewerDataCleanerImplTest : RobolectricTests() {
             assertNull(assertNotNull(database.venueDao().observe(venueId).first()).wifiPassword)
         }
 
+    @Test
+    fun clearingForgetsTheJoinLinkAndKeepsTheEvent() =
+        runTest {
+            val inPerson = Json { ignoreUnknownKeys = true }.decodeFromString<EventDto>(IN_PERSON_EVENT_JSON)
+            val event = inPerson.copy(location = EventLocationDto.Online(joinUrl = "https://meet.example.com/clinic"))
+            database.eventDao().upsertEvent(event.toGraph())
+            assertEquals(EventLocation.Online("https://meet.example.com/clinic"), savedLocation(event.id))
+
+            cleaner.clear()
+
+            assertEquals(EventLocation.Online(joinUrl = null), savedLocation(event.id))
+        }
+
+    private suspend fun savedLocation(eventId: String): EventLocation = assertNotNull(database.eventDao().observeEvent(eventId).first()).toDomain().location
+
     private suspend fun savedWifi(eventId: String): WifiInfo? {
         val event = assertNotNull(database.eventDao().observeEvent(eventId).first()).toDomain()
         return assertIs<EventLocation.InPerson>(event.location).venue.wifi

@@ -54,6 +54,14 @@
     <string name="event_detail_status_full">Full · Waitlist open</string>
     <string name="event_detail_join_waitlist">Join the waitlist</string>
     <string name="event_detail_in_person">MEETUP · IN PERSON</string>
+    <string name="event_detail_online">MEETUP · ONLINE</string>
+    <string name="event_detail_online_place">Online</string>
+    <string name="event_detail_online_rsvp_first">RSVP to get the link to join</string>
+    <string name="event_detail_online_link_missing">Pull to refresh to get the link to join</string>
+    <string name="event_detail_online_join">Join online</string>
+    <string name="event_detail_online_cancel_body">You’ll need to RSVP again to get the link to join.</string>
+    <string name="event_detail_online_sign_in_body">Use your GitHub account so we can save your RSVP and give you the link to join.</string>
+    <string name="event_detail_online_confirmation_body">See you online on %1$s at %2$s. We’ll remind you the day before.</string>
     <string name="event_detail_capacity">%1$d CAPACITY</string>
     <string name="event_detail_open_capacity">OPEN CAPACITY</string>
     <string name="event_detail_going">Going</string>
@@ -120,7 +128,6 @@
     <string name="event_detail_error_body">Check your connection, or try again in a little while. If you’ve RSVP’d, your seat is still saved.</string>
     <string name="event_detail_try_again">Try again</string>
     <string name="event_detail_loading">Loading event details</string>
-    <string name="event_detail_online_unsupported">Online event details aren’t available yet.</string>
     <string name="event_detail_share_label">Share event</string>
     <string name="event_detail_talk_details">View talk details</string>
     <string name="debug_menu_rsvp_scenario">RSVP scenario</string>

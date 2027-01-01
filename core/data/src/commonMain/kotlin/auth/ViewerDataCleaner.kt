@@ -50,6 +50,7 @@ internal class ViewerDataCleanerImpl(
             talkSubmissionDao.clearMine()
             memberActivityDao.clearMine()
             eventDao.clearWifi()
+            eventDao.clearJoinLinks()
             venueDao.clearWifi()
             eventUpdateDao.clearMine()
         }

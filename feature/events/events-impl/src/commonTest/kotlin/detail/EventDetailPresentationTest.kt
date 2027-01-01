@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.rules.SeatStatus
 import ke.kotlinke.android254.core.testing.fixtures.Fixtures
 import ke.kotlinke.android254.core.ui.components.StatTileTone
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -49,6 +50,19 @@ class EventDetailPresentationTest {
         val emptyOptionalFields = inPersonVenue(EventLocation.InPerson(Fixtures.techHub.copy(directions = null, wifi = null, mapUrl = null)))
         assertNull(emptyOptionalFields?.mapUrl)
         assertNull(inPersonVenue(Fixtures.onlineEvent.location))
+    }
+
+    @Test
+    fun `an online event says how to get its link until the viewer has it`() {
+        val online = EventDetailUiState.Content(Fixtures.onlineEvent)
+        val noLink = online.copy(event = Fixtures.onlineEvent.copy(location = EventLocation.Online(null)))
+
+        assertEquals(OnlineHint.RsvpFirst, onlineHint(online))
+        assertNull(onlineHint(online.copy(rsvp = RsvpStatus.Going)))
+        assertEquals(OnlineHint.LinkMissing, onlineHint(noLink.copy(rsvp = RsvpStatus.Going)))
+        assertEquals(OnlineHint.LinkMissing, onlineHint(noLink.copy(isOrganiser = true)))
+        assertNull(onlineHint(online.copy(hasEnded = true)))
+        assertNull(onlineHint(EventDetailUiState.Content(Fixtures.meetup)))
     }
 
     @Test

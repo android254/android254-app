@@ -20,7 +20,7 @@ import kotlin.time.Instant
  * @property endsAt when the event ends.
  * @property doorsOpenAt when members can start arriving.
  * @property venueId the venue the event is held at, or null when it is online.
- * @property joinUrl the online join link, or null when the event is in person.
+ * @property joinUrl the online join link, or null when the event is in person or the viewer may not see it.
  * @property capacity the number of seats, or null when there is no limit.
  * @property attendeeCount the event's going count, as saved when the event synced.
  * @property sessionCount the number of sessions in the schedule.

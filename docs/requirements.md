@@ -467,6 +467,10 @@ What the app does today. This file describes current behaviour and is updated as
 - A guest who taps "RSVP for free" or "Join the waitlist" is asked to "Sign in to RSVP", with "Sign in" and "Not now". "Sign in" links GitHub to the guest's account, as on Profile, and a failure shows "Couldn’t sign you in. Try again." A guest never sees the "Your RSVP wasn’t completed" error for this, and pull to refresh shows a guest the "couldn't refresh" toast only when the event itself didn't refresh. GitHub's answer goes to the screen that is showing, Event detail or Profile.
 - Tapping an agenda card on event detail opens its session (`SessionDetailKey`). Breaks don't open. When the event has sessions but none could load and none are cached, the agenda says "Couldn’t load the agenda." with "Try again".
 - Tapping the venue on event detail opens its map link. Without a link, the row has no arrow and doesn't open.
+- Event detail for an online meetup reads "MEETUP · ONLINE", shows "Online" in place of the venue, and only the going and sessions counts. It has no seats, doors, directions, ticket or check-in.
+  - **Join:** members who are going, and organisers, get a filled "Join online" above "Add to calendar", which opens the join link in the browser. It goes when the meetup ends or is cancelled.
+  - **No link:** a member who hasn't RSVP'd sees "RSVP to get the link to join" under "Online". Someone who should have the link but doesn't yet sees "Pull to refresh to get the link to join".
+  - The app accepts an online event without a join link, and forgets saved join links on sign-out.
 - Event detail's Share opens the phone's share sheet with the event's title, date, start time, venue and "Android254". It shows once the event has loaded. An event itself can't be saved yet, so the top bar has no bookmark.
 - "Your ticket" (`TicketKey(eventId)` in `events-api`, screen name Ticket, kept through process death) has Back and a card:
   - "YOUR TICKET · TODAY" on the event day, else "YOUR TICKET · SAT 23 JAN";
