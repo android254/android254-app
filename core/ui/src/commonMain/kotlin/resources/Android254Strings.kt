@@ -61,6 +61,13 @@ object Android254Strings {
     val EventDetailStatusFull: StringResource get() = Res.string.event_detail_status_full
     val EventDetailJoinWaitlist: StringResource get() = Res.string.event_detail_join_waitlist
     val EventDetailInPerson: StringResource get() = Res.string.event_detail_in_person
+    val EventDetailOnline: StringResource get() = Res.string.event_detail_online
+    val EventDetailOnlineRsvpFirst: StringResource get() = Res.string.event_detail_online_rsvp_first
+    val EventDetailOnlineLinkMissing: StringResource get() = Res.string.event_detail_online_link_missing
+    val EventDetailOnlineJoin: StringResource get() = Res.string.event_detail_online_join
+    val EventDetailOnlineCancelBody: StringResource get() = Res.string.event_detail_online_cancel_body
+    val EventDetailOnlineSignInBody: StringResource get() = Res.string.event_detail_online_sign_in_body
+    val EventDetailOnlineConfirmationBody: StringResource get() = Res.string.event_detail_online_confirmation_body
     val EventDetailCapacity: StringResource get() = Res.string.event_detail_capacity
     val EventDetailOpenCapacity: StringResource get() = Res.string.event_detail_open_capacity
     val EventDetailGoing: StringResource get() = Res.string.event_detail_going
@@ -144,7 +151,6 @@ object Android254Strings {
     val EventDetailErrorBody: StringResource get() = Res.string.event_detail_error_body
     val EventDetailTryAgain: StringResource get() = Res.string.event_detail_try_again
     val EventDetailLoading: StringResource get() = Res.string.event_detail_loading
-    val EventDetailOnlineUnsupported: StringResource get() = Res.string.event_detail_online_unsupported
     val EventDetailShareLabel: StringResource get() = Res.string.event_detail_share_label
     val EventDetailTalkDetails: StringResource get() = Res.string.event_detail_talk_details
     val TabCommunity: StringResource get() = Res.string.tab_community

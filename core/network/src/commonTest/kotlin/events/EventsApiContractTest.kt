@@ -1,6 +1,7 @@
 package ke.kotlinke.android254.core.network.events
 
 import io.ktor.client.request.HttpRequestData
+import ke.kotlinke.android254.core.network.NetworkJson
 import ke.kotlinke.android254.core.network.common.ItemsDto
 import ke.kotlinke.android254.core.network.common.PageDto
 import ke.kotlinke.android254.core.network.fixtures.ATTENDEES_PAGE_JSON
@@ -140,6 +141,14 @@ class EventsApiContractTest {
             room = null,
             poll = null,
         )
+
+    @Test
+    fun anOnlineLocationWithoutItsJoinLinkIsRead() {
+        val expected = EventLocationDto.Online(joinUrl = null)
+
+        assertEquals<EventLocationDto>(expected, NetworkJson.decodeFromString(EventLocationDto.serializer(), """{ "type": "ONLINE", "joinUrl": null }"""))
+        assertEquals<EventLocationDto>(expected, NetworkJson.decodeFromString(EventLocationDto.serializer(), """{ "type": "ONLINE" }"""))
+    }
 
     @Test
     fun `GET chapter events decodes an in-person event and sends the cursor and limit`() =

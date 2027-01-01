@@ -15,6 +15,7 @@ import ke.kotlinke.android254.core.domain.time.toEatDateTime
 import ke.kotlinke.android254.core.ui.components.OrganiserCheckInCardState
 import ke.kotlinke.android254.core.ui.components.StatTileTone
 import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventCheckIn
+import ke.kotlinke.android254.feature.events.impl.detail.viewmodel.EventDetailUiState
 import ke.kotlinke.android254.feature.events.impl.month
 import ke.kotlinke.android254.feature.events.impl.weekday
 import kotlinx.datetime.isoDayNumber
@@ -78,6 +79,16 @@ internal fun inPersonVenue(location: EventLocation): EventDetailVenue? =
     when (location) {
         is EventLocation.InPerson -> location.venue.toDetailVenue()
         is EventLocation.Online -> null
+    }
+
+internal enum class OnlineHint { RsvpFirst, LinkMissing }
+
+internal fun onlineHint(state: EventDetailUiState.Content): OnlineHint? =
+    when {
+        !state.isOnline || !state.roleKnown || state.hasEnded || state.event.status == EventStatus.Cancelled -> null
+        state.isOrganiser || state.rsvp == RsvpStatus.Going -> OnlineHint.LinkMissing.takeIf { state.joinUrl == null }
+        state.rsvp is RsvpStatus.Waitlisted -> null
+        else -> OnlineHint.RsvpFirst
     }
 
 private fun Venue.toDetailVenue() =

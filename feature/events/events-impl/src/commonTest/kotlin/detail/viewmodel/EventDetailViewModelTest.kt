@@ -6,6 +6,7 @@ import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.auth.models.AuthDomain
 import ke.kotlinke.android254.core.domain.events.Event
 import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -67,6 +68,8 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+
+private const val JOIN_LINK = "https://meet.example.com/compose-testing-clinic"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LargeClass")
@@ -147,11 +150,13 @@ class EventDetailViewModelTest {
         }
 
     @Test
-    fun `an organiser sees no content for an online event so cannot check in`() =
+    fun `an organiser of an online event gets the link to join and no check in`() =
         runTest {
-            val viewModel = viewModel(FakeEventRepository(), Fixtures.onlineEvent.id, me = Fixtures.me.copy(isOrganiser = true))
+            val viewModel = viewModel(FakeEventRepository(), Fixtures.onlineEvent.id, me = Fixtures.me.copy(isOrganiser = true), now = Fixtures.onlineEvent.startsAt)
             runCurrent()
-            assertIs<EventDetailUiState.UnsupportedOnline>(viewModel.state.value)
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertNull(content.checkIn)
+            assertEquals(JOIN_LINK, content.joinUrl)
         }
 
     @Test
@@ -176,12 +181,84 @@ class EventDetailViewModelTest {
         }
 
     @Test
-    fun `online event reaches its distinct unsupported state`() =
+    fun `a member gets the link to an online event only after they RSVP`() =
         runTest {
             val viewModel = viewModel(FakeEventRepository(), Fixtures.onlineEvent.id)
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
             runCurrent()
-            assertEquals(EventDetailUiState.UnsupportedOnline, viewModel.state.value)
+            assertNull(assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+            viewModel.onEvent(EventDetailEvent.JoinClicked)
+
+            viewModel.onEvent(EventDetailEvent.RsvpClicked)
+            runCurrent()
+            assertEquals(JOIN_LINK, assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+            viewModel.onEvent(EventDetailEvent.JoinClicked)
+            runCurrent()
+
+            assertEquals(listOf(EventDetailEffect.OpenLink(JOIN_LINK)), effects.filterIsInstance<EventDetailEffect.OpenLink>())
         }
+
+    @Test
+    fun `tapping join after an online event ends opens nothing`() =
+        runTest {
+            var now = Fixtures.onlineEvent.endsAt - 1.minutes
+            val viewModel = onlineGoingViewModel(Fixtures.onlineEvent) { now }
+            val effects = mutableListOf<EventDetailEffect>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effects.flow.toList(effects) }
+            runCurrent()
+            assertEquals(JOIN_LINK, assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+
+            now = Fixtures.onlineEvent.endsAt + 1.minutes
+            viewModel.onEvent(EventDetailEvent.JoinClicked)
+            runCurrent()
+
+            assertNull(assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+            assertEquals(emptyList(), effects.filterIsInstance<EventDetailEffect.OpenLink>())
+        }
+
+    @Test
+    fun `the link to an online event goes when it ends on a page left open`() =
+        runTest {
+            var now = Fixtures.onlineEvent.endsAt - 1.minutes
+            val viewModel = onlineGoingViewModel(Fixtures.onlineEvent) { now }
+            viewModel.onEvent(EventDetailEvent.Resumed)
+            runCurrent()
+            assertEquals(JOIN_LINK, assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+
+            now = Fixtures.onlineEvent.endsAt + 1.minutes
+            advanceTimeBy(11.seconds)
+            runCurrent()
+
+            val content = assertIs<EventDetailUiState.Content>(viewModel.state.value)
+            assertNull(content.joinUrl)
+            assertTrue(content.hasEnded)
+            viewModel.onEvent(EventDetailEvent.Paused)
+        }
+
+    @Test
+    fun `a cancelled online event has no link to join`() =
+        runTest {
+            val viewModel = onlineGoingViewModel(Fixtures.onlineEvent.copy(status = EventStatus.Cancelled)) { Fixtures.onlineEvent.startsAt }
+            runCurrent()
+            assertNull(assertIs<EventDetailUiState.Content>(viewModel.state.value).joinUrl)
+        }
+
+    private fun onlineGoingViewModel(
+        event: Event,
+        now: () -> Instant,
+    ): EventDetailViewModel {
+        val going = Rsvp(event.id, RsvpStatus.Going, Instant.parse("2027-01-01T00:00:00Z"))
+        return viewModel(
+            FakeEventRepository(events = listOf(event)),
+            event.id,
+            rsvps = FakeRsvpRepository(FakeSession(), rsvps = mapOf(event.id to going), tickets = emptyMap()),
+            clock =
+                object : Clock {
+                    override fun now(): Instant = now()
+                },
+        )
+    }
 
     @Test
     fun `no cache failure reaches recoverable error and retry remains recoverable`() =
@@ -1357,7 +1434,7 @@ class EventDetailViewModelTest {
     @Test
     fun `tapping the venue opens its map`() =
         runTest {
-            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.OpenMap("https://maps.example.com/westlands-tech-hub")), effectsOfMapClick(Fixtures.meetup))
+            assertEquals(listOf<EventDetailEffect>(EventDetailEffect.OpenLink("https://maps.example.com/westlands-tech-hub")), effectsOfMapClick(Fixtures.meetup))
         }
 
     @Test
@@ -1480,6 +1557,10 @@ class EventDetailViewModelTest {
         checkIns: CheckInRepository = FakeCheckInRepository(FakeSession()),
         members: MemberRepository = FakeMemberRepository(FakeSession(), members = listOf(me)),
         share: FakeShareService = FakeShareService(),
+        clock: Clock =
+            object : Clock {
+                override fun now(): Instant = now
+            },
     ) = EventDetailViewModel(
         events,
         rsvps,
@@ -1489,8 +1570,6 @@ class EventDetailViewModelTest {
         checkIns,
         share,
         eventId,
-        object : Clock {
-            override fun now(): Instant = now
-        },
+        clock,
     )
 }

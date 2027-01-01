@@ -14,9 +14,9 @@ sealed interface EventLocation {
     /**
      * The event is held online. Online events have no ticket and no door check-in.
      *
-     * @property joinUrl the link members follow to join the event.
+     * @property joinUrl the link members follow to join the event, or null when the viewer may not see it.
      */
     data class Online(
-        val joinUrl: String,
+        val joinUrl: String?,
     ) : EventLocation
 }

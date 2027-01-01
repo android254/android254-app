@@ -49,7 +49,7 @@ data class EventDto(
 
 /**
  * Where an event happens. The `type` discriminator picks the case: `IN_PERSON` carries a [InPerson.venue], and
- * `ONLINE` carries a [Online.joinUrl].
+ * `ONLINE` carries a [Online.joinUrl] when the viewer may see it.
  */
 @Serializable
 sealed interface EventLocationDto {
@@ -67,12 +67,12 @@ sealed interface EventLocationDto {
     /**
      * An event held online.
      *
-     * @property joinUrl the link members use to join.
+     * @property joinUrl the link members use to join, or null when the viewer may not see it.
      */
     @Serializable
     @SerialName("ONLINE")
     data class Online(
-        val joinUrl: String,
+        val joinUrl: String? = null,
     ) : EventLocationDto
 }
 

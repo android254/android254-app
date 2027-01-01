@@ -143,18 +143,6 @@ internal fun EventDetailContent(
                 }
             }
 
-            EventDetailUiState.UnsupportedOnline -> {
-                Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(Android254Strings.EventDetailOnlineUnsupported),
-                        modifier = Modifier.padding(horizontal = Android254Theme.spacing.space24),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
-            }
-
             is EventDetailUiState.Content -> {
                 EventDetailBody(
                     state,
@@ -223,7 +211,13 @@ private fun EventDetailBody(
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-                        Text(stringResource(Android254Strings.EventDetailInPerson), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
+                        val kind =
+                            if (state.isOnline) {
+                                Android254Strings.EventDetailOnline
+                            } else {
+                                Android254Strings.EventDetailInPerson
+                            }
+                        Text(stringResource(kind), style = Android254Theme.monoTypography.overline, color = MaterialTheme.colorScheme.primary)
                         Text(event.title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
                         Text(event.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -264,6 +258,9 @@ private fun EventDetailBody(
                             }
                         }
                     }
+                    if (state.isOnline) {
+                        EventOnlinePlace(onlineHint(state))
+                    }
                 }
             }
             if (state.canManage) {
@@ -282,12 +279,14 @@ private fun EventDetailBody(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space8)) {
-                Text(
-                    stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
-                    style = Android254Theme.monoTypography.overline,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                if (state.showsSeats) {
+                    Text(
+                        stats.capacity?.let { stringResource(Android254Strings.EventDetailCapacity, it) } ?: stringResource(Android254Strings.EventDetailOpenCapacity),
+                        style = Android254Theme.monoTypography.overline,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(stringResource(Android254Strings.EventDetailSeats), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+                }
                 val statTiles: @Composable (Modifier) -> Unit = { tileModifier ->
                     val goingLabel =
                         if (over) {
@@ -296,7 +295,7 @@ private fun EventDetailBody(
                             Android254Strings.EventDetailGoing
                         }
                     StatTile(stats.going, stringResource(goingLabel), tileModifier, StatTileTone.Primary)
-                    if (!over) {
+                    if (!over && state.showsSeats) {
                         StatTile(stats.seatsLeft, stringResource(Android254Strings.EventDetailSeatsLeft), tileModifier, seatsLeftTone(state.seatStatus))
                     }
                     StatTile(stats.sessions, stringResource(Android254Strings.EventDetailSessions), tileModifier)
@@ -384,10 +383,10 @@ private fun EventDetailBody(
         ConfirmDialog(
             title = stringResource(Android254Strings.EventDetailCancelTitle),
             body =
-                if (state.rsvp is RsvpStatus.Waitlisted) {
-                    stringResource(Android254Strings.EventDetailCancelWaitlistBody)
-                } else {
-                    stringResource(Android254Strings.EventDetailCancelBody)
+                when {
+                    state.rsvp is RsvpStatus.Waitlisted -> stringResource(Android254Strings.EventDetailCancelWaitlistBody)
+                    !state.showsSeats -> stringResource(Android254Strings.EventDetailOnlineCancelBody)
+                    else -> stringResource(Android254Strings.EventDetailCancelBody)
                 },
             confirmLabel = stringResource(Android254Strings.EventDetailConfirmCancel),
             dismissLabel = stringResource(Android254Strings.EventDetailKeepRsvp),
@@ -402,6 +401,24 @@ private fun EventDetailBody(
 }
 
 @Composable
+private fun EventOnlinePlace(hint: OnlineHint?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space16), verticalAlignment = Alignment.CenterVertically) {
+        ListItemIcon(Android254Icons.Link)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Android254Theme.spacing.space4)) {
+            Text(stringResource(Android254Strings.EventsOnline), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (hint != null) {
+                val text =
+                    when (hint) {
+                        OnlineHint.RsvpFirst -> Android254Strings.EventDetailOnlineRsvpFirst
+                        OnlineHint.LinkMissing -> Android254Strings.EventDetailOnlineLinkMissing
+                    }
+                Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
 private fun EventRsvpActions(
     state: EventDetailUiState.Content,
     onEvent: (EventDetailEvent) -> Unit,
@@ -409,6 +426,16 @@ private fun EventRsvpActions(
 ) {
     if (state.event.status == EventStatus.Cancelled || state.hasEnded || !state.roleKnown) {
         return
+    }
+    if (state.joinUrl != null) {
+        Button(
+            text = stringResource(Android254Strings.EventDetailOnlineJoin),
+            onClick = { onEvent(EventDetailEvent.JoinClicked) },
+            modifier = Modifier.fillMaxWidth(),
+            style = ButtonStyle.Filled,
+            leadingIcon = Android254Icons.Link,
+            glow = true,
+        )
     }
     if (state.isOrganiser) {
         AddToCalendarButton(onEvent)
@@ -418,7 +445,7 @@ private fun EventRsvpActions(
     val checkingLabel = stringResource(Android254Strings.EventDetailCheckingRsvp)
     when (state.rsvp) {
         RsvpStatus.Going, is RsvpStatus.Waitlisted -> {
-            if (state.rsvp == RsvpStatus.Going) {
+            if (state.rsvp == RsvpStatus.Going && !state.isOnline) {
                 Button(
                     text = stringResource(Android254Strings.EventDetailTicket),
                     onClick = onShowTicket,
@@ -588,9 +615,13 @@ private fun ConfirmationSheet(
         } else {
             rememberCelebrationPlayback(actionId)
         }
-    val venue = inPersonVenue(state.event.location)?.name.orEmpty()
     val date = formatEatDateTime(state.event.startsAt, state.event.endsAt).date
-    val body = stringResource(Android254Strings.EventDetailConfirmationBody, venue, date, state.event.startsAt.formatEatClockTime())
+    val time = state.event.startsAt.formatEatClockTime()
+    val body =
+        when (val venue = inPersonVenue(state.event.location)) {
+            null -> stringResource(Android254Strings.EventDetailOnlineConfirmationBody, date, time)
+            else -> stringResource(Android254Strings.EventDetailConfirmationBody, venue.name, date, time)
+        }
     Android254BottomSheet(
         onDismissRequest = { onEvent(EventDetailEvent.ConfirmationDismissed) },
         title = stringResource(Android254Strings.EventDetailConfirmationTitle),
@@ -883,7 +914,6 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Loading),
             EventDetailPreview(EventDetailUiState.Error(offline = true)),
             EventDetailPreview(EventDetailUiState.Error(offline = false)),
-            EventDetailPreview(EventDetailUiState.UnsupportedOnline),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, isOrganiser = true)),
@@ -904,6 +934,16 @@ private class EventDetailPreviewProvider : PreviewParameterProvider<EventDetailP
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, agenda = AgendaStatus.Retrying)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, refreshing = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, rsvp = RsvpStatus.Going, confirmationSheet = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, rsvp = RsvpStatus.Going, cancelDialog = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(location = EventLocation.Online(null)), sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, isOrganiser = true, canManage = true)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(capacity = 140), sampleSessions)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(capacity = 140), sampleSessions, rsvp = RsvpStatus.Waitlisted(2))),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent.copy(status = EventStatus.Cancelled), sampleSessions, rsvp = RsvpStatus.Going)),
+            EventDetailPreview(EventDetailUiState.Content(sampleOnlineEvent, sampleSessions, rsvp = RsvpStatus.Going, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, checkIn = EventCheckIn(CheckInPhase.Closed, checkedIn = 120), isOrganiser = true, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, rsvp = RsvpStatus.Going, hasEnded = true)),
             EventDetailPreview(EventDetailUiState.Content(sampleEvent, sampleSessions, hasEnded = true)),
@@ -938,6 +978,7 @@ private val sampleEvent =
         topics = listOf(Topic(TopicId("compose"), "Compose"), Topic(TopicId("kmp"), "Kotlin Multiplatform")),
         organisers = listOf(MemberSummary(MemberId("njeri"), "Njeri Kariuki", "njerikariuki", null, tags = emptyList())),
     )
+private val sampleOnlineEvent = sampleEvent.copy(title = "Compose testing clinic", location = EventLocation.Online("https://meet.example.com/clinic"), capacity = null)
 private val sampleSpeaker = Speaker(SpeakerId("speaker-demo"), "Amina Otieno", "Android Engineer", "Savanna Cloud", null, null, null)
 private val sampleFaith = Speaker(SpeakerId("speaker-faith"), "Faith Achieng", "Mobile lead, KMP", "Pwani Labs", null, "Shares one codebase between Android and iOS, and writes about what breaks.", null)
 private val sampleJoseph = Speaker(SpeakerId("speaker-joseph"), "Joseph Mutua", null, null, null, null, null)

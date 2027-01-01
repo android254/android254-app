@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import ke.kotlinke.android254.core.domain.attendance.Rsvp
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
-import ke.kotlinke.android254.core.domain.events.EventLocation
 import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.ids.ChapterId
 import ke.kotlinke.android254.core.domain.ids.EventId
@@ -228,7 +227,7 @@ class EventDetailViewModel(
                         coroutineScope {
                             launch { eventRepository.keepRefreshing(eventId) }
                             while (true) {
-                                updateContent { copy(liveSessionId = liveSessionId(event)) }
+                                updateContent { copy(liveSessionId = liveSessionId(event)).rechecked() }
                                 delay(LIVE_CHECK)
                             }
                         }
@@ -269,7 +268,13 @@ class EventDetailViewModel(
 
             EventDetailEvent.MapClicked -> {
                 val current = state.value as? EventDetailUiState.Content ?: return
-                inPersonVenue(current.event.location)?.mapUrl?.let { sendEffect(EventDetailEffect.OpenMap(it)) }
+                inPersonVenue(current.event.location)?.mapUrl?.let { sendEffect(EventDetailEffect.OpenLink(it)) }
+            }
+
+            EventDetailEvent.JoinClicked -> {
+                updateContent { rechecked() }
+                val current = state.value as? EventDetailUiState.Content ?: return
+                current.joinUrl?.let { sendEffect(EventDetailEffect.OpenLink(it)) }
             }
 
             EventDetailEvent.AgendaRetryClicked -> {
@@ -348,36 +353,29 @@ class EventDetailViewModel(
         }
     }
 
-    private fun stateFor(event: Event): EventDetailUiState =
-        when (event.location) {
-            is EventLocation.InPerson -> {
-                val old = state.value as? EventDetailUiState.Content
-                val ended = hasEndedNow(event)
-                EventDetailUiState.Content(
-                    event = event,
-                    sessions = visibleSessions.value,
-                    rsvp = old?.rsvp ?: visibleRsvp.value?.status ?: RsvpStatus.NotResponded,
-                    pendingAction = old?.pendingAction,
-                    checkingStatus = old?.checkingStatus ?: false,
-                    cancelDialog = old?.cancelDialog == true && !ended,
-                    confirmationSheet = old?.confirmationSheet == true && !ended,
-                    unresolved = old?.unresolved ?: false,
-                    actionError = old?.actionError ?: false,
-                    refreshing = old?.refreshing ?: false,
-                    checkIn = checkInFor(event),
-                    isOrganiser = isOrganiser.value == true,
-                    hasEnded = ended,
-                    roleKnown = isOrganiser.value != null,
-                    canManage = canManage(event),
-                    liveSessionId = liveSessionId(event),
-                    agenda = agendaFor(event, old),
-                )
-            }
-
-            is EventLocation.Online -> {
-                EventDetailUiState.UnsupportedOnline
-            }
-        }
+    private fun stateFor(event: Event): EventDetailUiState {
+        val old = state.value as? EventDetailUiState.Content
+        val ended = hasEndedNow(event)
+        return EventDetailUiState.Content(
+            event = event,
+            sessions = visibleSessions.value,
+            rsvp = old?.rsvp ?: visibleRsvp.value?.status ?: RsvpStatus.NotResponded,
+            pendingAction = old?.pendingAction,
+            checkingStatus = old?.checkingStatus ?: false,
+            cancelDialog = old?.cancelDialog == true && !ended,
+            confirmationSheet = old?.confirmationSheet == true && !ended,
+            unresolved = old?.unresolved ?: false,
+            actionError = old?.actionError ?: false,
+            refreshing = old?.refreshing ?: false,
+            checkIn = checkInFor(event),
+            isOrganiser = isOrganiser.value == true,
+            hasEnded = ended,
+            roleKnown = isOrganiser.value != null,
+            canManage = canManage(event),
+            liveSessionId = liveSessionId(event),
+            agenda = agendaFor(event, old),
+        )
+    }
 
     private fun agendaFor(
         event: Event,

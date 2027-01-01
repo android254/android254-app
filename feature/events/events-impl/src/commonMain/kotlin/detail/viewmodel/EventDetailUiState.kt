@@ -2,6 +2,8 @@ package ke.kotlinke.android254.feature.events.impl.detail.viewmodel
 
 import ke.kotlinke.android254.core.domain.attendance.RsvpStatus
 import ke.kotlinke.android254.core.domain.events.Event
+import ke.kotlinke.android254.core.domain.events.EventLocation
+import ke.kotlinke.android254.core.domain.events.EventStatus
 import ke.kotlinke.android254.core.domain.events.Session
 import ke.kotlinke.android254.core.domain.ids.EventId
 import ke.kotlinke.android254.core.domain.ids.SessionId
@@ -33,13 +35,18 @@ sealed interface EventDetailUiState {
     ) : EventDetailUiState {
         val canCheckIn: Boolean get() = checkIn != null && checkIn.phase != CheckInPhase.Closed
         val seatStatus: SeatStatus get() = seatStatus(event)
+        val isOnline: Boolean get() = event.location is EventLocation.Online
+        val showsSeats: Boolean get() = !isOnline || event.capacity != null
+        val joinUrl: String?
+            get() =
+                (event.location as? EventLocation.Online)
+                    ?.joinUrl
+                    ?.takeIf { it.isNotBlank() && roleKnown && !hasEnded && event.status == EventStatus.Scheduled && (isOrganiser || rsvp == RsvpStatus.Going) }
     }
 
     data class Error(
         val offline: Boolean,
     ) : EventDetailUiState
-
-    data object UnsupportedOnline : EventDetailUiState
 }
 
 sealed interface EventDetailEvent {
@@ -58,6 +65,8 @@ sealed interface EventDetailEvent {
     data object ConfirmCancelClicked : EventDetailEvent
 
     data object MapClicked : EventDetailEvent
+
+    data object JoinClicked : EventDetailEvent
 
     data object AgendaRetryClicked : EventDetailEvent
 
@@ -109,7 +118,7 @@ sealed interface EventDetailEffect {
 
     data object SignInToRsvp : EventDetailEffect
 
-    data class OpenMap(
+    data class OpenLink(
         val url: String,
     ) : EventDetailEffect
 }
