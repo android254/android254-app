@@ -976,6 +976,15 @@ call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"title": "Smoke mee
 expect "PUT a Wi-Fi name without a password is refused" 422 '.field == "wifiPassword"'
 call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"title": "Smoke meetup, edited", "wifi": {"network": "Smoke guest", "password": "today"}}')"
 expect "PUT a meetup's own Wi-Fi saves it" 200 '.location.venue.wifi == {network: "Smoke guest", password: "today"}'
+expect "A description saved without a format is plain" 200 '.descriptionFormat == "PLAIN"'
+call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup '{"description": "[a](javascript:alert(1))", "descriptionFormat": "MARKDOWN"}')"
+expect "PUT a description with an unsafe link is refused" 422 '.field == "description"'
+TAGGED="$(jq -nc --arg id "$BOLA_ID" '{
+  title: "Smoke meetup, edited", description: "**Hosted** by [@Old name](member:\($id))", descriptionFormat: "MARKDOWN"
+}')"
+call PUT "/organiser/events/$MEETUP_ID" "$TOKEN" "$(meetup "$TAGGED")"
+expect "PUT a formatted description keeps the tag, with the member's current name" 200 \
+  ".descriptionFormat == \"MARKDOWN\" and (.description | endswith(\"](member:$BOLA_ID)\") and (contains(\"Old name\") | not))"
 call GET /organiser/venues "$TOKEN"
 expect "The venue keeps its own Wi-Fi" 200 '.items[] | select(.id == "ven_westlands") | .wifi.network != "Smoke guest"'
 call POST "/organiser/events/$MEETUP_ID/publish" "$TOKEN"
@@ -993,6 +1002,11 @@ expect "GET an event with a bad token is unauthorised, so the app refreshes it" 
 STATUS="$(curl -s -o /tmp/android254-smoke-body -w '%{http_code}' -H "apikey: $ANON_KEY" "$API_URL/rest/v1/venues?select=wifi_password")"
 BODY="$(cat /tmp/android254-smoke-body)"
 expect "The venues table doesn't give the password away" 401 '.code == "42501"'
+call GET "/events/$MEETUP_ID" "$TOKEN"
+expect "GET a tagged member as a member has a link" 200 ".description | contains(\"(member:$BOLA_ID)\")"
+call GET "/events/$MEETUP_ID" ""
+expect "GET a tagged member as a visitor has only the name" 200 '.description | startswith("**Hosted** by @") and (contains("member:") | not)'
+calendar_has "The calendar has the description without symbols" "DESCRIPTION:Hosted by @" true
 call GET "/events/$MEETUP_ID" ""
 expect "GET the published meetup shows its topics and organisers" 200 \
   "([.topics[].id] == [\"top_compose\"]) and (.organisers[0].id == \"$MEMBER_ID\")"

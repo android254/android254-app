@@ -77,7 +77,7 @@ async function requireManager(req: Request, eventId: string): Promise<MemberCont
 }
 
 async function managedJson({ client, memberId }: MemberContext, rows: ManagedRow[]) {
-  const [events, run] = await Promise.all([eventsJson(client, rows, client), client.rpc("run_event_ids")]);
+  const [events, run] = await Promise.all([eventsJson(client, rows, client, true), client.rpc("run_event_ids")]);
   failOn(run.error);
   const runIds = new Set<string>(run.data ?? []);
   return events.map((event, index) => ({
