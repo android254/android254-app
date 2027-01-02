@@ -10,6 +10,7 @@ Items marked **Open:** are assumptions the app makes that the backend must confi
 
 ## Changelog
 
+- **v0.1, draft (2027-01-02):** A meetup's description can be formatted. `Event` gains `descriptionFormat`, and `EventForm` takes it. See [Formatted descriptions](#formatted-descriptions).
 - **v0.1, draft (2026-12-30):** Speakers see how many people saved their session. Added `GET /v1/sessions/{id}/saves`.
 - **v0.1, draft (2026-12-30):** Members are told about their saved sessions. `Notification.type` gains `SAVED_SESSION`, and `NotificationSettings` gains `savedSessions`.
 - **v0.1, draft (2026-12-30):** Members who are going are also sent an `EVENT_UPDATE` when the first session starts, and when a session's room or time changes a lot. No shapes changed.
@@ -404,6 +405,7 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
   "chapterId": "chp_nairobi",
   "title": "Android254 January meetup",
   "description": "Compose, coroutines and a lightning round.",
+  "descriptionFormat": "PLAIN",
   "startsAt": "2027-01-22T15:00:00Z",
   "endsAt": "2027-01-22T18:00:00Z",
   "doorsOpenAt": "2027-01-22T14:00:00Z",
@@ -518,6 +520,25 @@ Covers `EventRepository` (R7, R11). Models: `Event`, `EventLocation`, `Session`,
 
 `Venue.wifi` is `null` when there are no Wi-Fi details to share, and for anyone who isn't going. The backend only sends it to members whose RSVP is `GOING`, and to organisers, so send the token with the two event endpoints when there is one. An expired token gets `UNAUTHORIZED` there, so the app refreshes it. Inside an event it is the meetup's own Wi-Fi when it has one, else the venue's, so the same venue can have different Wi-Fi in two events.
 
+### Formatted descriptions
+
+Live once `20270102120000_description_format.sql` is deployed. `Event.descriptionFormat` says how to show `description`:
+
+- `PLAIN`: as typed. A `*` or `#` is only that character. Every description saved before formatting is `PLAIN`, and so is one from a server that doesn't send the field.
+- `MARKDOWN`: headings, bold, italics, bulleted and numbered lists, and links. Show anything else as text, HTML included.
+
+**Links:** open only `http` and `https` addresses, whatever the text says. Saving any other inline link is `VALIDATION_FAILED` (`description`).
+
+**Tagged members:** a tag is a link to `member:<member ID>` whose text is `@` and the name, such as `[@Amina Yusuf](member:2b7c1e4a-...)`. It opens their profile. The backend saves only the ID, and looks up the name each time:
+
+- A signed-out visitor or a guest gets `@Amina Yusuf` without a link, and so does a member when either has blocked the other.
+- A deleted account becomes `Former member`.
+- `GET /v1/organiser/events/{id}` keeps every link, so editing doesn't lose a tag.
+
+Nobody is notified when they're tagged. Session descriptions are always plain text.
+
+**Reading the `events` table directly:** `description` has tags without names, as `[@](member:<member ID>)`. Get the names, and whether to link each one, from the `event_tagged_members` function.
+
 ### Managing meetups
 
 All of these are Live once `20261229120000_organiser_events.sql` is deployed. Every one needs an organiser's **Token**: a guest gets `UNAUTHORIZED` and any other member `FORBIDDEN`. An organiser manages the meetups they're picked for. Another organiser's meetup is `NOT_FOUND`. A meetup with no organisers left on the team can be managed by any organiser.
@@ -558,7 +579,8 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 ```json
 {
   "title": "Compose night",
-  "description": "An evening of Compose.",
+  "description": "An evening of **Compose**.",
+  "descriptionFormat": "MARKDOWN",
   "chapterId": "chp_nairobi",
   "startsAt": "2027-02-20T06:00:00Z",
   "endsAt": "2027-02-20T10:00:00Z",
@@ -575,6 +597,7 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 }
 ```
 
+- **Description:** up to 5,000 characters, counting the formatting symbols. Without `descriptionFormat`, the meetup keeps the format it has, or that of the meetup it's copied from, and a new one is `PLAIN`. See [Formatted descriptions](#formatted-descriptions).
 - **Place:** an `IN_PERSON` meetup has a `venueId`, or a `newVenue` (`{ "name", "address", "directions", "mapUrl" }`, the last two optional). An `ONLINE` one has an `https` `joinUrl`.
 - **Wi-Fi:** `wifi` is for this meetup only and never changes the venue. `network` is up to 32 characters and `password` up to 63, and one can't be sent without the other. Two empty strings go back to the venue's own Wi-Fi. Without `wifi`, the meetup keeps what it has while it stays at the same venue. An `ONLINE` meetup has none.
 - **Times:** `startsAt` can't be in the past, and `endsAt` comes after it. `doorsOpenAt` is `startsAt` when `null`.
@@ -611,7 +634,7 @@ All of these are Live once `20261229120000_organiser_events.sql` is deployed. Ev
 
 ### Calendar feed
 
-`GET /v1/calendar/meetups.ics` is **Public**. It is an iCalendar file with every published meetup, including new and changed ones. A cancelled meetup stays in it, marked as cancelled. Drafts aren't in it. An organiser adds its address to their calendar app once, and the calendar app decides how often it reads it again.
+`GET /v1/calendar/meetups.ics` is **Public**. It is an iCalendar file with every published meetup, including new and changed ones. A cancelled meetup stays in it, marked as cancelled. Drafts aren't in it. An organiser adds its address to their calendar app once, and the calendar app decides how often it reads it again. Formatted descriptions are sent as plain text, without the symbols.
 
 ---
 

@@ -225,6 +225,7 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - `jobs.ts` holds the `Job` shape.
   - `images.ts` checks an uploaded picture. `photos.ts` and `posters.ts` store them.
   - `icalendar.ts` writes the calendar feed.
+  - `descriptions.ts` puts names in the tags of a formatted description, and turns one into plain text. Use its `plainText` wherever formatting can't show.
   - `paging.ts` reads `cursor` and `limit`.
   - `idempotency.ts` replays repeated writes.
 
@@ -248,6 +249,9 @@ The app's API (`docs/api/contract.md`) is served by Edge Functions in `supabase/
   - An event with no organisers left on the team, such as one added by hand, can be managed by any organiser.
   - `remove_event` refuses while anyone is going or waitlisted.
   - The public `event-posters` bucket holds the posters. Only the `organiser` function writes to it.
+- `migrations/20270102120000_description_format.sql` marks each meetup's description as `PLAIN` or `MARKDOWN`:
+  - `save_event` refuses links that aren't `http` or `https`, and saves a tagged member's ID without the name.
+  - `event_tagged_members` gives the names, and who gets a link to them. A deleted member has no row.
 - `migrations/20261229180000_tickets_and_check_in.sql` adds `event_tickets` and the door check-in:
   - Nobody reads or writes the table directly. `my_ticket`, `check_in`, `undo_last_check_in`, `check_in_summary` and `recent_check_ins` do, and all but the first need an organiser.
   - A ticket is made when its owner first opens it, so existing RSVPs, waitlist promotions and organisers need no backfill. It stops working when they cancel, and is the same ticket if they RSVP again.
